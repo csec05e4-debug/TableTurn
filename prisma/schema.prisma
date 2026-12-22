@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  outlets   Outlet[]
+}
+
+model Outlet {
+  id        String          @id @default(cuid())
+  name      String
+  companyId String
+  company   Company         @relation(fields: [companyId], references: [id])
+  createdAt DateTime        @default(now())
+  statuses  OutletBaseStatus[]
+  @@index([companyId])
+}
+
+model Brand {
+  id    String     @id @default(cuid())
+  name  String     @unique
+  bases BrandBase[]
+}
+
+model Base {
+  id       String             @id @default(cuid())
+  name     String             @unique
+  items    String[]           @default([])
+  brands   BrandBase[]
+  statuses OutletBaseStatus[]
+}
+
+model BrandBase {
+  brandId String
+  baseId  String
+  brand   Brand @relation(fields: [brandId], references: [id])
+  base    Base  @relation(fields: [baseId], references: [id])
+  @@id([brandId, baseId])
+}
+
+model OutletBaseStatus {
+  outletId String
+  baseId   String
+  soldOut  Boolean @default(false)
+  outlet   Outlet  @relation(fields: [outletId], references: [id])
+  base     Base    @relation(fields: [baseId], references: [id])
+  @@id([outletId, baseId])
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String?
+  email        String    @unique
+  passwordHash String
+  role         UserRole  @default(OPERATOR)
+  sessions     Session[]
+}
+
+enum UserRole {
+  OPERATOR
+  ADMIN
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model EmailChallenge {
+  id           String   @id @default(cuid())
+  email        String
+  purpose      String
+  name         String?
+  passwordHash String?
+  codeHash     String?
+  resetHash    String?  @unique
+  expiresAt    DateTime
+  sentAt       DateTime
+  attempts     Int      @default(0)
+  sendCount    Int      @default(0)
+  sendWindowAt DateTime @default(now())
+
+  @@unique([email, purpose])
+}
