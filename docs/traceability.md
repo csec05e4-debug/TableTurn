@@ -1,0 +1,78 @@
+# Release 1.0 traceability
+
+Source is Bowlful BRD v1.0, LV/DEL/BRD/2026-144, issued 14 December 2026, sections 7–12 and Annexure A. The current written First Slice approval described in the supplied project requirements governs implementation. Held items remain part of Release 1.0. This matrix is provisional until the approved design v1.2 and full decision log are supplied.
+
+Status meanings are Implemented, Partial, Held and Pending verification. Tests refer to repository files unless identified as future tests. A partial foundation does not satisfy the full BRD acceptance requirement.
+
+| Ref | Requirement | Current implementation | Test or verification | Status |
+|---|---|---|---|---|
+| R1 | Individual login tied to one kitchen and role | Individual sessions and Operator/Administrator roles in src/api.ts; kitchen assignment deferred | auth.test.cjs, slice.test.cjs; future kitchen authorization tests | Partial |
+| R2 | Shared brands, kitchen can stop a brand for the day | Brand and BrandBase records shared; outlet-level base availability only | slice.test.cjs; future brand-day isolation test | Partial |
+| R3 | Separate companies without data mixing | Company records and linked outlets; tenant isolation held | slice.test.cjs; future cross-company 404 tests | Partial, isolation held |
+| R4 | Brand dishes, prices, packaging, veg flag, bases | No dish records or menu loading | Future dish validation tests | Held |
+| R5 | One station per base, shared across brands | One Veg Mini base linked to three brands; station and recipe components held | slice.test.cjs; future station mapping tests | Partial |
+| R6 | Veg flag consistent with all bases | No dish classification logic | Future non-veg rejection tests | Held |
+| R7 | Dish prep time for promises | No dish timing | Future promise calculation tests | Held |
+| R8 | Available brand-specific guest ordering page | No guest menu or ordering | Future outlet/brand visibility tests | Held |
+| R9 | Desk entry for app and phone, under 30 seconds | No order creation | Future timed UAT | Held |
+| R10 | Reject duplicate app order number per app | No orders | Future uniqueness tests | Held |
+| R11 | Four-digit handover code | No handover codes | Future code generation and app-code tests | Held |
+| R12 | Server calculates totals | No orders or totals | Future server price and tampering tests | Held |
+| R13 | Station parts grouped by base and promised time | No station tickets | Future grouping and ordering tests | Held |
+| R14 | Parts ready independently, then order ready | No readiness workflow | Future state transition tests | Held |
+| R15 | Amber within 5 minutes, red when late | No promised-time display | Future boundary tests | Held |
+| R16 | Updates within 2 seconds and reconnect catch-up | No real-time station screens | Future latency and reconnect tests | Held |
+| R17 | Packing view with prominent brand and packaging | Brand treatments only | Future packing UI and packaging UAT | Held |
+| R18 | Scan/tap correct dish, reject wrong order or brand | No packing workflow | Future mismatch tests | Held |
+| R19 | Correct rider code only, lock after three failures and alert lead | No rider workflow | Future lock and alert tests | Held |
+| R20 | Record ready-to-handover time | No handover events | Future duration tests | Held |
+| R21 | Sold-out base removes dependent dishes on all brand pages | Independent outlet Veg Mini status only | slice.test.cjs; future guest propagation tests | Partial |
+| R22 | Desk list of app items to switch off manually | No menu or desk list | Future dependency-list tests | Held |
+| R23 | Day summary by kitchen and brand, sales/source/late/average prep | No reporting | Future report reconciliation | Held |
+| R24 | Controlled menu and base load with row report | No import or row processing | Future 40 dish and 24 base reconciliation | Held |
+| R25 | Repeated load does not duplicate records | Repeatable seed for the approved subset only | seed.test.cjs; future full import repeat test | Partial |
+
+## Acceptance criteria
+
+| BRD §12 | Evidence and status |
+|---|---|
+| 1 | Held. Cross-company isolation requires approved multi-tenant design. |
+| 2 | Partial. Shared base association exists. Butter chicken dishes, station tickets and packing are held. |
+| 3 | Held. Dish and base classifications require approved data and validation. |
+| 4 | Held. App order entry and duplicate checks are not implemented. |
+| 5 | Held. Handover validation and lock are not implemented. |
+| 6 | Partial. Outlet base status persists independently. Guest page propagation is held. |
+| 7 | Held. Promise calculation, amber and red states are not implemented. |
+| 8 | Partial. Seed is repeatable. Full 40/24 import and row report are held. |
+| 9 | Pending client UAT. Five dinner-rush scenarios and live presentation remain release activities. |
+
+## Fixed API addresses, Annexure A.3
+
+| Address | Status |
+|---|---|
+| POST /api/v1/auth/login | Implemented, shares handler with existing /api/v1/login; auth.test.cjs |
+| GET /api/v1/outlets/{id}/menu | Held, menu loading and guest menu |
+| POST /api/v1/orders | Held, order creation |
+| GET /api/v1/orders/{id} | Held, order details |
+| POST /api/v1/orders/{id}/status | Held, order transitions |
+| GET /api/v1/kitchen/tickets?station= | Held, station tickets |
+| POST /api/v1/kitchen/tickets/{id}/ready | Held, station readiness |
+| POST /api/v1/imports/menu | Held, controlled import and background processing |
+| GET /api/v1/reports/day?outletId=&date= | Held, reporting |
+| GET /api/v1/health | Implemented, server health endpoint |
+
+## Other BRD obligations
+
+| Area | Status |
+|---|---|
+| §§1–5 objectives and scope | First Slice company/outlet/base foundation implemented. Remaining order, station, packing, guest and report objectives held. App integration, online payments, delivery tracking and raw stock excluded by §5.2. |
+| §6 roles | Operator and protected Administrator implemented. Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer permissions held for approval. |
+| §8 and Annexure B | Workbook reviewed for 40 dishes and 24 bases. Preserve raw rows, duplicates and blanks for future validation. No operational import. |
+| §9 | Bag label and station slip formats reviewed, printing held. |
+| §10 | Server password hashing and authorization implemented. Tablet packing, scanner, peak load, mobile guest performance and backup restore need release verification. |
+| §11 | Promises, GST/app prices, veg validation, codes and cancellation reasons held. No-delete business rule respected by workspace operations. |
+| §13 | Original milestones and Friday status reporting remain release obligations. See scope-and-decisions.md for current gaps. |
+| §14 | One currency/time zone and at most 40 signed-in staff are BRD assumptions. Confirm against deployment and load tests. |
+| §15 | Independent outlet availability confirmed in supplied instructions. Thali mappings and rider handling need source confirmation. App price rule is recorded from supplied instructions. |
+| §16 | BRD acceptance signatures require client confirmation. |
+| Annexure A | Approved stack in use. Redis, BullMQ and Socket.io remain held until needed. GitHub Actions and Render configuration exist. Reviewed PRs, release tag, role test logins, QR, design document, row report, release note, staff guide, scan results and demo video remain release deliverables. |
