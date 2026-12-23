@@ -21,13 +21,15 @@ model Outlet {
   company   Company         @relation(fields: [companyId], references: [id])
   createdAt DateTime        @default(now())
   statuses  OutletBaseStatus[]
+  orders    Order[]
   @@index([companyId])
 }
 
 model Brand {
-  id    String     @id @default(cuid())
-  name  String     @unique
-  bases BrandBase[]
+  id     String      @id @default(cuid())
+  name   String      @unique
+  bases  BrandBase[]
+  orders Order[]
 }
 
 model Base {
@@ -36,6 +38,7 @@ model Base {
   items    String[]           @default([])
   brands   BrandBase[]
   statuses OutletBaseStatus[]
+  orderItems OrderItem[]
 }
 
 model BrandBase {
@@ -92,4 +95,89 @@ model EmailChallenge {
   sendWindowAt DateTime @default(now())
 
   @@unique([email, purpose])
+}
+
+enum OrderSource {
+  DIRECT
+  PHONE
+  ZOMATO
+  SWIGGY
+}
+
+enum OrderStatus {
+  NEW
+  IN_KITCHEN
+  READY_TO_PACK
+  PACKED
+  HANDED_OVER
+}
+
+model Order {
+  id                 String          @id @default(cuid())
+  orderNumber        String          @unique
+  source             OrderSource     @default(DIRECT)
+  appOrderNo         String?
+  outletId           String
+  brandId            String
+  status             OrderStatus     @default(IN_KITCHEN)
+  handoverCodeHash   String
+  handoverCodeMasked String
+  handoverAttempts   Int             @default(0)
+  handoverLocked     Boolean         @default(false)
+  promisedAt         DateTime
+  readyAt            DateTime?
+  packedAt           DateTime?
+  packedBy           String?
+  handedOverAt       DateTime?
+  readyToHandoverSec Int?
+  createdBy          String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  outlet             Outlet          @relation(fields: [outletId], references: [id])
+  brand              Brand           @relation(fields: [brandId], references: [id])
+  items              OrderItem[]
+  tickets            StationTicket[]
+
+  @@unique([source, appOrderNo])
+  @@index([outletId, status])
+  @@index([brandId])
+  @@index([promisedAt])
+}
+
+model OrderItem {
+  id          String         @id @default(cuid())
+  orderId     String
+  baseId      String?
+  name        String
+  quantity    Int            @default(1)
+  isVeg       Boolean        @default(true)
+  prepMinutes Int            @default(15)
+  station     String
+  packed      Boolean        @default(false)
+  packedAt    DateTime?
+  order       Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  base        Base?          @relation(fields: [baseId], references: [id])
+  ticket      StationTicket?
+
+  @@index([orderId])
+}
+
+model StationTicket {
+  id          String    @id @default(cuid())
+  orderId     String
+  orderItemId String    @unique
+  station     String
+  baseName    String
+  dishName    String
+  quantity    Int
+  brandName   String
+  promisedAt  DateTime
+  ready       Boolean   @default(false)
+  readyAt     DateTime?
+  createdAt   DateTime  @default(now())
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([station, ready, promisedAt])
+  @@index([orderId])
 }

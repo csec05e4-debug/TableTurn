@@ -1,6 +1,7 @@
 import React, { FormEvent, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrandMark, Icon } from "./illustrations";
+import { HandoverPage, OrdersPage, PackingPage } from "./operations";
 import "./style.css";
 
 type Role = "OPERATOR" | "ADMIN";
@@ -9,8 +10,22 @@ type Account = User & { id: string };
 type Company = { id: string; name: string };
 type Outlet = { id: string; name: string; company: Company; soldOut: boolean };
 type SharedBase = { id: string; name: string; items: string[]; brands: string[] };
-type Page = "Dashboard" | "Companies" | "Outlets" | "Brands" | "Shared base" | "Accounts";
+type Page = "Dashboard" | "Orders" | "Packing" | "Handover" | "Companies" | "Outlets" | "Brands" | "Shared base" | "Accounts";
 const roleLabel = (role: Role) => role === "ADMIN" ? "Administrator" : "Operator";
+
+class ApiError extends Error {
+  status: number;
+  code?: string;
+  challengeId?: string;
+  retryAfter?: number;
+  constructor(message: string, status: number, data?: { code?: string; challengeId?: string; retryAfter?: number }) {
+    super(message);
+    this.status = status;
+    this.code = data?.code;
+    this.challengeId = data?.challengeId;
+    this.retryAfter = data?.retryAfter;
+  }
+}
 
 async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const response = await fetch("/api/v1" + path, {
@@ -22,34 +37,40 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
   if (response.status === 401 && !["/login", "/auth/login"].includes(path)) {
     window.dispatchEvent(new Event("tableturn:session-expired"));
   }
-  if (!response.ok) throw new Error(data.error || "Request failed.");
+  if (!response.ok) throw new ApiError(data.error || "Request failed.", response.status, data);
   return data as T;
 }
 const message = (error: unknown) => error instanceof Error ? error.message : "Something went wrong.";
 
 function Wordmark() {
-  return <div className="wordmark"><img className="tableturn-mark" src="/tableturn.svg" alt="" /><span>TableTurn</span></div>;
+  return <div className="wordmark"><img className="tableturn-mark tableturn-mark-lg" src="/tableturn.svg" alt="TableTurn logo" /><span>TableTurn</span></div>;
 }
 
 function Auth({ onLogin, register }: { onLogin: (user: User) => void; register: boolean }) {
   const [error, setError] = useState("");
+  const [accountExists, setAccountExists] = useState(false);
   const [busy, setBusy] = useState(false);
+  const submittingRef = useRef(false);
   const [step, setStep] = useState<"form" | "verify" | "reset" | "done">("form");
   const [forgot] = useState(window.location.pathname === "/forgot-password");
   const [challengeId, setChallengeId] = useState("");
   const [resetToken, setResetToken] = useState("");
   const [notice, setNotice] = useState("");
   async function resend() {
-    setBusy(true); setError(""); setNotice("");
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    setBusy(true); setError(""); setNotice(""); setAccountExists(false);
     try {
       await request("/resend-otp", "POST", { challengeId });
       setNotice("A new code has been requested.");
-    } catch (err) { setError(message(err)); } finally { setBusy(false); }
+    } catch (err) { setError(message(err)); } finally { submittingRef.current = false; setBusy(false); }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     const form = new FormData(event.currentTarget);
-    setError(""); setNotice(""); setBusy(true);
+    setError(""); setNotice(""); setAccountExists(false); setBusy(true);
     try {
       if (step === "verify") {
         const result = await request<{ user?: User; resetToken?: string }>("/verify-otp", "POST", { challengeId, code: form.get("code") });
@@ -71,7 +92,20 @@ function Auth({ onLogin, register }: { onLogin: (user: User) => void; register: 
       const result = await request<{ user: User }>("/auth/login", "POST", { email: form.get("email"), password: form.get("password") });
       window.history.replaceState(null, "", "/");
       onLogin(result.user);
-    } catch (err) { setError(message(err)); } finally { setBusy(false); }
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "ACCOUNT_EXISTS") {
+        setAccountExists(true);
+        setError("An account already exists. Please log in.");
+      } else if (err instanceof ApiError && err.code === "VERIFICATION_PENDING" && err.challengeId) {
+        setChallengeId(err.challengeId);
+        setStep("verify");
+        setNotice(err.retryAfter
+          ? `A verification code was recently sent. Enter it below, or wait ${err.retryAfter}s to resend.`
+          : "This email is awaiting verification. Enter the code sent to your email or click Resend code.");
+      } else {
+        setError(message(err));
+      }
+    } finally { submittingRef.current = false; setBusy(false); }
   }
   return <main className="auth-layout">
     <section className="auth-visual">
@@ -90,7 +124,7 @@ function Auth({ onLogin, register }: { onLogin: (user: User) => void; register: 
       {(step === "form" && !forgot || step === "reset") && <label>Password<input name="password" type="password" autoComplete={register || step === "reset" ? "new-password" : "current-password"} minLength={register || step === "reset" ? 12 : undefined} maxLength={1024} required/></label>}
       {(step === "form" && register || step === "reset") && <><p className="field-hint">Use at least 12 characters.</p><label>Confirm password<input name="confirmPassword" type="password" autoComplete="new-password" maxLength={1024} required/></label></>}
       {step === "verify" && <label>Verification code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required/></label>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="error" role="alert">{error}{accountExists && <> <a href="/login">Log in</a></>}</p>}
       {notice && <p className="field-hint" role="status">{notice}</p>}
       {step !== "done" && <button className="primary auth-submit" disabled={busy}>{busy ? "Please wait…" : step === "verify" ? "Verify code" : step === "reset" ? "Update password" : forgot ? "Send reset code" : register ? "Create account" : "Sign in"}<Icon name="arrow" size={18}/></button>}
       {step === "verify" && <p className="auth-link"><button type="button" className="text-button" disabled={busy} onClick={() => void resend()}>Resend code</button></p>}
@@ -216,7 +250,11 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
     try { await onLogout(); } catch (err) { setError(message(err)); }
   }
   const nav: { label: Page; icon: string }[] = [
-    { label: "Dashboard", icon: "overview" }, { label: "Companies", icon: "company" },
+    { label: "Dashboard", icon: "overview" },
+    { label: "Orders", icon: "orders" },
+    { label: "Packing", icon: "pack" },
+    { label: "Handover", icon: "handover" },
+    { label: "Companies", icon: "company" },
     { label: "Outlets", icon: "outlet" }, { label: "Brands", icon: "mark" }, { label: "Shared base", icon: "base" },
     ...(user.role === "ADMIN" ? [{ label: "Accounts" as Page, icon: "users" }] : []),
   ];
@@ -239,7 +277,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
     <main className="main"><header className="topbar"><span>Workspace <span className="divider">/</span> <strong>{page}</strong></span><span className="role-pill"><Icon name="shield" size={15}/>{roleLabel(user.role)}</span></header>
       <div className="content">
         <div className="page-heading"><div><span className="eyebrow">KITCHEN NETWORK</span><h1>{page === "Accounts" ? "Workspace accounts" : page}</h1>
-          <p className="muted">{page === "Dashboard" ? "Your kitchen network at a glance." : page === "Companies" ? "View and create companies in your kitchen network." : page === "Outlets" ? "Manage Veg Mini availability independently at each outlet." : page === "Brands" ? "Explore the brands connected to your shared base." : page === "Accounts" ? "Manage administrator and operator roles." : "One base connected to three brands."}</p></div>
+          <p className="muted">{page === "Dashboard" ? "Your kitchen network at a glance." : page === "Orders" ? "Create orders, route shared dishes to one station, and track promised ready times." : page === "Packing" ? "Verify exact order and brand labels before sealing each bag." : page === "Handover" ? "Release bags to riders only after verifying the 4-digit handover code." : page === "Companies" ? "View and create companies in your kitchen network." : page === "Outlets" ? "Manage Veg Mini availability independently at each outlet." : page === "Brands" ? "Explore the brands connected to your shared base." : page === "Accounts" ? "Manage administrator and operator roles." : "One base connected to three brands."}</p></div>
           {(page === "Companies" || page === "Outlets") && <button className="primary" disabled={loading || (page === "Outlets" && !companies.length)} onClick={() => setDialog(page === "Companies" ? "Company" : "Outlet")}><Icon name="plus" size={18}/>Add {page === "Companies" ? "company" : "outlet"}</button>}
         </div>
         {error && <p className="error" role="alert">{error} <button className="text-button" onClick={() => void refresh()}>Refresh</button></p>}
@@ -261,6 +299,9 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
                 <div className="network-list">{base?.brands.map(name => <button key={name} className={"network-brand " + brandClass(name)} onClick={() => viewBrand(name)}><BrandMark name={name}/><strong>{name}</strong><Icon name="arrow" size={16}/></button>)}</div>
               </section></div>
           </>}
+          {page === "Orders" && <OrdersPage outlets={outlets} brands={base?.brands || []} api={request} onOpenPage={go}/>}
+          {page === "Packing" && <PackingPage api={request}/>}
+          {page === "Handover" && <HandoverPage api={request}/>}
           {page === "Outlets" && <section className="panel"><div className="panel-head"><div><h2>Outlet directory</h2><p className="muted">Changes apply only to the selected outlet.</p></div><span className="count">{outlets.length} outlets</span></div>
             {outlets.length ? outletRows(outlets) : <p className="empty">{companies.length ? "Add an outlet to get started." : "Create a company before adding an outlet."}</p>}</section>}
           {page === "Companies" && <section className="panel"><div className="panel-head"><h2>Company directory</h2><span className="count">{companies.length} companies</span></div>

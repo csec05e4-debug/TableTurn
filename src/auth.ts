@@ -152,10 +152,31 @@ router.post("/register", route(async (req, res) => {
     res.status(400).json({ error: "Enter a name, valid email and a password of 12–1024 characters." }); return;
   }
   if (await db.user.findUnique({ where: { email }, select: { id: true } })) {
-    res.status(409).json({ error: "An account with this email already exists." }); return;
+    res.status(409).json({ error: "An account already exists. Please log in.", code: "ACCOUNT_EXISTS" }); return;
   }
+  const existingChallenge = await db.emailChallenge.findUnique({
+    where: { email_purpose: { email, purpose: "register" } },
+    select: { id: true, sentAt: true, sendWindowAt: true, sendCount: true, expiresAt: true },
+  });
   const result = await sendCode(email, "register", { name, passwordHash: await hashPassword(password) });
-  if ("error" in result && result.status) { res.status(result.status).json({ error: result.error }); return; }
+  if ("error" in result && result.status) {
+    if (result.status === 429 && existingChallenge) {
+      const windowActive = Date.now() - existingChallenge.sendWindowAt.getTime() < 15 * 60_000;
+      const inCooldown = Date.now() - existingChallenge.sentAt.getTime() < cooldown;
+      const canResendLater = !windowActive || existingChallenge.sendCount < 5;
+      if (inCooldown || canResendLater) {
+        const retryAfter = inCooldown ? Math.ceil((cooldown - (Date.now() - existingChallenge.sentAt.getTime())) / 1000) : undefined;
+        res.status(429).json({
+          error: "This email has a pending verification. Enter the code sent to your email or resend a new code.",
+          code: "VERIFICATION_PENDING",
+          challengeId: existingChallenge.id,
+          ...(retryAfter && retryAfter > 0 ? { retryAfter } : {}),
+        });
+        return;
+      }
+    }
+    res.status(result.status).json({ error: result.error }); return;
+  }
   res.status(202).json({ challengeId: result.id });
 }));
 router.post("/forgot-password", route(async (req, res) => {

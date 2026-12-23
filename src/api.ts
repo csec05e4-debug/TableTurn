@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction, RequestHandler } from "express";
 import { Prisma, PrismaClient, UserRole } from "@prisma/client";
 import { authRouter, authenticate, logout } from "./auth";
+import { ordersRouter } from "./orders";
 
 
 export const api = Router();
@@ -9,13 +10,34 @@ const db = new PrismaClient();
 const route = (fn: (req: Request, res: Response) => Promise<void>): RequestHandler =>
   (req, res, next) => { void fn(req, res).catch(next); };
 
+function allowedOrigins(): Set<string> {
+  const origins = new Set<string>();
+  if (process.env.NODE_ENV !== "production") {
+    origins.add("http://127.0.0.1:5173");
+    origins.add("http://localhost:5173");
+  }
+  const configured = [process.env.APP_ORIGIN, process.env.ALLOWED_ORIGINS].filter(Boolean).join(",");
+  for (const entry of configured.split(",")) {
+    const trimmed = entry.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        origins.add(parsed.origin);
+      }
+    } catch { /* Ignore malformed configured origins. */ }
+  }
+  return origins;
+}
+
 api.use((req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
   if (!["GET", "HEAD", "OPTIONS"].includes(req.method)) {
     const origin = req.get("origin");
     if (origin) {
       try {
-        if (new URL(origin).host !== req.get("host")) {
+        const parsed = new URL(origin);
+        if (parsed.host !== req.get("host") && !allowedOrigins().has(parsed.origin)) {
           res.status(403).json({ error: "Request origin is not allowed." }); return;
         }
       } catch {
@@ -126,6 +148,8 @@ protectedApi.put("/outlets/:id/veg-mini", route(async (req, res) => {
   });
   res.json({ outletId: outlet.id, soldOut: status.soldOut });
 }));
+
+protectedApi.use(ordersRouter);
 
 api.use(protectedApi);
 

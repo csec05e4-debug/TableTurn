@@ -13,6 +13,9 @@ const icons: Record<string, React.ReactNode> = {
   check: <path d="m4 12 5 5L20 6"/>,
   shield: <><path d="m12 2 8 4v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-4Z"/><path d="m8 12 3 3 5-6"/></>,
   mark: <><path d="M5 9c0-4 3-6 7-6s7 2 7 6M3 11h18M5 14c1 4 4 7 7 7s6-3 7-7M9 16h6"/></>,
+  orders: <><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></>,
+  pack: <><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12 20 7.5M12 12v9M12 12 4 7.5"/></>,
+  handover: <><path d="M4 17h10l3-4h3v4M2 12h11M7 8l4-4 4 4"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></>,
 };
 export function Icon({ name, size = 20 }: { name: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[name]}</svg>;
