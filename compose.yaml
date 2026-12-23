@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tableturn
+      POSTGRES_PASSWORD: tableturn_local
+      POSTGRES_DB: tableturn
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - tableturn_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tableturn -d tableturn"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  app:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:10000:10000"
+    environment:
+      DATABASE_URL: postgresql://tableturn:tableturn_local@db:5432/tableturn?schema=public
+      COOKIE_SECURE: "false"
+      SEED_EMAIL: ${SEED_EMAIL:-}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+      SEED_DEMO: ${SEED_DEMO:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  tableturn_data:

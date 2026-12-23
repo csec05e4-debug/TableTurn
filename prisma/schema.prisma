@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  createdAt DateTime @default(now())
+  outlets   Outlet[]
+}
+
+model Outlet {
+  id        String          @id @default(cuid())
+  name      String
+  companyId String
+  company   Company         @relation(fields: [companyId], references: [id])
+  createdAt DateTime        @default(now())
+  statuses  OutletBaseStatus[]
+  orders    Order[]
+  @@index([companyId])
+}
+
+model Brand {
+  id     String      @id @default(cuid())
+  name   String      @unique
+  bases  BrandBase[]
+  orders Order[]
+}
+
+model Base {
+  id       String             @id @default(cuid())
+  name     String             @unique
+  items    String[]           @default([])
+  brands   BrandBase[]
+  statuses OutletBaseStatus[]
+  orderItems OrderItem[]
+}
+
+model BrandBase {
+  brandId String
+  baseId  String
+  brand   Brand @relation(fields: [brandId], references: [id])
+  base    Base  @relation(fields: [baseId], references: [id])
+  @@id([brandId, baseId])
+}
+
+model OutletBaseStatus {
+  outletId String
+  baseId   String
+  soldOut  Boolean @default(false)
+  outlet   Outlet  @relation(fields: [outletId], references: [id])
+  base     Base    @relation(fields: [baseId], references: [id])
+  @@id([outletId, baseId])
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String?
+  email        String    @unique
+  passwordHash String
+  role         UserRole  @default(OPERATOR)
+  sessions     Session[]
+}
+
+enum UserRole {
+  OPERATOR
+  ADMIN
+}
+
+model Session {
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model EmailChallenge {
+  id           String   @id @default(cuid())
+  email        String
+  purpose      String
+  name         String?
+  passwordHash String?
+  codeHash     String?
+  resetHash    String?  @unique
+  expiresAt    DateTime
+  sentAt       DateTime
+  attempts     Int      @default(0)
+  sendCount    Int      @default(0)
+  sendWindowAt DateTime @default(now())
+
+  @@unique([email, purpose])
+}
+
+enum OrderSource {
+  DIRECT
+  PHONE
+  ZOMATO
+  SWIGGY
+}
+
+enum OrderStatus {
+  NEW
+  IN_KITCHEN
+  READY_TO_PACK
+  PACKED
+  HANDED_OVER
+}
+
+model Order {
+  id                 String          @id @default(cuid())
+  orderNumber        String          @unique
+  source             OrderSource     @default(DIRECT)
+  appOrderNo         String?
+  outletId           String
+  brandId            String
+  status             OrderStatus     @default(IN_KITCHEN)
+  handoverCodeHash   String
+  handoverCodeMasked String
+  handoverAttempts   Int             @default(0)
+  handoverLocked     Boolean         @default(false)
+  promisedAt         DateTime
+  readyAt            DateTime?
+  packedAt           DateTime?
+  packedBy           String?
+  handedOverAt       DateTime?
+  readyToHandoverSec Int?
+  createdBy          String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  outlet             Outlet          @relation(fields: [outletId], references: [id])
+  brand              Brand           @relation(fields: [brandId], references: [id])
+  items              OrderItem[]
+  tickets            StationTicket[]
+
+  @@unique([source, appOrderNo])
+  @@index([outletId, status])
+  @@index([brandId])
+  @@index([promisedAt])
+}
+
+model OrderItem {
+  id          String         @id @default(cuid())
+  orderId     String
+  baseId      String?
+  name        String
+  quantity    Int            @default(1)
+  isVeg       Boolean        @default(true)
+  prepMinutes Int            @default(15)
+  station     String
+  packed      Boolean        @default(false)
+  packedAt    DateTime?
+  order       Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  base        Base?          @relation(fields: [baseId], references: [id])
+  ticket      StationTicket?
+
+  @@index([orderId])
+}
+
+model StationTicket {
+  id          String    @id @default(cuid())
+  orderId     String
+  orderItemId String    @unique
+  station     String
+  baseName    String
+  dishName    String
+  quantity    Int
+  brandName   String
+  promisedAt  DateTime
+  ready       Boolean   @default(false)
+  readyAt     DateTime?
+  createdAt   DateTime  @default(now())
+  order       Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([station, ready, promisedAt])
+  @@index([orderId])
+}
