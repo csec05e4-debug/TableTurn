@@ -14,18 +14,18 @@ Status meanings are Implemented, Partial, Held and Pending verification. Tests r
 | R6 | Veg flag consistent with all bases | No dish classification logic | Future non-veg rejection tests | Held |
 | R7 | Dish prep time for promises | No dish timing | Future promise calculation tests | Held |
 | R8 | Available brand-specific guest ordering page | No guest menu or ordering | Future outlet/brand visibility tests | Held |
-| R9 | Desk entry for app and phone, under 30 seconds | No order creation | Future timed UAT | Held |
-| R10 | Reject duplicate app order number per app | No orders | Future uniqueness tests | Held |
-| R11 | Four-digit handover code | No handover codes | Future code generation and app-code tests | Held |
+| R9 | Desk entry for app and phone, under 30 seconds | Order desk implementation exists in the held ordersRouter; unavailable until explicit approval | Future timed UAT; route is approval-gated | Held |
+| R10 | Reject duplicate app order number per app | Duplicate-app-order validation exists in the held ordersRouter; unavailable until explicit approval | Future uniqueness tests; route is approval-gated | Held |
+| R11 | Four-digit handover code | Handover-code implementation exists in the held ordersRouter; unavailable until explicit approval | Future code generation and app-code tests; route is approval-gated | Held |
 | R12 | Server calculates totals | No orders or totals | Future server price and tampering tests | Held |
-| R13 | Station parts grouped by base and promised time | No station tickets | Future grouping and ordering tests | Held |
-| R14 | Parts ready independently, then order ready | No readiness workflow | Future state transition tests | Held |
+| R13 | Station parts grouped by base and promised time | Station-ticket implementation exists in the held ordersRouter; unavailable until explicit approval | Future grouping and ordering tests; route is approval-gated | Held |
+| R14 | Parts ready independently, then order ready | Readiness workflow exists in the held ordersRouter; unavailable until explicit approval | Future state transition tests; route is approval-gated | Held |
 | R15 | Amber within 5 minutes, red when late | No promised-time display | Future boundary tests | Held |
 | R16 | Updates within 2 seconds and reconnect catch-up | No real-time station screens | Future latency and reconnect tests | Held |
-| R17 | Packing view with prominent brand and packaging | Brand treatments only | Future packing UI and packaging UAT | Held |
-| R18 | Scan/tap correct dish, reject wrong order or brand | No packing workflow | Future mismatch tests | Held |
-| R19 | Correct rider code only, lock after three failures and alert lead | No rider workflow | Future lock and alert tests | Held |
-| R20 | Record ready-to-handover time | No handover events | Future duration tests | Held |
+| R17 | Packing view with prominent brand and packaging | Packing implementation exists in the held operations UI; navigation is hidden pending approval | Future packing UI and packaging UAT | Held |
+| R18 | Scan/tap correct dish, reject wrong order or brand | Packing verification exists in the held ordersRouter and operations UI; unavailable pending approval | Future mismatch tests | Held |
+| R19 | Correct rider code only, lock after three failures and alert lead | Rider handover and three-strike lock exist in the held ordersRouter; unavailable pending approval | Future lock and alert tests | Held |
+| R20 | Record ready-to-handover time | Ready-to-handover timing exists in the held ordersRouter; unavailable pending approval | Future duration tests | Held |
 | R21 | Sold-out base removes dependent dishes on all brand pages | Independent outlet Veg Mini status only | slice.test.cjs; future guest propagation tests | Partial |
 | R22 | Desk list of app items to switch off manually | No menu or desk list | Future dependency-list tests | Held |
 | R23 | Day summary by kitchen and brand, sales/source/late/average prep | No reporting | Future report reconciliation | Held |
@@ -55,8 +55,8 @@ Status meanings are Implemented, Partial, Held and Pending verification. Tests r
 | POST /api/v1/orders | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true`; Orders, Packing and Handover are also hidden from First Slice navigation |
 | GET /api/v1/orders/{id} | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
 | POST /api/v1/orders/{id}/status | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
-| GET /api/v1/kitchen/tickets?station= | Held, station tickets |
-| POST /api/v1/kitchen/tickets/{id}/ready | Held, station readiness |
+| GET /api/v1/kitchen/tickets?station= | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
+| POST /api/v1/kitchen/tickets/{id}/ready | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
 | POST /api/v1/imports/menu | Held, controlled import and background processing |
 | GET /api/v1/reports/day?outletId=&date= | Held, reporting |
 | GET /api/v1/health | Implemented, server health endpoint |
