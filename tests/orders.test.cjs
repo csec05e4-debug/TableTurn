@@ -7,9 +7,9 @@ const { PrismaClient } = require("@prisma/client");
 
 // 1. Always-safe read-only perimeter check against running server.
 const liveBase = process.env.TEST_API_URL || "http://127.0.0.1:10000/api/v1";
-test("Orders and kitchen ticket endpoints require authentication", async () => {
+test("unapproved order and kitchen ticket endpoints are unavailable by default", async () => {
   for (const path of ["/orders", "/kitchen/tickets"]) {
-    assert.equal((await fetch(liveBase + path)).status, 401);
+    assert.equal((await fetch(liveBase + path)).status, 404);
   }
 });
 
@@ -23,7 +23,7 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
     await new Promise(resolve => reservation.close(resolve));
     const secret = randomBytes(48).toString("hex");
     const child = spawn(process.execPath, ["dist/server.js"], {
-      env: { ...process.env, DATABASE_URL: testDbUrl, PORT: String(port), NODE_ENV: "test", COOKIE_SECURE: "false", JWT_SECRET: secret },
+      env: { ...process.env, DATABASE_URL: testDbUrl, PORT: String(port), NODE_ENV: "test", COOKIE_SECURE: "false", JWT_SECRET: secret, ENABLE_ORDER_WORKFLOWS: "true" },
       stdio: "ignore",
     });
     const base = "http://127.0.0.1:" + port + "/api/v1";
