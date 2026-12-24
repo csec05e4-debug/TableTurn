@@ -55,8 +55,8 @@ Status meanings are Implemented, Partial, Held and Pending verification. Tests r
 | POST /api/v1/orders | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true`; Orders, Packing and Handover are also hidden from First Slice navigation |
 | GET /api/v1/orders/{id} | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
 | POST /api/v1/orders/{id}/status | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
-| GET /api/v1/kitchen/tickets?station= | Held, station tickets |
-| POST /api/v1/kitchen/tickets/{id}/ready | Held, station readiness |
+| GET /api/v1/kitchen/tickets?station= | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
+| POST /api/v1/kitchen/tickets/{id}/ready | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
 | POST /api/v1/imports/menu | Held, controlled import and background processing |
 | GET /api/v1/reports/day?outletId=&date= | Held, reporting |
 | GET /api/v1/health | Implemented, server health endpoint |

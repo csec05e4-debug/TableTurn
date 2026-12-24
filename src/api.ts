@@ -48,6 +48,11 @@ api.use((req, res, next) => {
   next();
 });
 api.use(authRouter);
+if (process.env.ENABLE_ORDER_WORKFLOWS !== "true") {
+  api.use(["/orders", "/kitchen/tickets"], (_req, res) => {
+    res.status(404).json({ error: "Not found." });
+  });
+}
 api.use(authenticate);
 const protectedApi = Router();
 protectedApi.get("/session", (_req, res) => {

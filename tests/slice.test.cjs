@@ -10,5 +10,7 @@ test("First Slice endpoints require authentication", async () => {
 });
 
 test("unapproved order workflows are unavailable by default", async () => {
-  assert.equal((await fetch(base + "/orders")).status, 404);
+  for (const path of ["/orders", "/kitchen/tickets"]) {
+    assert.equal((await fetch(base + path)).status, 404);
+  }
 });
