@@ -52,9 +52,9 @@ Status meanings are Implemented, Partial, Held and Pending verification. Tests r
 |---|---|
 | POST /api/v1/auth/login | Implemented, shares handler with existing /api/v1/login; auth.test.cjs |
 | GET /api/v1/outlets/{id}/menu | Held, menu loading and guest menu |
-| POST /api/v1/orders | Held, order creation |
-| GET /api/v1/orders/{id} | Held, order details |
-| POST /api/v1/orders/{id}/status | Held, order transitions |
+| POST /api/v1/orders | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
+| GET /api/v1/orders/{id} | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
+| POST /api/v1/orders/{id}/status | Held; router is not mounted unless `ENABLE_ORDER_WORKFLOWS=true` |
 | GET /api/v1/kitchen/tickets?station= | Held, station tickets |
 | POST /api/v1/kitchen/tickets/{id}/ready | Held, station readiness |
 | POST /api/v1/imports/menu | Held, controlled import and background processing |
