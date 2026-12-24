@@ -40,7 +40,7 @@ Status meanings are Implemented, Partial, Held and Pending verification. Tests r
 | 2 | Partial. Shared base association exists. Butter chicken dishes, station tickets and packing are held. |
 | 3 | Held. Dish and base classifications require approved data and validation. |
 | 4 | Held. App order entry and duplicate checks are not implemented. |
-| 5 | Held. Handover validation and lock are not implemented. |
+| 5 | Held. Handover validation and the three-failure lock exist in the held ordersRouter but are unavailable until explicit approval; release acceptance testing remains pending. |
 | 6 | Partial. Outlet base status persists independently. Guest page propagation is held. |
 | 7 | Held. Promise calculation, amber and red states are not implemented. |
 | 8 | Partial. Seed is repeatable. Full 40/24 import and row report are held. |
