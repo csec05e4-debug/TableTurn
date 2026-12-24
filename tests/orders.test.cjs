@@ -7,11 +7,18 @@ const { PrismaClient } = require("@prisma/client");
 
 // 1. Always-safe read-only perimeter check against running server.
 const liveBase = process.env.TEST_API_URL || "http://127.0.0.1:10000/api/v1";
-test("unapproved order and kitchen ticket endpoints are unavailable by default", async () => {
-  for (const path of ["/orders", "/kitchen/tickets"]) {
-    assert.equal((await fetch(liveBase + path)).status, 404);
+const workflowsEnabled = process.env.ENABLE_ORDER_WORKFLOWS === "true";
+test(
+  workflowsEnabled
+    ? "Orders and kitchen ticket endpoints require authentication when enabled"
+    : "Orders and kitchen ticket endpoints return 404 by default",
+  async () => {
+    const expected = workflowsEnabled ? 401 : 404;
+    for (const path of ["/orders", "/kitchen/tickets"]) {
+      assert.equal((await fetch(liveBase + path)).status, expected);
+    }
   }
-});
+);
 
 // 2. Full isolated workflow test when TEST_DATABASE_URL points to a disposable tableturn_test_* DB.
 const testDbUrl = process.env.TEST_DATABASE_URL;
