@@ -43,3 +43,19 @@ CREATE TABLE "StationMembership" (
 CREATE INDEX "StationMembership_stationId_idx" ON "StationMembership"("stationId");
 ALTER TABLE "StationMembership" ADD CONSTRAINT "StationMembership_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "StationMembership" ADD CONSTRAINT "StationMembership_stationId_fkey" FOREIGN KEY ("stationId") REFERENCES "Station"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+CREATE TABLE "CompanyBrand" (
+  "companyId" TEXT NOT NULL,
+  "brandId" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "CompanyBrand_pkey" PRIMARY KEY ("companyId","brandId")
+);
+CREATE INDEX "CompanyBrand_brandId_idx" ON "CompanyBrand"("brandId");
+ALTER TABLE "CompanyBrand" ADD CONSTRAINT "CompanyBrand_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "CompanyBrand" ADD CONSTRAINT "CompanyBrand_brandId_fkey" FOREIGN KEY ("brandId") REFERENCES "Brand"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+INSERT INTO "CompanyBrand" ("companyId","brandId")
+SELECT c."id", b."id"
+FROM "Company" c CROSS JOIN "Brand" b
+WHERE c."name" = 'Bowlful Kitchens Pvt. Ltd.'
+  AND b."name" IN ('Bowlful','WrapStreet','Desi Dabba')
+ON CONFLICT ("companyId","brandId") DO NOTHING;
