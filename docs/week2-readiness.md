@@ -4,6 +4,8 @@
 **Project:** TableTurn — Bowlful Kitchens Pvt. Ltd.  
 **Working branch:** `work/week1-week2-completion`
 
+**Client clarification register:** [25 December clarification tracker](client-clarification-tracker-2026-12-25.md) — four requested responses, five recorded assumptions, and release/import blockers. Unanswered items remain open and are not treated as approval.
+
 ## Week 2 objective
 
 Model companies, outlets, stations and staff roles; enforce company isolation on every request; return 404 when a user requests another company's record; and provide automated cross-company authorization tests.
