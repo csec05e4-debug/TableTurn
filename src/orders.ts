@@ -88,7 +88,7 @@ const orderInclude = {
 };
 
 ordersRouter.get("/orders", route(async (req, res) => {
-  const readableOutletIds = outletIdsForRoles(res, [StaffRole.ADMINISTRATOR, StaffRole.ORDER_DESK, StaffRole.PACKER, StaffRole.HEAD_CHEF]);
+  const readableOutletIds = outletIdsForRoles(res, [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD, StaffRole.ORDER_DESK, StaffRole.PACKER, StaffRole.HEAD_CHEF]);
   const where: Prisma.OrderWhereInput = platformAdmin(res) ? {} : { outletId: { in: readableOutletIds } };
   if (!platformAdmin(res) && readableOutletIds.length === 0) { res.json([]); return; }
   if (typeof req.query.outletId === "string" && req.query.outletId.trim()) {
@@ -112,7 +112,7 @@ ordersRouter.get("/orders", route(async (req, res) => {
 }));
 
 ordersRouter.get("/orders/:id", route(async (req, res) => {
-  const readableOutletIds = outletIdsForRoles(res, [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD, StaffRole.ORDER_DESK, StaffRole.PACKER, StaffRole.HEAD_CHEF, StaffRole.VIEWER]);
+  const readableOutletIds = outletIdsForRoles(res, [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD, StaffRole.ORDER_DESK, StaffRole.PACKER, StaffRole.HEAD_CHEF]);
   const order = await db.order.findFirst({ where: { id: req.params.id, ...(platformAdmin(res) ? {} : { outletId: { in: readableOutletIds } }) }, include: orderInclude });
   if (!order) { res.status(404).json({ error: "Order not found." }); return; }
   res.json(serializeOrder(order));
