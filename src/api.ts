@@ -181,7 +181,7 @@ protectedApi.post("/companies/:id/staff", route(async (req, res) => {
   if (!user) { res.status(404).json({ error: "Staff account not found. The staff member must register first." }); return; }
   const outlets = await db.outlet.findMany({ where: { id: { in: outletIds }, companyId: req.params.id }, select: { id: true } });
   if (outlets.length !== outletIds.length) { res.status(404).json({ error: "One or more outlets were not found in this company." }); return; }
-  const stations = await db.station.findMany({ where: { id: { in: stationIds }, companyId: req.params.id }, select: { id: true } });
+  const stations = await db.station.findMany({ where: { id: { in: stationIds }, companyId: req.params.id, outletId: { in: outletIds } }, select: { id: true } });
   if (stations.length !== stationIds.length) { res.status(404).json({ error: "One or more stations were not found in this company." }); return; }
   await db.$transaction(async tx => {
     await tx.companyMembership.upsert({ where: { userId_companyId: { userId: user.id, companyId: req.params.id } }, create: { userId: user.id, companyId: req.params.id, role }, update: { role } });
