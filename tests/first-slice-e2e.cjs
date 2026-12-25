@@ -184,6 +184,8 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.equal(assignedStation.status, 201);
     assert.equal((await call("/outlets/" + outlets[0], "GET", undefined, secondLogin.cookie)).status, 200);
     assert.equal((await call("/outlets/" + outlets[1], "GET", undefined, secondLogin.cookie)).status, 404);
+    assert.equal((await call("/outlets/" + outlets[0] + "/veg-mini", "PUT", { soldOut: true }, secondLogin.cookie)).status, 404);
+    assert.deepEqual(await call("/orders", "GET", undefined, secondLogin.cookie).then(r => r.data), []);
     const allowedStationOrder = await call("/orders", "POST", {
       outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
       items: [{ name: "Assigned station dish", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
