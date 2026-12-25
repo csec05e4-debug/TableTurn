@@ -229,7 +229,7 @@ protectedApi.put("/outlets/:id/veg-mini", route(async (req, res) => {
   if (typeof req.body?.soldOut !== "boolean") { res.status(400).json({ error: "soldOut must be a boolean." }); return; }
   const outlet = await db.outlet.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : { OR: [
     { company: { staff: { some: { userId: res.locals.user.id, role: { in: [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD] } } } } },
-    { staff: { some: { userId: res.locals.user.id } } },
+
   ] }) } });
   const base = await db.base.findUnique({ where: { name: "Veg Mini" } });
   if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
