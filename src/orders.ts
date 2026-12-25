@@ -13,6 +13,7 @@ const requireRole = (res: Response, roles: StaffRole[]) => {
   res.status(403).json({ error: "Your assigned staff role cannot perform this action." }); return false;
 };
 const scopedOrderWhere = (res: Response): Prisma.OrderWhereInput => platformAdmin(res) ? {} : { outletId: { in: outletIdsFor(res) } };
+const stationNamesFor = (res: Response): string[] => ((res.locals.stationAccess || []) as Array<{ name: string }>).map(x => x.name);
 
 
 const route = (fn: (req: Request, res: Response) => Promise<void>): RequestHandler =>
