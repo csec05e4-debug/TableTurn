@@ -218,6 +218,18 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.ok(stationQueue.data.some(ticket => ticket.id === allowedStationOrder.data.tickets[0].id));
     assert.ok(!stationQueue.data.some(ticket => ticket.id === otherStationOrder.data.tickets[0].id));
     assert.equal((await call("/kitchen/tickets/" + otherStationOrder.data.tickets[0].id + "/ready", "POST", undefined, secondLogin.cookie)).status, 404);
+    const viewerAssignment = await call("/companies/" + company.data.id + "/staff", "POST", {
+      email: secondEmail, role: "VIEWER", outletIds: [outlets[0]], stationIds: [],
+    }, activeLogin.cookie);
+    assert.equal(viewerAssignment.status, 201);
+    assert.deepEqual((await call("/orders", "GET", undefined, secondLogin.cookie)).data, []);
+    assert.equal((await call("/orders/" + allowedStationOrder.data.id, "GET", undefined, secondLogin.cookie)).status, 404);
+    const shiftLeadAssignment = await call("/companies/" + company.data.id + "/staff", "POST", {
+      email: secondEmail, role: "SHIFT_LEAD", outletIds: [outlets[0]], stationIds: [],
+    }, activeLogin.cookie);
+    assert.equal(shiftLeadAssignment.status, 201);
+    const shiftLeadOrders = await call("/orders", "GET", undefined, secondLogin.cookie);
+    assert.ok(shiftLeadOrders.data.some(order => order.id === allowedStationOrder.data.id));
     assert.equal((await call("/orders", "POST", {
       outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
       items: [{ name: "Station must not create", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
