@@ -145,7 +145,7 @@ protectedApi.get("/outlets", route(async (_req, res) => {
 protectedApi.get("/outlets/:id", route(async (req, res) => {
   const outlet = await db.outlet.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : { OR: [
     { company: { staff: { some: { userId: res.locals.user.id, role: StaffRole.ADMINISTRATOR } } } },
-    { staff: { some: { userId: res.locals.user.id } } },
+
   ] }) }, include: { company: true, statuses: { where: { base: { name: "Veg Mini" } } } } });
   if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
   const { statuses, ...details } = outlet;
