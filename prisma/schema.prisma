@@ -12,6 +12,8 @@ model Company {
   name      String
   createdAt DateTime @default(now())
   outlets   Outlet[]
+  staff     CompanyMembership[]
+  stations  Station[]
 }
 
 model Outlet {
@@ -22,6 +24,8 @@ model Outlet {
   createdAt DateTime        @default(now())
   statuses  OutletBaseStatus[]
   orders    Order[]
+  staff     OutletMembership[]
+  stations  Station[]
   @@index([companyId])
 }
 
@@ -65,11 +69,57 @@ model User {
   passwordHash String
   role         UserRole  @default(OPERATOR)
   sessions     Session[]
+  companies    CompanyMembership[]
+  outlets      OutletMembership[]
 }
 
 enum UserRole {
   OPERATOR
   ADMIN
+}
+
+enum StaffRole {
+  ADMINISTRATOR
+  SHIFT_LEAD
+  ORDER_DESK
+  STATION
+  PACKER
+  HEAD_CHEF
+  VIEWER
+}
+
+model CompanyMembership {
+  userId    String
+  companyId String
+  role      StaffRole @default(VIEWER)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  @@id([userId, companyId])
+  @@index([companyId, role])
+}
+
+model OutletMembership {
+  userId    String
+  outletId  String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outlet    Outlet   @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  @@id([userId, outletId])
+  @@index([outletId])
+}
+
+model Station {
+  id        String   @id @default(cuid())
+  name      String
+  companyId String
+  outletId  String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  outlet    Outlet   @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  @@unique([outletId, name])
+  @@index([companyId])
 }
 
 model Session {
