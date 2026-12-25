@@ -1,8 +1,8 @@
 # Draft Reply — Gowthami Nimmagalla to Ananya Rao
 
-> **Status:** Unsent draft for review. Send through the agreed single point of contact (**Gowthami Nimmagalla → Ananya Rao**) only after authorization. All proposals and missing source documents are explicitly labeled.
+> **Status (reconciled 25 December 2026):** Unsent draft for review. Send through the agreed single point of contact (**Gowthami Nimmagalla → Ananya Rao**) only after authorization. All proposals and missing source documents are explicitly labeled. **Design Document v1.3 was not accepted/openable**, and **First Slice / Week 2 work remains on hold** pending directly accessible design documentation and written client approval.
 
-**Subject:** TableTurn — Client Clarifications Needed (Bowlful Fit, Nutrition, Scope & Week 2)
+**Subject:** TableTurn — Client Clarifications & Directly Accessible Documents (25 Dec 2026)
 
 Hi Ananya,
 
@@ -27,8 +27,8 @@ Multi-channel order work is **not** the only item outside the First Slice. Below
 
 | Category | Items | Implementation Status | Client Approval Status |
 |---|---|---|---|
-| **First Slice (unchanged core)** | Companies (`Bowlful Kitchens Pvt. Ltd.`), Outlets (`HSR`, `Whitefield`), Auth/OTP/Password Reset/`OPERATOR` & `ADMIN` roles, single shared `Veg Mini` base linked to 3 brands, independent outlet-wise `Veg Mini` availability | Implemented & verified | Approved First Slice |
-| **January release additions on staging** | Order desk entry (`DIRECT`/`PHONE`/`ZOMATO`/`SWIGGY`), duplicate app order rejection, promised ready times, shared `Veg Mini Station` queue, brand-specific Packing & bag labels, 4-digit Handover verification + 3-strike lock | Implemented on staging (`9745810`) | Confirm final sign-off for UAT |
+| **First Slice (unchanged core)** | Companies (`Bowlful Kitchens Pvt. Ltd.`), Outlets (`HSR`, `Whitefield`), Auth/OTP/Password Reset/`OPERATOR` & `ADMIN` roles, single shared `Veg Mini` base linked to 3 brands, independent outlet-wise `Veg Mini` availability | Implemented in repo; staging gated | Historical 19 Dec confirmation preserved; **currently ON HOLD (25 Dec 2026 — Design Document v1.3 not accepted/openable)** |
+| **Held order/packing/handover code** | Order desk entry (`DIRECT`/`PHONE`/`ZOMATO`/`SWIGGY`), duplicate app order rejection, promised ready times, shared `Veg Mini Station` queue, brand-specific Packing & bag labels, 4-digit Handover verification + 3-strike lock | Code exists in repo, **gated OFF (`404`) by default** unless `ENABLE_ORDER_WORKFLOWS=true` | **Outside First Slice — held pending separate written approval** |
 | **Remaining BRD Release 1.0 requirements** | Multi-company tenant isolation, company/outlet membership, normalized stations (24 bases), granular BRD §6 staff roles, brand-day stop, dish/SKU/price/packaging catalog & 40/24 workbook import with row report, veg consistency checks, guest ordering pages, server-calculated totals, manual app switch-off list, day summaries/reports, real-time ≤2s updates (Socket.io/Redis/BullMQ), 15-min re-heat workflow | Not implemented / partial | Mandatory BRD Release 1.0 (held pending Design Doc v1.2 & data) |
 | **Explicitly proposed for later release** | **Bowlful Fit** (18–28 person-days est.) and **Combo offers / CR-001** (15–25 person-days est.) | Not implemented | **Pending client approval** (not approved for January launch) |
 | **Awaiting client decision** | **D-32** (Shift Lead post-30-min action & handover lock-release policy), workbook duplicate SKUs (`BO102`, `BO103`, `BO114`, `WR125`), blank prices/packaging, veg conflicts, station aliases, official brand logos/colors | Open / held | **Pending client decision** |
@@ -38,7 +38,7 @@ Multi-channel order work is **not** the only item outside the First Slice. Below
 - We have **not** replaced them with newly invented assumptions and have **not** marked any assumption as client-confirmed.
 - **Needed from you:** Please attach the original Bowlful Fit assessment/email so we can record all five verbatim assumptions with owners, rationale, and statuses in `docs/decisions.md`.
 
-- **First Slice note:** Our documented First Slice written approval remains preserved and **does not automatically authorize Week 2, Bowlful Fit, or Combo Offers (`CR-001`)**. Separate written approval is required for each expansion.
+- **First Slice & 25 Dec hold note:** The historical 19 December 2026 email confirmations are preserved for record, but they **do not override** the latest **25 December 2026** communication: **Design Document v1.3 was not accepted/openable**, so **First Slice and Week 2 work remain on hold** until directly accessible design documentation (attached PDFs) and written client approval are provided. Order, Packing, and Handover workflows remain disabled by default (`ENABLE_ORDER_WORKFLOWS` unset).
 
 ### Decisions Needed to Proceed to Week 2
 1. Provide written confirmation of the exact **Week 2 scope** (multi-company tenant isolation, company/outlet membership, outlet/kitchen access restrictions, stations, and BRD staff roles).

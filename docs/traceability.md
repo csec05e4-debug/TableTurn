@@ -1,6 +1,6 @@
 # Release 1.0 traceability
 
-Source is Bowlful BRD v1.0, LV/DEL/BRD/2026-144, issued 14 December 2026, sections 7–12 and Annexure A. The current written First Slice approval described in the supplied project requirements governs implementation. Held items remain part of Release 1.0. This matrix is provisional until the approved design v1.2 and full decision log are supplied.
+Source is Bowlful BRD v1.0, LV/DEL/BRD/2026-144, issued 14 December 2026, sections 7–12 and Annexure A. **Current gate (25 December 2026):** Design Document v1.3 was **not accepted / not openable**, and **First Slice and Week 2 work remain on hold** pending directly accessible design documentation and written client approval. Historical 19 December 2026 email confirmations are preserved in [decisions.md](decisions.md) (`D-39`) and do **not** override the 25 December 2026 hold. Held items remain part of Release 1.0, and this matrix is provisional until the accepted design documentation and full decision log are supplied.
 
 Status meanings are Implemented, Partial, Held and Pending verification. Tests refer to repository files unless identified as future tests. A partial foundation does not satisfy the full BRD acceptance requirement.
 
