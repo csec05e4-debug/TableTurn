@@ -165,6 +165,13 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.equal(secondLogin.status, 200);
     const secondCompany = await call("/companies", "POST", { name: "Second Isolated Company" }, secondLogin.cookie);
     assert.equal(secondCompany.status, 201);
+    const privateOrder = await call("/orders", "POST", {
+      outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
+      items: [{ name: "Private company order", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
+    }, login.cookie);
+    assert.equal(privateOrder.status, 201);
+    assert.equal((await call("/orders/" + privateOrder.data.id, "GET", undefined, secondLogin.cookie)).status, 404);
+    assert.equal((await call("/kitchen/tickets/" + privateOrder.data.tickets[0].id + "/ready", "POST", undefined, secondLogin.cookie)).status, 404);
     assert.equal((await call("/companies/" + company.data.id, "GET", undefined, secondLogin.cookie)).status, 404);
     assert.equal((await call("/outlets/" + outlets[0], "GET", undefined, secondLogin.cookie)).status, 404);
     assert.equal((await call("/companies/" + secondCompany.data.id, "GET", undefined, login.cookie)).status, 404);
