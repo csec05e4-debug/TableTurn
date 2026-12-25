@@ -32,4 +32,5 @@ jobs:
       - run: npm run db:deploy
       - run: npm run db:seed && npm run db:seed && npm run test:seed
       - run: npm run test:e2e
+      - run: node --test tests/orders.test.cjs
       - run: docker build -t tableturn-check .
