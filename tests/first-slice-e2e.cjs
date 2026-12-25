@@ -163,6 +163,21 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.equal((await call("/logout", "POST", {}, secondVerification.cookie)).status, 200);
     const secondLogin = await call("/login", "POST", { email: secondEmail, password });
     assert.equal(secondLogin.status, 200);
+    const secondCompany = await call("/companies", "POST", { name: "Second Isolated Company" }, secondLogin.cookie);
+    assert.equal(secondCompany.status, 201);
+    assert.equal((await call("/companies/" + company.data.id, "GET", undefined, secondLogin.cookie)).status, 404);
+    assert.equal((await call("/outlets/" + outlets[0], "GET", undefined, secondLogin.cookie)).status, 404);
+    assert.equal((await call("/companies/" + secondCompany.data.id, "GET", undefined, cookie)).status, 404);
+    const assignedViewer = await call("/companies/" + company.data.id + "/staff", "POST", {
+      email: secondEmail, role: "VIEWER", outletIds: [outlets[0]],
+    }, cookie);
+    assert.equal(assignedViewer.status, 201);
+    assert.equal((await call("/outlets/" + outlets[0], "GET", undefined, secondLogin.cookie)).status, 200);
+    assert.equal((await call("/outlets/" + outlets[1], "GET", undefined, secondLogin.cookie)).status, 404);
+    assert.equal((await call("/orders", "POST", {
+      outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
+      items: [{ name: "Viewer must not create", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
+    }, secondLogin.cookie)).status, 403);
     const expiredEmail = "expired-" + randomBytes(8).toString("hex") + "@example.test";
     const expiredChallenge = await call("/register", "POST", { name: "Expired Test", email: expiredEmail, password });
     const expiredCode = code();

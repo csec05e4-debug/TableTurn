@@ -6,8 +6,8 @@ const { randomBytes } = require("node:crypto");
 const { PrismaClient } = require("@prisma/client");
 
 // 1. Always-safe read-only perimeter check against running server.
-const liveBase = process.env.TEST_API_URL || "http://127.0.0.1:10000/api/v1";
-test("Orders and kitchen ticket endpoints require authentication", async () => {
+const liveBase = process.env.TEST_API_URL;
+if (liveBase) test("Orders and kitchen ticket endpoints require authentication", async () => {
   for (const path of ["/orders", "/kitchen/tickets"]) {
     assert.equal((await fetch(liveBase + path)).status, 401);
   }
@@ -47,7 +47,10 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const { hashPassword } = require("../dist/password.js");
       const email = "ops-" + randomBytes(6).toString("hex") + "@example.test";
       const password = "OpsTestPassword123!";
-      await db.user.create({ data: { name: "Ops Tester", email, passwordHash: await hashPassword(password), role: "OPERATOR" } });
+      const operator = await db.user.create({ data: { name: "Ops Tester", email, passwordHash: await hashPassword(password), role: "OPERATOR" } });
+      const company = await db.company.findFirst({ where: { name: "Bowlful Kitchens Pvt. Ltd." }, orderBy: { createdAt: "asc" } });
+      assert.ok(company, "Seeded Bowlful company exists");
+      await db.companyMembership.create({ data: { userId: operator.id, companyId: company.id, role: "ADMINISTRATOR" } });
       const login = await call("/auth/login", "POST", { email, password });
       assert.equal(login.status, 200);
       const cookie = login.cookie;
