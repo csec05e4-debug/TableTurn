@@ -84,6 +84,10 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       }, cookie);
       assert.equal(dup.status, 409);
 
+      // Direct status changes must not bypass station-ticket readiness.
+      const bypass = await call("/orders/" + o1.data.id + "/status", "POST", { status: "READY_TO_PACK" }, cookie);
+      assert.equal(bypass.status, 400);
+
       // 4. Shared station queue shows ticket; mark ready moves order to READY_TO_PACK.
       const tickets = await call("/kitchen/tickets?station=" + encodeURIComponent("Veg Mini Station"), "GET", undefined, cookie);
       assert.equal(tickets.status, 200);

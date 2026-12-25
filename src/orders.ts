@@ -247,7 +247,8 @@ ordersRouter.post("/orders/:id/status", route(async (req, res) => {
   if (!order) { res.status(404).json({ error: "Order not found." }); return; }
   const allowed: Record<OrderStatus, OrderStatus[]> = {
     NEW: [OrderStatus.IN_KITCHEN],
-    IN_KITCHEN: [OrderStatus.READY_TO_PACK],
+    // Only the station-ticket readiness transaction may move an in-kitchen order to packing.
+    IN_KITCHEN: [],
     READY_TO_PACK: [],
     PACKED: [],
     HANDED_OVER: [],
