@@ -291,6 +291,11 @@ ordersRouter.get("/kitchen/tickets", route(async (req, res) => {
   if (typeof req.query.station === "string" && req.query.station.trim()) {
     where.station = req.query.station.trim();
   }
+  if (!platformAdmin(res) && (res.locals.staffAccess || []).some((x: StaffAccess) => x.role === StaffRole.STATION)) {
+    const assignedStations = stationNamesFor(res);
+    if (assignedStations.length === 0) { res.json([]); return; }
+    where.station = { in: assignedStations };
+  }
   if (req.query.includeReady !== "true") {
     where.ready = false;
   }
@@ -311,7 +316,7 @@ ordersRouter.get("/kitchen/tickets", route(async (req, res) => {
 ordersRouter.post("/kitchen/tickets/:id/ready", route(async (req, res) => {
   if (!requireRole(res, [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD, StaffRole.STATION, StaffRole.HEAD_CHEF])) return;
   const result = await db.$transaction(async (tx) => {
-    const ticket = await tx.stationTicket.findFirst({ where: { id: req.params.id, ...(platformAdmin(res) ? {} : { order: { outletId: { in: outletIdsFor(res) } } }) } });
+    const ticket = await tx.stationTicket.findFirst({ where: { id: req.params.id, ...(platformAdmin(res) ? {} : { order: { outletId: { in: outletIdsFor(res) } } }), ...((!platformAdmin(res) && (res.locals.staffAccess || []).some((x: StaffAccess) => x.role === StaffRole.STATION)) ? { station: { in: stationNamesFor(res) } } : {}) } });
     if (!ticket) return { missing: true as const };
     if (!ticket.ready) {
       await tx.stationTicket.update({
