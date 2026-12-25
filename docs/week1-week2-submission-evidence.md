@@ -6,7 +6,7 @@
 
 ## What this branch contains
 
-This branch contains evidence/readiness documentation and one narrow order-state guard correction. It does not contain the Week 2 multi-tenant implementation. Do not describe this branch as completed Week 1/Week 2 delivery until code, tests, current CI evidence and LogicVeda dashboard submissions are present.
+This branch contains additive multi-tenant membership and station models, company/outlet/brand scoping, server-enforced outlet and station role checks, two-company isolation tests, CI evidence, and a row-by-row menu workbook audit. It is not complete Week 1/Week 2 delivery: the client menu remains blocked on source-data decisions, Release 1.0 features remain open, and LogicVeda dashboard submissions/peer review/status reporting are not evidenced here.
 
 ## Source register
 
@@ -20,15 +20,15 @@ This branch contains evidence/readiness documentation and one narrow order-state
 
 | Requirement | Source location | What is present | What remains |
 |---|---|---|---|
-| Companies | `src/api.ts`, `prisma/schema.prisma` | Create/view API and Company model | Tenant authorization and cross-company isolation |
-| Outlets | `src/api.ts`, `prisma/schema.prisma` | Create/view and company relation | User/outlet assignment and scoped access |
+| Companies | `src/api.ts`, `prisma/schema.prisma` | Create/view, company Administrator membership, company-scoped staff assignments and cross-company 404 behavior | Existing Bowlful account onboarding and staging verification |
+| Outlets | `src/api.ts`, `prisma/schema.prisma` | Company-linked create/view, explicit outlet assignment and scoped reads/writes | Existing Bowlful account onboarding and staging verification |
 | Authentication | `src/auth.ts` | Registration OTP, login, sessions, password reset | Fresh real-inbox verification and account-to-tenant onboarding evidence |
-| Shared Veg Mini | `prisma/seed.ts`, `prisma/schema.prisma` | One base and three brand links | Verify live records without modifying them |
-| Outlet availability | `OutletBaseStatus`, `src/api.ts` | Independent Veg Mini status per outlet | Guest-page propagation and current staging evidence |
+| Shared Veg Mini | `prisma/seed.ts`, `prisma/schema.prisma` | One base, three brand links and CompanyBrand ownership gate | Verify live records without modifying them |
+| Outlet availability | `OutletBaseStatus`, `src/api.ts` | Independent Veg Mini status per outlet; sold-out mutation restricted to Administrator/Shift Lead | Guest-page propagation and current staging evidence |
 
 ## Week 2 implementation
 
-Not yet implemented on this branch. See [Week 2 readiness](week2-readiness.md) for the exact schema, authorization, role, station and test gates. Do not submit the documentation checklist as evidence of code completion.
+Partially implemented in source and passing the recorded CI run: company/outlet membership, CompanyBrand ownership, station directory and station assignment, role-scoped order/ticket access, cross-company 404 tests and Station role tests. Remaining: full nested-resource review, Shift Lead cancellation/promised-time changes, Viewer reports, client-approved base mapping, staging UAT and dashboard submissions. See [Week 2 readiness](week2-readiness.md).
 
 ## Menu workbook audit
 
@@ -37,9 +37,9 @@ The latest workbook copy was reviewed row-by-row. The reconciliation report reco
 ## Evidence still required
 
 - Implementation CI evidence: [GitHub Actions run 51750183845](https://github.com/csec05e4-debug/TableTurn/actions/runs/51750183845), commit `9e27586cd1005c66fa2075dcc13690e0c0c0fb03` — typecheck, build, mail tests, migrations, repeatable seed, First Slice E2E, order tests and Docker build all passed. Later commits in this branch update documentation only.
-- Fresh output from `npm run check` and `npm run build`.
-- Disposable-database migration and integration-test output.
-- Automated Company A / Company B isolation tests and staff-role matrix.
+- Latest documentation-head CI run (the source implementation commit above passed; later commits were documentation-only).
+- Staging migration and API evidence using the existing Bowlful records, with no reset or reseed.
+- Full role-matrix and nested-resource audit beyond the automated cases currently covered.
 - Staging screenshots/API evidence for the First Slice, without demo or verification-only records.
 - LogicVeda dashboard evidence for each Week 1 and Week 2 task submission.
 - Required peer-review comments and weekly status/change-request submissions.
