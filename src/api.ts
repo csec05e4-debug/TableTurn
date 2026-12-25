@@ -203,7 +203,7 @@ protectedApi.get("/outlets/:id/stations", route(async (req, res) => {
 protectedApi.post("/outlets/:id/stations", route(async (req, res) => {
   const name = nameValue(req.body?.name);
   const outlet = await db.outlet.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : {
-    company: { staff: { some: { userId: res.locals.user.id, role: { in: [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD] } } },
+    company: { staff: { some: { userId: res.locals.user.id, role: { in: [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD] } } } },
   }) } });
   if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
   if (!name) { res.status(400).json({ error: "Station name must be 2–100 characters." }); return; }
