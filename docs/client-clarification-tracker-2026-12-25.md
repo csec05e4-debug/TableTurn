@@ -43,11 +43,19 @@ This tracker records the four clarifications requested by Ananya on 25 December.
 
 **Client question:** Confirm the five assumptions and identify which require a client decision.
 
-**Current status:** OPEN — the five assumption entries must be reconciled against the current authoritative Decision Log before they can be presented as confirmed. Do not invent or silently rewrite their wording.
+The current scope record contains these five supplied rules/assumptions:
 
-**Needed from client:** For each of the five entries, mark Confirmed / Change required / Client decision required, identify the decision owner, and provide the approved replacement wording where needed.
+| # | Existing wording / rule | Recorded state | What remains |
+|---|---|---|---|
+| 1 | HSR and Whitefield availability are independent. | Confirmed for current scope. | Verify both outlets independently in staging/UAT. |
+| 2 | Hot items are marked re-heat after 15 minutes. | Confirmed for future workflow. | Trigger timestamp and exact handling still need approved workflow detail. |
+| 3 | Where two app prices differ, use the higher price; Harish corrects it. | Confirmed for future loading. | Preserve both source values and correction audit; missing prices still need Harish/client input. |
+| 4 | Normal registration creates Operator access immediately; Administrator assignment is explicit and protected. | Confirmed. | Verify registration and role assignment in client UAT. |
+| 5 | After 30 minutes of rider delay, the Shift Lead decides the next action. | Open operational decision (D-32). | Exact action, conditions, timer start, responsible person, decision time and reason remain to be confirmed/recorded. |
 
-**Implementation gate:** Keep each unresolved assumption blocked from production behavior. Record the client's response and date in the Decision Log before changing code or data.
+**Needed from client:** Confirm whether these are the exact five entries Ananya meant. For each, mark Confirmed / Change required / Client decision required and provide approved replacement wording for any change. D-32 must remain open until the missing operational details are decided.
+
+**Implementation gate:** Do not change production behavior based on assumptions. Record the client's response and date in the Decision Log before changing code or data.
 
 ## Release and import blockers already evidenced
 
