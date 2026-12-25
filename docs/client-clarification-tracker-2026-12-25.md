@@ -39,23 +39,25 @@ This tracker records the four clarifications requested by Ananya on 25 December.
 
 **Implementation gate:** Preserve existing code and data. Do not enable held menu/order/multi-tenant workflows or treat Release 1.0 as accepted based only on a First Slice approval.
 
-## 4. Five Decision Log assumptions
+## 4. Five Bowlful Fit assumptions in the Decision Log
 
-**Client question:** Confirm the five assumptions and identify which require a client decision.
+**Client question:** Confirm in writing that the five assumptions from the 24 December Bowlful Fit impact assessment are in the Decision Log, and identify which require Ananya's decision.
 
-The current scope record contains these five supplied rules/assumptions:
+**Recorded in `docs/decisions.md` (commit ae5087d):**
 
-| # | Existing wording / rule | Recorded state | What remains |
+| # | Exact assumption from the assessment | Status | Ananya's decision required? |
 |---|---|---|---|
-| 1 | HSR and Whitefield availability are independent. | Confirmed for current scope. | Verify both outlets independently in staging/UAT. |
-| 2 | Hot items are marked re-heat after 15 minutes. | Confirmed for future workflow. | Trigger timestamp and exact handling still need approved workflow detail. |
-| 3 | Where two app prices differ, use the higher price; Harish corrects it. | Confirmed for future loading. | Preserve both source values and correction audit; missing prices still need Harish/client input. |
-| 4 | Normal registration creates Operator access immediately; Administrator assignment is explicit and protected. | Confirmed. | Verify registration and role assignment in client UAT. |
-| 5 | After 30 minutes of rider delay, the Shift Lead decides the next action. | Open operational decision (D-32). | Exact action, conditions, timer start, responsible person, decision time and reason remain to be confirmed/recorded. |
+| 1 | Bowlful Fit will use the existing shared base structure. | Open; applicable bases/mappings not identified. | YES — confirm the bases and mappings. |
+| 2 | Less-oil versions will be stored as separate linked variants. | Proposed, not approved. | YES — confirm selected bases and approve variant approach. |
+| 3 | The client will provide or approve calories, protein values and preparation details. | Open; supplier and approver not named. | YES — nominate supplier/approver and approve source/details. |
+| 4 | Existing three-brand functionality must not be affected. | Mandatory preservation constraint. | NO separate product choice; Team 14 must preserve existing functionality. |
+| 5 | Bowlful Fit will be implemented only after your approval of this change request. | Approval gate; Bowlful Fit excluded from January by Ananya's written direction. | YES — explicit approval/decline is Ananya's decision. |
 
-**Needed from client:** Confirm whether these are the exact five entries Ananya meant. For each, mark Confirmed / Change required / Client decision required and provide approved replacement wording for any change. D-32 must remain open until the missing operational details are decided.
+**Less-oil base status:** Confirmed bases: **none**. Open bases: **all candidate bases**; the source assessment says only “selected bases” and does not name them. The menu workbook's 24-base inventory is not evidence that any particular base was selected for a less-oil variant. Do not infer or implement a list.
 
-**Implementation gate:** Do not change production behavior based on assumptions. Record the client's response and date in the Decision Log before changing code or data.
+**Nutrition data status:** The correspondence proposes Bowlful Kitchens as the supplying party or a provider nominated by Bowlful Kitchens, and a qualified nutrition reviewer. No individual supplier or publication approver has been named. The earlier “10 business days before UAT” was a proposal, not an agreed date. Team 14 now requests delivery of complete, approved nutrition data by **29 December 2026**; this is the team's requested input deadline, not a client-confirmed commitment.
+
+**Implementation gate:** Bowlful Fit remains excluded from January. Do not create variants or publish nutrition values unless the client supplies/approves the source data and separately authorizes the change request.
 
 ## Release and import blockers already evidenced
 
