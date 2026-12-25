@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction, RequestHandler } from "express";
-import { Prisma, PrismaClient, UserRole } from "@prisma/client";
+import { Prisma, PrismaClient, StaffRole, UserRole } from "@prisma/client";
 import { authRouter, authenticate, logout } from "./auth";
 import { ordersRouter } from "./orders";
 
@@ -50,6 +50,26 @@ api.use((req, res, next) => {
 api.use(authRouter);
 api.use(authenticate);
 const protectedApi = Router();
+type StaffAccess = { companyId: string; role: StaffRole; outletIds: string[] };
+protectedApi.use((req, res, next) => {
+  void db.companyMembership.findMany({ where: { userId: res.locals.user.id }, include: { company: { select: { outlets: { select: { id: true } } } } } })
+    .then(rows => {
+      res.locals.staffAccess = rows.map(row => ({ companyId: row.companyId, role: row.role, outletIds: row.company.outlets.map(o => o.id) }));
+      return db.outletMembership.findMany({ where: { userId: res.locals.user.id }, select: { outletId: true, outlet: { select: { companyId: true } } } });
+    }).then(rows => {
+      const access = res.locals.staffAccess as StaffAccess[];
+      for (const row of rows) {
+        const item = access.find(x => x.companyId === row.outlet.companyId);
+        if (item) { if (!item.outletIds.includes(row.outletId)) item.outletIds.push(row.outletId); }
+        else access.push({ companyId: row.outlet.companyId, role: StaffRole.VIEWER, outletIds: [row.outletId] });
+      }
+      res.locals.staffAccess = access; next();
+    }).catch(next);
+});
+const isPlatformAdmin = (res: Response) => res.locals.user.role === UserRole.ADMIN;
+const membership = (res: Response, companyId: string) => (res.locals.staffAccess as StaffAccess[] | undefined)?.find(x => x.companyId === companyId);
+const canManageCompany = (res: Response, companyId: string) => isPlatformAdmin(res) || membership(res, companyId)?.role === StaffRole.ADMINISTRATOR;
+const allowedRoles = Object.values(StaffRole);
 protectedApi.get("/session", (_req, res) => {
   const { name, email, role } = res.locals.user;
   res.json({ user: { name, email, role } });
@@ -88,28 +108,41 @@ function nameValue(value: unknown): string | null {
 }
 
 protectedApi.get("/companies", route(async (_req, res) => {
-  res.json(await db.company.findMany({ orderBy: { name: "asc" } }));
+  const where = isPlatformAdmin(res) ? {} : { staff: { some: { userId: res.locals.user.id } } };
+  res.json(await db.company.findMany({ where, orderBy: { name: "asc" } }));
 }));
 protectedApi.get("/companies/:id", route(async (req, res) => {
-  const company = await db.company.findUnique({ where: { id: req.params.id }, include: { outlets: { orderBy: { name: "asc" } } } });
+  const company = await db.company.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : { staff: { some: { userId: res.locals.user.id } } }) }, include: { outlets: { orderBy: { name: "asc" } } } });
   if (!company) { res.status(404).json({ error: "Company not found." }); return; }
   res.json(company);
 }));
 protectedApi.post("/companies", route(async (req, res) => {
   const name = nameValue(req.body?.name);
   if (!name) { res.status(400).json({ error: "Company name must be 2–100 characters." }); return; }
-  res.status(201).json(await db.company.create({ data: { name } }));
+  const company = await db.$transaction(async tx => {
+    const created = await tx.company.create({ data: { name } });
+    await tx.companyMembership.create({ data: { companyId: created.id, userId: res.locals.user.id, role: StaffRole.ADMINISTRATOR } });
+    return created;
+  });
+  res.status(201).json(company);
 }));
 protectedApi.get("/outlets", route(async (_req, res) => {
-  const outlets = await db.outlet.findMany({
+  const access = (res.locals.staffAccess || []) as StaffAccess[];
+  const where = isPlatformAdmin(res) ? {} : { OR: [
+    { company: { staff: { some: { userId: res.locals.user.id, role: StaffRole.ADMINISTRATOR } } } },
+    { id: { in: access.flatMap(x => x.outletIds) } },
+  ] };
+  const outlets = await db.outlet.findMany({ where,
     include: { company: true, statuses: { where: { base: { name: "Veg Mini" } } } },
     orderBy: { name: "asc" },
   });
   res.json(outlets.map(({ statuses, ...outlet }) => ({ ...outlet, soldOut: statuses[0]?.soldOut ?? false })));
 }));
 protectedApi.get("/outlets/:id", route(async (req, res) => {
-  const outlet = await db.outlet.findUnique({ where: { id: req.params.id },
-    include: { company: true, statuses: { where: { base: { name: "Veg Mini" } } } } });
+  const outlet = await db.outlet.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : { OR: [
+    { company: { staff: { some: { userId: res.locals.user.id, role: StaffRole.ADMINISTRATOR } } } },
+    { staff: { some: { userId: res.locals.user.id } } },
+  ] }) }, include: { company: true, statuses: { where: { base: { name: "Veg Mini" } } } } });
   if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
   const { statuses, ...details } = outlet;
   res.json({ ...details, soldOut: statuses[0]?.soldOut ?? false });
@@ -117,10 +150,38 @@ protectedApi.get("/outlets/:id", route(async (req, res) => {
 protectedApi.post("/outlets", route(async (req, res) => {
   const name = nameValue(req.body?.name);
   const companyId = req.body?.companyId;
-  if (!name || typeof companyId !== "string" || !await db.company.findUnique({ where: { id: companyId } })) {
-    res.status(400).json({ error: "Enter an outlet name and select an existing company." }); return;
+  if (!name || typeof companyId !== "string") { res.status(400).json({ error: "Enter an outlet name and select an existing company." }); return; }
+  if (!canManageCompany(res, companyId)) { res.status(404).json({ error: "Company not found." }); return; }
+  const outlet = await db.$transaction(async tx => {
+    const created = await tx.outlet.create({ data: { name, companyId } });
+    await tx.outletMembership.create({ data: { userId: res.locals.user.id, outletId: created.id } });
+    return created;
+  });
+  res.status(201).json(outlet);
+}));
+protectedApi.get("/companies/:id/staff", route(async (req, res) => {
+  if (!canManageCompany(res, req.params.id)) { res.status(404).json({ error: "Company not found." }); return; }
+  const rows = await db.companyMembership.findMany({ where: { companyId: req.params.id }, include: { user: { select: { id: true, name: true, email: true } } }, orderBy: [{ role: "asc" }, { createdAt: "asc" }] });
+  res.json(rows.map(row => ({ user: row.user, role: row.role })));
+}));
+protectedApi.post("/companies/:id/staff", route(async (req, res) => {
+  if (!canManageCompany(res, req.params.id)) { res.status(404).json({ error: "Company not found." }); return; }
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const role = req.body?.role;
+  const outletIds = Array.isArray(req.body?.outletIds) ? req.body.outletIds : [];
+  if (!email || !allowedRoles.includes(role) || outletIds.some((id: unknown) => typeof id !== "string")) {
+    res.status(400).json({ error: "Provide a valid staff email, BRD staff role and outlet ID list." }); return;
   }
-  res.status(201).json(await db.outlet.create({ data: { name, companyId } }));
+  const user = await db.user.findUnique({ where: { email }, select: { id: true, name: true, email: true } });
+  if (!user) { res.status(404).json({ error: "Staff account not found. The staff member must register first." }); return; }
+  const outlets = await db.outlet.findMany({ where: { id: { in: outletIds }, companyId: req.params.id }, select: { id: true } });
+  if (outlets.length !== outletIds.length) { res.status(404).json({ error: "One or more outlets were not found in this company." }); return; }
+  await db.$transaction(async tx => {
+    await tx.companyMembership.upsert({ where: { userId_companyId: { userId: user.id, companyId: req.params.id } }, create: { userId: user.id, companyId: req.params.id, role }, update: { role } });
+    await tx.outletMembership.deleteMany({ where: { userId: user.id, outlet: { companyId: req.params.id } } });
+    if (outletIds.length) await tx.outletMembership.createMany({ data: outletIds.map((outletId: string) => ({ userId: user.id, outletId })) });
+  });
+  res.status(201).json({ user, role, outletIds });
 }));
 protectedApi.get("/veg-mini", route(async (_req, res) => {
   const base = await db.base.findUnique({ where: { name: "Veg Mini" }, include: { brands: { include: { brand: true } } } });
@@ -135,10 +196,11 @@ protectedApi.get("/veg-mini", route(async (_req, res) => {
 }));
 protectedApi.put("/outlets/:id/veg-mini", route(async (req, res) => {
   if (typeof req.body?.soldOut !== "boolean") { res.status(400).json({ error: "soldOut must be a boolean." }); return; }
-  const [outlet, base] = await Promise.all([
-    db.outlet.findUnique({ where: { id: req.params.id } }),
-    db.base.findUnique({ where: { name: "Veg Mini" } }),
-  ]);
+  const outlet = await db.outlet.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : { OR: [
+    { company: { staff: { some: { userId: res.locals.user.id, role: { in: [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD] } } } } },
+    { staff: { some: { userId: res.locals.user.id } } },
+  ] }) } });
+  const base = await db.base.findUnique({ where: { name: "Veg Mini" } });
   if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
   if (!base) { res.status(503).json({ error: "Shared base has not been initialized." }); return; }
   const status = await db.outletBaseStatus.upsert({
