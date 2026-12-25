@@ -70,3 +70,8 @@ Global OPERATOR/ADMIN remain platform account roles. Company-scoped BRD roles Ad
 The menu workbook has 40 dish rows and 24 base rows; no rows have been operationally imported. Thali base mappings, duplicate SKUs, inconsistent classifications, blank prices/packaging, station aliases and time formats require explicit reconciliation. Bag label and station slip layouts are represented in UI/source only partially; printing and client format acceptance remain pending. Android station tablet, laptop scanner, 150 orders/hour, mobile guest performance and backup restore demonstrations are not verified.
 
 The shared Veg Mini seed and outlet-level sold-out behavior are First Slice foundations, not proof of Release 1.0 acceptance. Bowlful Fit and Combo Offers remain unapproved change requests and are excluded. D-32 remains open. Client approval and UAT must be recorded separately from code status.
+
+
+## Latest role-matrix verification (25 Dec 2026)
+
+GitHub Actions run [51753730719](https://github.com/csec05e4-debug/TableTurn/actions/runs/51753730719) passed on commit `875eda318652f90d3381bc3377acbe57bd908dac`: TypeScript check, build, mail tests, migration deploy, idempotent seed, First Slice E2E, order tests and Docker build. Expanded E2E coverage verifies Order Desk order creation without kitchen-ticket access, Head Chef ticket read without station-ready mutation, assigned Station readiness, Packer item verification and handover, and Administrator company/outlet/station management. This remains automated CI evidence only; it is not staging UAT or client acceptance.

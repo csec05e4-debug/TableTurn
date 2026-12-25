@@ -45,3 +45,8 @@ The latest workbook copy was reviewed row-by-row. The reconciliation report reco
 - Required peer-review comments and weekly status/change-request submissions.
 
 Earlier audit notes and prior-session test results are not substitutes for current branch evidence. Record only checks actually run against the submitted commit.
+
+
+## Latest role-matrix verification (25 Dec 2026)
+
+GitHub Actions run [51753730719](https://github.com/csec05e4-debug/TableTurn/actions/runs/51753730719) passed on commit `875eda318652f90d3381bc3377acbe57bd908dac`: TypeScript check, build, mail tests, migration deploy, idempotent seed, First Slice E2E, order tests and Docker build. Expanded E2E coverage verifies Order Desk order creation without kitchen-ticket access, Head Chef ticket read without station-ready mutation, assigned Station readiness, Packer item verification and handover, and Administrator company/outlet/station management. This remains automated CI evidence only; it is not staging UAT or client acceptance.
