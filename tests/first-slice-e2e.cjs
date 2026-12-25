@@ -283,7 +283,7 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
       code: deskCreatedOrder.data.handoverCode,
     }, secondLogin.cookie);
     assert.equal(handedOver.status, 200);
-    assert.equal(handedOver.data.order.status, "HANDED_OVER");
+    assert.equal(handedOver.data.status, "HANDED_OVER");
     assert.equal((await call("/companies/" + company.data.id, "GET", undefined, activeLogin.cookie)).status, 200);
     assert.equal((await call("/outlets/" + outlets[1] + "/stations", "POST", { name: "Admin managed station" }, activeLogin.cookie)).status, 201);
     const expiredEmail = "expired-" + randomBytes(8).toString("hex") + "@example.test";
