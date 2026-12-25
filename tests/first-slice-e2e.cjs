@@ -197,6 +197,8 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
       email: secondEmail, role: "STATION", outletIds: [outlets[0]], stationIds: [station.data.id],
     }, activeLogin.cookie);
     assert.equal(assignedStation.status, 201);
+    const assignedStationDirectory = await call("/outlets/" + outlets[0] + "/stations", "GET", undefined, secondLogin.cookie);
+    assert.ok(assignedStationDirectory.data.some(item => item.id === station.data.id));
     assert.equal((await call("/outlets/" + outlets[0], "GET", undefined, secondLogin.cookie)).status, 200);
     assert.equal((await call("/outlets/" + outlets[1], "GET", undefined, secondLogin.cookie)).status, 404);
     assert.equal((await call("/outlets/" + outlets[0] + "/veg-mini", "PUT", { soldOut: true }, secondLogin.cookie)).status, 404);
