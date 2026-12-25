@@ -29,6 +29,13 @@ async function main() {
     if (process.env.SEED_DEMO === "true") {
       const company = await tx.company.findFirst({ where: { name: "Bowlful Kitchens Pvt. Ltd." }, orderBy: { createdAt: "asc" } })
         ?? await tx.company.create({ data: { name: "Bowlful Kitchens Pvt. Ltd." } });
+      for (const brandName of ["Bowlful", "WrapStreet", "Desi Dabba"]) {
+        const brand = await tx.brand.findUniqueOrThrow({ where: { name: brandName } });
+        await tx.companyBrand.upsert({
+          where: { companyId_brandId: { companyId: company.id, brandId: brand.id } },
+          create: { companyId: company.id, brandId: brand.id }, update: {},
+        });
+      }
       for (const name of ["HSR", "Whitefield"]) {
         const outlet = await tx.outlet.findFirst({ where: { companyId: company.id, name } })
           ?? await tx.outlet.create({ data: { companyId: company.id, name } });
