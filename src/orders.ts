@@ -160,6 +160,10 @@ ordersRouter.post("/orders", route(async (req, res) => {
   if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
   if (!requireRoleAtOutlet(res, outlet.id, [StaffRole.ADMINISTRATOR, StaffRole.ORDER_DESK])) return;
   if (!brand) { res.status(400).json({ error: "Select a valid brand." }); return; }
+  const companyBrand = await db.companyBrand.findUnique({
+    where: { companyId_brandId: { companyId: outlet.companyId, brandId: brand.id } },
+  });
+  if (!companyBrand) { res.status(404).json({ error: "Brand not found for this company." }); return; }
 
   if (appOrderNo) {
     const duplicate = await db.order.findUnique({ where: { source_appOrderNo: { source, appOrderNo } } });
