@@ -88,7 +88,7 @@ const orderInclude = {
 };
 
 ordersRouter.get("/orders", route(async (req, res) => {
-  const readableOutletIds = outletIdsForRoles(res, [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD, StaffRole.ORDER_DESK, StaffRole.PACKER, StaffRole.HEAD_CHEF, StaffRole.VIEWER]);
+  const readableOutletIds = outletIdsForRoles(res, [StaffRole.ADMINISTRATOR, StaffRole.ORDER_DESK, StaffRole.PACKER, StaffRole.HEAD_CHEF]);
   const where: Prisma.OrderWhereInput = platformAdmin(res) ? {} : { outletId: { in: readableOutletIds } };
   if (!platformAdmin(res) && readableOutletIds.length === 0) { res.json([]); return; }
   if (typeof req.query.outletId === "string" && req.query.outletId.trim()) {
@@ -158,7 +158,7 @@ ordersRouter.post("/orders", route(async (req, res) => {
     db.brand.findUnique({ where: { name: brandName } }),
   ]);
   if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
-  if (!requireRoleAtOutlet(res, outlet.id, [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD, StaffRole.ORDER_DESK])) return;
+  if (!requireRoleAtOutlet(res, outlet.id, [StaffRole.ADMINISTRATOR, StaffRole.ORDER_DESK])) return;
   if (!brand) { res.status(400).json({ error: "Select a valid brand." }); return; }
 
   if (appOrderNo) {
@@ -290,7 +290,7 @@ ordersRouter.post("/orders/:id/status", route(async (req, res) => {
 }));
 
 ordersRouter.get("/kitchen/tickets", route(async (req, res) => {
-  const ticketReadRoles = [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD, StaffRole.STATION, StaffRole.HEAD_CHEF, StaffRole.VIEWER];
+  const ticketReadRoles = [StaffRole.ADMINISTRATOR, StaffRole.STATION, StaffRole.HEAD_CHEF];
   const readableOutletIds = outletIdsForRoles(res, ticketReadRoles);
   const where: Prisma.StationTicketWhereInput = platformAdmin(res) ? {} : { order: { outletId: { in: readableOutletIds } } };
   if (!platformAdmin(res) && readableOutletIds.length === 0) { res.json([]); return; }
@@ -320,7 +320,7 @@ ordersRouter.get("/kitchen/tickets", route(async (req, res) => {
 }));
 
 ordersRouter.post("/kitchen/tickets/:id/ready", route(async (req, res) => {
-  const readyOutletIds = outletIdsForRoles(res, [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD, StaffRole.STATION, StaffRole.HEAD_CHEF]);
+  const readyOutletIds = outletIdsForRoles(res, [StaffRole.ADMINISTRATOR, StaffRole.STATION]);
   const result = await db.$transaction(async (tx) => {
     const ticket = await tx.stationTicket.findFirst({ where: { id: req.params.id, ...(platformAdmin(res) ? {} : { order: { outletId: { in: readyOutletIds } } }), ...((!platformAdmin(res) && (res.locals.staffAccess || []).some((x: StaffAccess) => x.role === StaffRole.STATION)) ? { station: { in: stationNamesFor(res) } } : {}) } });
     if (!ticket) return { missing: true as const };
@@ -360,7 +360,7 @@ ordersRouter.post("/orders/:id/pack-item", route(async (req, res) => {
 
   const order = await db.order.findFirst({ where: { id: req.params.id, ...scopedOrderWhere(res) }, include: orderInclude });
   if (!order) { res.status(404).json({ error: "Order not found." }); return; }
-  if (!requireRoleAtOutlet(res, order.outletId, [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD, StaffRole.PACKER])) return;
+  if (!requireRoleAtOutlet(res, order.outletId, [StaffRole.ADMINISTRATOR, StaffRole.PACKER])) return;
   if (order.status !== OrderStatus.READY_TO_PACK) {
     res.status(400).json({ error: "Order must be ready to pack before verifying items." }); return;
   }
