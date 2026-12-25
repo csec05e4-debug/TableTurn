@@ -259,7 +259,7 @@ ordersRouter.post("/orders/:id/status", route(async (req, res) => {
   if (nextStatus === OrderStatus.HANDED_OVER) {
     res.status(400).json({ error: "Verify the 4-digit handover code before releasing the bag to the rider." }); return;
   }
-  const order = await db.order.findUnique({ where: { id: req.params.id }, include: orderInclude });
+  const order = await db.order.findFirst({ where: { id: req.params.id, ...scopedOrderWhere(res) }, include: orderInclude });
   if (!order) { res.status(404).json({ error: "Order not found." }); return; }
   const allowed: Record<OrderStatus, OrderStatus[]> = {
     NEW: [OrderStatus.IN_KITCHEN],
@@ -347,7 +347,7 @@ ordersRouter.post("/orders/:id/pack-item", route(async (req, res) => {
     res.status(400).json({ error: "Confirm the order number, brand label, and item before packing." }); return;
   }
 
-  const order = await db.order.findUnique({ where: { id: req.params.id }, include: orderInclude });
+  const order = await db.order.findFirst({ where: { id: req.params.id, ...scopedOrderWhere(res) }, include: orderInclude });
   if (!order) { res.status(404).json({ error: "Order not found." }); return; }
   if (order.status !== OrderStatus.READY_TO_PACK) {
     res.status(400).json({ error: "Order must be ready to pack before verifying items." }); return;

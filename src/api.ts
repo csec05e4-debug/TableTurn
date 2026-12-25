@@ -54,7 +54,7 @@ type StaffAccess = { companyId: string; role: StaffRole; outletIds: string[] };
 protectedApi.use((req, res, next) => {
   void db.companyMembership.findMany({ where: { userId: res.locals.user.id }, include: { company: { select: { outlets: { select: { id: true } } } } } })
     .then(rows => {
-      res.locals.staffAccess = rows.map(row => ({ companyId: row.companyId, role: row.role, outletIds: row.company.outlets.map(o => o.id) }));
+      res.locals.staffAccess = rows.map(row => ({ companyId: row.companyId, role: row.role, outletIds: row.role === StaffRole.ADMINISTRATOR ? row.company.outlets.map(o => o.id) : [] }));
       return db.outletMembership.findMany({ where: { userId: res.locals.user.id }, select: { outletId: true, outlet: { select: { companyId: true } } } });
     }).then(rows => {
       const access = res.locals.staffAccess as StaffAccess[];
@@ -112,7 +112,7 @@ protectedApi.get("/companies", route(async (_req, res) => {
   res.json(await db.company.findMany({ where, orderBy: { name: "asc" } }));
 }));
 protectedApi.get("/companies/:id", route(async (req, res) => {
-  const company = await db.company.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : { staff: { some: { userId: res.locals.user.id } } }) }, include: { outlets: { orderBy: { name: "asc" } } } });
+  const company = await db.company.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : { staff: { some: { userId: res.locals.user.id } } }) }, include: { outlets: { where: isPlatformAdmin(res) ? {} : { OR: [ { staff: { some: { userId: res.locals.user.id } } }, { company: { staff: { some: { userId: res.locals.user.id, role: StaffRole.ADMINISTRATOR } } } } ] }, orderBy: { name: "asc" } } } });
   if (!company) { res.status(404).json({ error: "Company not found." }); return; }
   res.json(company);
 }));
