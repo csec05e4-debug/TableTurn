@@ -36,7 +36,7 @@ The latest workbook copy was reviewed row-by-row. The reconciliation report reco
 
 ## Evidence still required
 
-- Current branch CI run and commit SHA with passing checks.
+- Implementation CI evidence: [GitHub Actions run 51750183845](https://github.com/csec05e4-debug/TableTurn/actions/runs/51750183845), commit `9e27586cd1005c66fa2075dcc13690e0c0c0fb03` — typecheck, build, mail tests, migrations, repeatable seed, First Slice E2E, order tests and Docker build all passed. Later commits in this branch update documentation only.
 - Fresh output from `npm run check` and `npm run build`.
 - Disposable-database migration and integration-test output.
 - Automated Company A / Company B isolation tests and staff-role matrix.

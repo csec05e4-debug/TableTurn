@@ -13,12 +13,12 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 | Area | Current source | Remaining |
 |---|---|---|
 | Company membership | `CompanyMembership` links a user to a company with one BRD role; company creator becomes Administrator | Existing Bowlful accounts need explicit membership assignment; no automatic grant to every old Operator |
-| Outlet assignment | `OutletMembership` assigns staff to outlets; company Administrators can access all company outlets | Latest two-company test run must confirm cross-company and multi-company role boundaries |
+| Outlet assignment | `OutletMembership` assigns staff to outlets; company Administrators can access all company outlets | The two-company regression suite passes on implementation commit `9e27586cd1005c66fa2075dcc13690e0c0c0fb03` |
 | Brand ownership | `CompanyBrand` scopes a brand to a company; orders reject brands not linked to the outlet's company; the Bowlful shared base endpoint requires a company membership linked to the Bowlful brand | Company-specific brand/menu administration and full data model remain incomplete |
 | Tenant isolation | Company, outlet, order, station-ticket, and brand access are scoped to company/outlet membership; unauthorized record IDs return 404 | Complete audit of every nested relation and any future menu/report endpoints |
 | Stations | Normalized per-outlet `Station` directory, administrator station creation, station memberships; Station role ticket reads/readiness are restricted to assigned station names and outlets | Legacy ticket station remains a text field; approved base-to-station mapping and migration of legacy tickets remain open |
 | Staff roles | BRD roles are company-scoped; route permissions are checked against the role and outlet of the target resource | Shift Lead cancellation/promised-time changes and Viewer reports are not implemented; Head Chef remains explicit outlet assignment pending client confirmation |
-| Tests | Two-company tests cover company/outlet/order/ticket 404s in both directions, Station role ticket filtering, and action denials | Latest commit CI and full role matrix still need a successful run |
+| Tests | Two-company tests cover company/outlet/order/ticket 404s in both directions, Station role ticket filtering, and action denials | Full role matrix, remaining route audit and client UAT remain open |
 
 ## BRD §6 role boundaries implemented in the API
 
@@ -59,7 +59,7 @@ Role checks are evaluated against the company membership and outlet assignment f
 
 ## Current completion status
 
-**Partially implemented; not complete.** Additive membership/station schema, company and outlet assignment APIs, scoped company/outlet/order/ticket access, server-side action-role checks and two-company/Viewer regression assertions have been added. Station-specific membership enforcement and station-ticket filtering are now implemented. The role boundaries now follow BRD §6 main use, but Shift Lead cancellation/promise-change actions and Viewer reports are not implemented. Full nested-resource audit, latest-commit CI confirmation and client UAT remain open. The current branch includes Week 2 source implementation, but must not be submitted as complete until latest CI, full role matrix, client UAT and remaining requirements are verified.
+**Partially implemented; not complete.** Additive membership/station schema, company and outlet assignment APIs, scoped company/outlet/order/ticket access, server-side action-role checks and two-company/Viewer regression assertions have been added. Station-specific membership enforcement and station-ticket filtering are now implemented. The role boundaries now follow BRD §6 main use, but Shift Lead cancellation/promise-change actions and Viewer reports are not implemented. The implementation commit's GitHub Actions checks passed (typecheck, build, mail tests, migration deploy, idempotent seed, First Slice E2E, order tests and Docker build). The later commits changed documentation only; full nested-resource audit, remaining role operations and client UAT remain open. The current branch includes Week 2 source implementation, but must not be submitted as complete until latest CI, full role matrix, client UAT and remaining requirements are verified.
 
 ## Release boundary
 
