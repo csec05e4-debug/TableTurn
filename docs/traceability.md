@@ -1,6 +1,6 @@
 # Release 1.0 requirements traceability
 
-Source: Bowlful Kitchens BRD v1.0, LV/DEL/BRD/2026-144, §§7–16 and Annexures A–B, plus the written operational clarifications recorded in `scope-and-decisions.md`. This matrix describes the repository source currently on this branch. A code path is not treated as client acceptance or verified runtime behavior. No current-turn build, migration, integration test, staging UAT or client walkthrough is claimed by this document.
+Source: Bowlful Kitchens BRD v1.0, LV/DEL/BRD/2026-144, §§7–16 and Annexures A–B, plus the written operational clarifications recorded in `scope-and-decisions.md`. This matrix describes the repository source on `work/week1-week2-completion` at `860d48781a798f398eae2096aa7a8888883966eb`. GitHub Actions run 51752088585 passed typecheck, build, mail tests, migration deploy, repeatable seed, First Slice E2E, order tests and Docker build. This CI result is not staging UAT or client acceptance.
 
 Status meanings: **Implemented in source** means a corresponding code path exists; **Partial** means only part of the requirement exists or a material acceptance condition is missing; **Held / not implemented** means no sufficient implementation exists; **Pending verification** means runtime or client evidence is still required.
 
@@ -8,18 +8,18 @@ Status meanings: **Implemented in source** means a corresponding code path exist
 |---|---|---|---|
 | R1 | One login per person, tied to one kitchen and one role | `src/auth.ts` provides individual sessions; `UserRole` is only global OPERATOR/ADMIN. No kitchen assignment or company/outlet role authorization. | Partial |
 | R2 | Shared brands; a kitchen can stop a brand for the day | Brands are shared and `OutletBaseStatus` is outlet-specific for a base. There is no brand-day stop model. | Partial |
-| R3 | Other food companies without data mixing | `CompanyMembership`, `OutletMembership` and `CompanyBrand` provide explicit company roles, outlet assignments and brand ownership. Company, outlet, order and station-ticket API access is scoped; two-company tests cover both directions, while latest CI and full nested-resource audit remain pending. | Partial — tenant scope implemented; verification and full audit pending |
+| R3 | Other food companies without data mixing | `CompanyMembership`, `OutletMembership` and `CompanyBrand` provide explicit company roles, outlet assignments and brand ownership. Company, outlet, order and station-ticket API access is scoped; two-company tests cover both directions. Latest CI run 51752088585 passed; full nested-resource audit and staging UAT remain pending. | Partial — tenant scope implemented; verification and full audit pending |
 | R4 | Dish per brand with prices, packaging, veg flag and bases | No normalized dish/menu/price/packaging model or approved import. Order items accept caller-supplied names and values. | Held |
 | R5 | Each base belongs to one station and can be shared by brands | Shared Base/BrandBase exists. Station is free text on OrderItem/StationTicket and is inferred from base name; no normalized Station or approved base-to-station mapping. | Partial |
 | R6 | Non-veg base prevents dish being marked veg | No recipe/base classification model or server-side derived veg validation. Order item accepts caller-supplied `isVeg`. | Held |
 | R7 | Dish prep time drives promised time | Order creation uses caller-supplied prep minutes and the longest value, but omits the BRD's additional 3-minute packing allowance and does not accept the app-provided promise for app orders. | Partial |
 | R8 | Brand-specific guest ordering page shows available items | No guest menu or guest order page. | Held |
 | R9 | Desk entry for app/phone orders in under 30 seconds | A manual order API and basic UI exist for DIRECT/PHONE/ZOMATO/SWIGGY, but menu-backed selection, app-supplied promise, server price calculation and timed UAT are absent. | Partial |
-| R10 | Same app order number cannot be entered twice for the same app | Database unique key on source + appOrderNo and duplicate handling exist in `src/orders.ts`. Runtime regression test exists in `tests/orders.test.cjs`; current-turn execution is not claimed. | Implemented in source; verification pending |
+| R10 | Same app order number cannot be entered twice for the same app | Database unique key on source + appOrderNo and duplicate handling exist in `src/orders.ts`. Regression test in `tests/orders.test.cjs` passed in CI run 51752088585. | Implemented in source; verification pending |
 | R11 | Four-digit handover code, app orders use app code | A four-digit code is generated and hashed; only a masked form is stored. App-provided handover code is not accepted, so the app-order rule is incomplete. | Partial |
 | R12 | Totals calculated on server | No authoritative dish prices, taxes, quantities/pricing model or server total calculation. | Held |
 | R13 | Station queue groups parts by base across brands, ordered by promise | Station tickets are created per order item and sorted by promised time. Station is free text; grouping by canonical base and validated station assignment are not established. | Partial |
-| R14 | Parts become ready independently; order ready only when all parts are ready | Ticket-ready endpoint counts remaining tickets and can advance the order. The general order-status endpoint no longer permits a direct IN_KITCHEN → READY_TO_PACK transition; only the ticket-readiness transaction advances the order. A regression assertion was added to `tests/orders.test.cjs`; execution remains pending. | Partial — runtime verification pending |
+| R14 | Parts become ready independently; order ready only when all parts are ready | Ticket-ready endpoint counts remaining tickets and can advance the order. The general order-status endpoint no longer permits a direct IN_KITCHEN → READY_TO_PACK transition; only the ticket-readiness transaction advances the order. Regression assertion in `tests/orders.test.cjs` passed in CI run 51752088585. | Partial — runtime verification pending |
 | R15 | Amber within five minutes; red when late | `computePromise` derives on-track/due-soon/overdue states; UI renders those states. Boundary and live-refresh behavior still need verification. | Implemented in source; verification pending |
 | R16 | New orders within two seconds; reconnect catches up | UI polling is 15 seconds; no Socket.io or reconnect catch-up implementation. | Held |
 | R17 | Packing view shows brand, brand colour and packaging codes prominently | Packing UI displays brand identity and order details; approved brand colours and packaging codes are not loaded from authoritative menu data. | Partial |
@@ -36,7 +36,7 @@ Status meanings: **Implemented in source** means a corresponding code path exist
 
 | Criterion | Evidence and remaining gap | Status |
 |---|---|---|
-| 1. Other-company user cannot see Bowlful records | No tenant membership or authorization scoping; cross-company access is currently possible. | Not met |
+| 1. Other-company user cannot see Bowlful records | Company/outlet membership and tenant-scoped API authorization are implemented; two-company isolation regression tests passed in CI run 51752088585. Full nested-resource audit and staging UAT remain. | Not met |
 | 2. Shared curry base feeds two brands and packs separately | Current order/ticket/packing flow supports a basic shared-base example, but menu data, canonical base/station mapping and packaging codes are not authoritative. | Partial |
 | 3. Non-veg base cannot be saved as veg | No base classification/recipe validation. | Not met |
 | 4. Duplicate app order rejected | Unique source/appOrderNo constraint and duplicate response exist. | Implemented in source; verify |
@@ -53,17 +53,17 @@ Status meanings: **Implemented in source** means a corresponding code path exist
 | POST /api/v1/auth/login | Implemented in `src/auth.ts` |
 | GET /api/v1/outlets/{id}/menu | Not implemented |
 | POST /api/v1/orders | Implemented as a basic manual order endpoint; menu/pricing/promise gaps remain |
-| GET /api/v1/orders/{id} | Implemented; currently not tenant-scoped |
-| POST /api/v1/orders/{id}/status | Implemented; currently permits a readiness bypass that needs correction |
-| GET /api/v1/kitchen/tickets?station= | Implemented; currently not tenant/station-membership scoped |
-| POST /api/v1/kitchen/tickets/{id}/ready | Implemented; currently not tenant/station-membership scoped |
+| GET /api/v1/orders/{id} | Implemented; tenant-scoped by company/outlet membership |
+| POST /api/v1/orders/{id}/status | Implemented; direct readiness bypass is blocked; ticket readiness advances the order |
+| GET /api/v1/kitchen/tickets?station= | Implemented; scoped to assigned outlets/stations |
+| POST /api/v1/kitchen/tickets/{id}/ready | Implemented; scoped to assigned outlets/stations |
 | POST /api/v1/imports/menu | Not implemented |
 | GET /api/v1/reports/day?outletId=&date= | Not implemented |
 | GET /api/v1/health | Implemented |
 
 ## BRD §6 roles and security
 
-Global OPERATOR/ADMIN remain platform account roles. Company-scoped BRD roles Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer now exist in `CompanyMembership`; staff can be assigned to outlets. Server-side role gates follow BRD §6 main use: Administrator, Order Desk, Station, Packer and Head Chef have only their assigned operations; Shift Lead can read assigned outlet orders and change sold-out status; Viewer has no order-list/detail or kitchen access (reports remain pending). Station-specific assignments are enforced. Shift Lead cancellation/promise-time changes, Viewer reports, full nested-resource audit, Head Chef cross-kitchen assignment confirmation and runtime verification remain open.
+Global OPERATOR/ADMIN remain platform account roles. Company-scoped BRD roles Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer now exist in `CompanyMembership`; staff can be assigned to outlets. Server-side role gates follow BRD §6 main use: Administrator, Order Desk, Station, Packer and Head Chef have only their assigned operations; Shift Lead can read assigned outlet orders and change sold-out status; Viewer has no order-list/detail or kitchen access (reports remain pending). Station-specific assignments are enforced. CI run 51752088585 passed, including the station directory authorization test. Shift Lead cancellation/promise-time changes, Viewer reports, full nested-resource audit, Head Chef cross-kitchen assignment confirmation, staging verification and client UAT remain open.
 
 ## Other BRD obligations and change control
 

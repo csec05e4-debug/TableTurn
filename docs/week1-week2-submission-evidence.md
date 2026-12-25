@@ -36,10 +36,10 @@ The latest workbook copy was reviewed row-by-row. The reconciliation report reco
 
 ## Evidence still required
 
-- Implementation CI evidence: [GitHub Actions run 51750183845](https://github.com/csec05e4-debug/TableTurn/actions/runs/51750183845), commit `9e27586cd1005c66fa2075dcc13690e0c0c0fb03` — typecheck, build, mail tests, migrations, repeatable seed, First Slice E2E, order tests and Docker build all passed. Later commits in this branch update documentation only.
-- Latest documentation-head CI run (the source implementation commit above passed; later commits were documentation-only).
+- Implementation CI evidence: [GitHub Actions run 51752088585](https://github.com/csec05e4-debug/TableTurn/actions/runs/51752088585), commit `860d48781a798f398eae2096aa7a8888883966eb` — typecheck, build, mail tests, migrations, repeatable seed, First Slice E2E, order tests and Docker build all passed.
+- Latest branch-head CI run 51752088585 passed on the current source commit.
 - Staging migration and API evidence using the existing Bowlful records, with no reset or reseed.
-- Full role-matrix and nested-resource audit beyond the automated cases currently covered.
+- Remaining Packer, Order Desk, Head Chef and Administrator role-matrix coverage, plus full nested-resource audit.
 - Staging screenshots/API evidence for the First Slice, without demo or verification-only records.
 - LogicVeda dashboard evidence for each Week 1 and Week 2 task submission.
 - Required peer-review comments and weekly status/change-request submissions.
