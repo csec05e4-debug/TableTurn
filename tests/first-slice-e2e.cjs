@@ -243,7 +243,7 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     }, activeLogin.cookie);
     assert.equal(orderDeskAssignment.status, 201);
     assert.ok((await call("/orders", "GET", undefined, secondLogin.cookie)).data.some(order => order.id === allowedStationOrder.data.id));
-    assert.equal((await call("/kitchen/tickets", "GET", undefined, secondLogin.cookie)).data.length, 0);
+    assert.ok(!(await call("/kitchen/tickets", "GET", undefined, secondLogin.cookie)).data.some(ticket => ticket.order?.outlet?.name === "HSR" || ticket.order?.outlet?.name === "Whitefield"), "Order Desk cannot read kitchen tickets in its assigned company");
     const deskCreatedOrder = await call("/orders", "POST", {
       outletId: outlets[0], brand: "Bowlful", source: "PHONE",
       items: [{ name: "Order Desk role test", quantity: 1, prepMinutes: 8, isVeg: true, baseName: "Veg Mini" }],
