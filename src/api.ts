@@ -63,7 +63,11 @@ protectedApi.use((req, res, next) => {
         if (item) { if (!item.outletIds.includes(row.outletId)) item.outletIds.push(row.outletId); }
         else access.push({ companyId: row.outlet.companyId, role: StaffRole.VIEWER, outletIds: [row.outletId] });
       }
-      res.locals.staffAccess = access; next();
+      res.locals.staffAccess = access;
+      return db.stationMembership.findMany({ where: { userId: res.locals.user.id }, include: { station: { select: { id: true, name: true, outletId: true, companyId: true } } } });
+    }).then(rows => {
+      res.locals.stationAccess = rows.map(row => row.station);
+      next();
     }).catch(next);
 });
 const isPlatformAdmin = (res: Response) => res.locals.user.role === UserRole.ADMIN;
