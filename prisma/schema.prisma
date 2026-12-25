@@ -71,6 +71,7 @@ model User {
   sessions     Session[]
   companies    CompanyMembership[]
   outlets      OutletMembership[]
+  stations     StationMembership[]
 }
 
 enum UserRole {
@@ -118,8 +119,19 @@ model Station {
   createdAt DateTime @default(now())
   company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   outlet    Outlet   @relation(fields: [outletId], references: [id], onDelete: Cascade)
+  staff     StationMembership[]
   @@unique([outletId, name])
   @@index([companyId])
+}
+
+model StationMembership {
+  userId    String
+  stationId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  station   Station  @relation(fields: [stationId], references: [id], onDelete: Cascade)
+  @@id([userId, stationId])
+  @@index([stationId])
 }
 
 model Session {

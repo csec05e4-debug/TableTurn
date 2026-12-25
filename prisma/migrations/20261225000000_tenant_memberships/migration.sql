@@ -33,3 +33,13 @@ ALTER TABLE "OutletMembership" ADD CONSTRAINT "OutletMembership_userId_fkey" FOR
 ALTER TABLE "OutletMembership" ADD CONSTRAINT "OutletMembership_outletId_fkey" FOREIGN KEY ("outletId") REFERENCES "Outlet"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "Station" ADD CONSTRAINT "Station_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "Company"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 ALTER TABLE "Station" ADD CONSTRAINT "Station_outletId_fkey" FOREIGN KEY ("outletId") REFERENCES "Outlet"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+CREATE TABLE "StationMembership" (
+  "userId" TEXT NOT NULL,
+  "stationId" TEXT NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT "StationMembership_pkey" PRIMARY KEY ("userId","stationId")
+);
+CREATE INDEX "StationMembership_stationId_idx" ON "StationMembership"("stationId");
+ALTER TABLE "StationMembership" ADD CONSTRAINT "StationMembership_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "StationMembership" ADD CONSTRAINT "StationMembership_stationId_fkey" FOREIGN KEY ("stationId") REFERENCES "Station"("id") ON DELETE CASCADE ON UPDATE CASCADE;
