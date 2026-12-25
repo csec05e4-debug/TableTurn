@@ -166,6 +166,16 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.equal(secondLogin.status, 200);
     const secondCompany = await call("/companies", "POST", { name: "Second Isolated Company" }, secondLogin.cookie);
     assert.equal(secondCompany.status, 201);
+    const secondOutlet = await call("/outlets", "POST", { name: "Other Company Outlet", companyId: secondCompany.data.id }, secondLogin.cookie);
+    assert.equal(secondOutlet.status, 201);
+    const secondPrivateOrder = await call("/orders", "POST", {
+      outletId: secondOutlet.data.id, brand: "Bowlful", source: "PHONE",
+      items: [{ name: "Other company dish", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
+    }, secondLogin.cookie);
+    assert.equal(secondPrivateOrder.status, 201);
+    assert.equal((await call("/outlets/" + secondOutlet.data.id, "GET", undefined, activeLogin.cookie)).status, 404);
+    assert.equal((await call("/orders/" + secondPrivateOrder.data.id, "GET", undefined, activeLogin.cookie)).status, 404);
+    assert.equal((await call("/kitchen/tickets/" + secondPrivateOrder.data.tickets[0].id + "/ready", "POST", undefined, activeLogin.cookie)).status, 404);
     const privateOrder = await call("/orders", "POST", {
       outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
       items: [{ name: "Private company order", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
