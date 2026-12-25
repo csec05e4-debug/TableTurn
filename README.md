@@ -63,6 +63,14 @@ For full integration checks, use a disposable PostgreSQL database whose name sta
 
 Passwords use salted scrypt hashes. Email codes expire after 10 minutes, have five attempts and a one-minute resend cooldown. Codes are stored as keyed hashes. JWTs are signed with HS256 and expire after eight hours. A database session records the hashed token identifier so logout and password reset revoke access. Cookies are HttpOnly and SameSite Strict, with Secure enabled by default in production. Existing opaque sessions must sign in again after deployment. Registration always assigns Operator regardless of submitted role. Only administrators can manage account roles.
 
+## Company, outlet and staff access
+
+Company data is isolated through explicit company memberships and outlet assignments. Creating a company makes the signed-in creator its company Administrator. Company Administrators create outlets and assign already-registered staff through `POST /api/v1/companies/{companyId}/staff` with the staff email, one BRD role, outlet IDs and (for Station staff) station IDs. The supported company roles are Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer. Station records are created under an outlet with `POST /api/v1/outlets/{outletId}/stations`.
+
+The server checks the company role and outlet assignment for each operation; a role sent by the browser is never used as authorization. Station staff can read and mark ready only tickets matching their assigned station names and outlets. Head Chef access remains limited to explicitly assigned outlets until the client decides whether cross-kitchen access is allowed.
+
+The tenant migration deliberately does not grant existing Operator accounts access to every existing company. Existing Bowlful users must be assigned by a platform Administrator or an already-authorized company Administrator before the tenant-scoped workspace endpoints will show those records. Do not create duplicate Bowlful companies to work around missing access.
+
 The Docker image runs migrations and the repeatable seed before starting the server. On Render, configure `DATABASE_URL` and use HTTPS. Leave `SEED_DEMO` unset in production unless demo data is wanted. The health endpoint is `GET /api/v1/health`.
 
 The brand marks and kitchen illustration are original TableTurn treatments. They are not official client-provided logos. D-32 remains open in [the decision log](docs/decisions.md).
