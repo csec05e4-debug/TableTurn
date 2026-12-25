@@ -46,7 +46,7 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 
 ## Current completion status
 
-**Not implemented.** This branch currently contains Week 1/Week 2 evidence documentation only; no membership schema, station model, tenant authorization, staff-role matrix or cross-company tests have been added. The docs-only branch must not be submitted as completed Week 2 implementation.
+**Not implemented.** This branch contains evidence documentation and a narrow correction preventing the general order-status endpoint from bypassing station-ticket readiness. No membership schema, normalized station model, tenant authorization, staff-role matrix or cross-company tests have been added. The docs-only branch must not be submitted as completed Week 2 implementation.
 
 ## Release boundary
 

@@ -6,7 +6,7 @@
 
 ## What this branch contains
 
-This branch currently contains evidence/readiness documentation. It does not contain the Week 2 multi-tenant implementation. Do not describe this branch as completed Week 1/Week 2 delivery until code, tests, current CI evidence and LogicVeda dashboard submissions are present.
+This branch contains evidence/readiness documentation and one narrow order-state guard correction. It does not contain the Week 2 multi-tenant implementation. Do not describe this branch as completed Week 1/Week 2 delivery until code, tests, current CI evidence and LogicVeda dashboard submissions are present.
 
 ## Source register
 
