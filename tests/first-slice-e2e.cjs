@@ -153,7 +153,8 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.equal((await call("/session", "GET", undefined, login.cookie)).status, 401);
     assert.equal((await call("/reset-password", "POST", { resetToken: reset.data.resetToken, password: replacement, confirmPassword: replacement })).status, 400);
     assert.equal((await call("/login", "POST", { email, password })).status, 401);
-    assert.equal((await call("/login", "POST", { email, password: replacement })).status, 200);
+    const activeLogin = await call("/login", "POST", { email, password: replacement });
+    assert.equal(activeLogin.status, 200);
     const secondEmail = "second-" + randomBytes(8).toString("hex") + "@example.test";
     const second = await call("/register", "POST", { name: "Second Operator", email: secondEmail, password });
     assert.equal(second.status, 202);
@@ -168,30 +169,30 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     const privateOrder = await call("/orders", "POST", {
       outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
       items: [{ name: "Private company order", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
-    }, login.cookie);
+    }, activeLogin.cookie);
     assert.equal(privateOrder.status, 201);
     assert.equal((await call("/orders/" + privateOrder.data.id, "GET", undefined, secondLogin.cookie)).status, 404);
     assert.equal((await call("/kitchen/tickets/" + privateOrder.data.tickets[0].id + "/ready", "POST", undefined, secondLogin.cookie)).status, 404);
     assert.equal((await call("/companies/" + company.data.id, "GET", undefined, secondLogin.cookie)).status, 404);
     assert.equal((await call("/outlets/" + outlets[0], "GET", undefined, secondLogin.cookie)).status, 404);
-    assert.equal((await call("/companies/" + secondCompany.data.id, "GET", undefined, login.cookie)).status, 404);
-    const station = await call("/outlets/" + outlets[0] + "/stations", "POST", { name: "Veg Mini Station" }, login.cookie);
+    assert.equal((await call("/companies/" + secondCompany.data.id, "GET", undefined, activeLogin.cookie)).status, 404);
+    const station = await call("/outlets/" + outlets[0] + "/stations", "POST", { name: "Veg Mini Station" }, activeLogin.cookie);
     assert.equal(station.status, 201);
     const assignedStation = await call("/companies/" + company.data.id + "/staff", "POST", {
       email: secondEmail, role: "STATION", outletIds: [outlets[0]], stationIds: [station.data.id],
-    }, login.cookie);
+    }, activeLogin.cookie);
     assert.equal(assignedStation.status, 201);
     assert.equal((await call("/outlets/" + outlets[0], "GET", undefined, secondLogin.cookie)).status, 200);
     assert.equal((await call("/outlets/" + outlets[1], "GET", undefined, secondLogin.cookie)).status, 404);
     const allowedStationOrder = await call("/orders", "POST", {
       outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
       items: [{ name: "Assigned station dish", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
-    }, login.cookie);
+    }, activeLogin.cookie);
     assert.equal(allowedStationOrder.status, 201);
     const otherStationOrder = await call("/orders", "POST", {
       outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
       items: [{ name: "Unassigned station dish", quantity: 1, prepMinutes: 10, isVeg: true }],
-    }, login.cookie);
+    }, activeLogin.cookie);
     assert.equal(otherStationOrder.status, 201);
     const stationQueue = await call("/kitchen/tickets", "GET", undefined, secondLogin.cookie);
     assert.ok(stationQueue.data.some(ticket => ticket.id === allowedStationOrder.data.tickets[0].id));
