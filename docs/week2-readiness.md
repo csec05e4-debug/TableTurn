@@ -18,19 +18,19 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 | Tenant isolation | Company, outlet, order, station-ticket, and brand access are scoped to company/outlet membership; unauthorized record IDs return 404 | Complete audit of every nested relation and any future menu/report endpoints |
 | Stations | Normalized per-outlet `Station` directory, administrator station creation, station memberships; Station role ticket reads/readiness are restricted to assigned station names and outlets | Legacy ticket station remains a text field; approved base-to-station mapping and migration of legacy tickets remain open |
 | Staff roles | BRD roles are company-scoped; route permissions are checked against the role and outlet of the target resource | Shift Lead cancellation/promised-time changes and Viewer reports are not implemented; Head Chef remains explicit outlet assignment pending client confirmation |
-| Tests | Two-company tests cover company/outlet/order/ticket 404s in both directions, Station role ticket filtering, and action denials | Full role matrix, remaining route audit and client UAT remain open |
+| Tests | Two-company tests cover company/outlet/order/ticket 404s in both directions, Station role ticket filtering, and action denials | Viewer reports-only and Shift Lead order visibility are covered by regression assertions; remaining route audit and client UAT remain open |
 
 ## BRD §6 role boundaries implemented in the API
 
 | BRD role | API access currently enforced | Remaining |
 |---|---|---|
 | Administrator | Company/outlet setup, staff assignment, orders, station tickets, sold-out, packing and handover | Menu/price administration and complete operational UI |
-| Shift Lead | Outlet sold-out changes | Cancellations and promised-time changes are not implemented |
+| Shift Lead | Read assigned outlet orders; change outlet sold-out status | Cancellation and promised-time change mutations are held pending D-10/client actor and cutoff decisions |
 | Order Desk | Read assigned outlet orders; create app/phone/direct orders and allowed initial order status | Menu-backed order entry, app-provided promise time and server-calculated totals |
 | Station | Read and mark ready only assigned station tickets in assigned outlets | Complete base grouping and live updates |
 | Packer | Read assigned outlet orders; verify/pack items and hand over with code | Packaging-code master data and final label/print acceptance |
 | Head Chef | Read assigned outlet orders and station tickets | Cross-kitchen access remains explicit assignment only until client confirms the design |
-| Viewer | No order or kitchen mutation endpoints | Reports-only read model is not implemented; do not grant order access as a substitute |
+| Viewer | No order-detail, order-list or kitchen endpoints | Reports-only read model is not implemented; no order access is granted as a substitute |
 
 Role checks are evaluated against the company membership and outlet assignment for the specific resource. A platform role in another company does not grant privileges in this company. Client confirmation of any permission beyond the BRD's stated main use is still required.
 

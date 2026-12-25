@@ -63,7 +63,7 @@ Status meanings: **Implemented in source** means a corresponding code path exist
 
 ## BRD §6 roles and security
 
-Global OPERATOR/ADMIN remain platform account roles. Company-scoped BRD roles Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer now exist in `CompanyMembership`; staff can be assigned to outlets. Server-side role gates follow BRD §6 main use: Administrator, Order Desk, Station, Packer and Head Chef have only their assigned operations; Shift Lead can change sold-out status; Viewer has no order access. Station-specific assignments are enforced. Shift Lead cancellation/promise-time changes, Viewer reports, full nested-resource audit, Head Chef cross-kitchen assignment confirmation and runtime verification remain open.
+Global OPERATOR/ADMIN remain platform account roles. Company-scoped BRD roles Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer now exist in `CompanyMembership`; staff can be assigned to outlets. Server-side role gates follow BRD §6 main use: Administrator, Order Desk, Station, Packer and Head Chef have only their assigned operations; Shift Lead can read assigned outlet orders and change sold-out status; Viewer has no order-list/detail or kitchen access (reports remain pending). Station-specific assignments are enforced. Shift Lead cancellation/promise-time changes, Viewer reports, full nested-resource audit, Head Chef cross-kitchen assignment confirmation and runtime verification remain open.
 
 ## Other BRD obligations and change control
 
