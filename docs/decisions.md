@@ -1,7 +1,74 @@
-# Decision log
+# Decision and assumption log
 
-## D-32
+> **Source availability notice:** Zero `.pdf`, `.xlsx`, `.xls`, `.docx`, `.doc`, or `.csv` source files are committed inside this Git repository. The original files (`BOWLFUL_BRANDS_MENU_09DEC.xlsx`, `Bowlful-BRD-v1.0.pdf`, `TableTurn_Client_Feedback_Addendum_v3.docx`, corrected Decision Log, and client correspondence) are held externally in the **ChatGPT Library** and are **not directly accessible from this repository session**.
+>
+> All entries below are strictly separated into **Confirmed Requirements**, **Open / Pending Client Decisions**, **Team 14 Proposals (Unconfirmed)**, and **Pending Source Confirmation**. No missing wording, base name, assumption, or client approval is invented. First Slice written approval is preserved and does **not** automatically authorize Week 2, Bowlful Fit, or Combo Offers (`CR-001`).
 
-**Open.** Further written client approval is required before extending the approved First Slice scope.
+---
 
-The Shift Lead decides the next action after 30 minutes. The action and conditions remain open. See [scope and decisions](scope-and-decisions.md) for the supplied rules and source gaps.
+## 1. Open & Pending Client Decisions
+
+| Reference | Owner | Approval Status | Implementation Status | Decision / Next Action Required |
+|---|---|---|---|---|
+| **D-32** | Ananya Rao (Client) / Shift Lead | **OPEN** | No automatic post-30-min action implemented; locked handover orders halt with Shift Lead review alert | Confirm Shift Lead action after 30 minutes and unlock authority/policy for orders locked after 3 failed handover attempts. |
+| **Bowlful Fit** | Ananya Rao (Client) | **PENDING CLIENT APPROVAL** | Not implemented (excluded from January release) | Supply original Bowlful Fit assessment, exact less-oil base list, recipe/yield/nutrition inputs, and written scope approval. (Est. 18–28 person-days after held foundations per [change-impact.md](change-impact.md).) |
+| **Combo Offers (`CR-001`)** | Ananya Rao (Client) | **PENDING CLIENT APPROVAL** | Not implemented (excluded from January release) | Confirm cross-brand rules, component pricing/discounts/taxes, substitution rules, and written approval. (Est. 15–25 person-days after held foundations per [change-impact.md](change-impact.md).) |
+| **Menu Workbook Conflicts (`40` dishes / `24` bases)** | Ananya Rao (Client) | **PENDING CLIENT APPROVAL** | Not imported | Resolve duplicate SKUs (`BO102`, `BO103`, `BO114`, `WR125`), blank prices/packaging, veg/non-veg conflicts, station aliases, prep-time formats, and missing thali/base metadata before import. |
+| **Official Brand Assets & Colors** | Ananya Rao (Client) | **PENDING CLIENT APPROVAL** | Provisional original marks in use for `Bowlful`, `WrapStreet`, `Desi Dabba` | Supply official client logos and color specifications for replacement if required. |
+| **Nutrition Data Submission Deadline** | Ananya Rao (Client) / Nutrition Reviewer | **PENDING CLIENT CONFIRMATION** | Not applicable yet | Confirm whether the proposed deadline (**Team 14 proposal: 10 business days before Bowlful Fit UAT**) is acceptable, or specify an agreed date. |
+| **Week 2 Scope Approval** | Ananya Rao (Client) | **PENDING CLIENT APPROVAL** | Not started | Provide written confirmation of exact Week 2 scope (multi-company isolation, membership, stations, roles) and supply Approved Design Document v1.2. |
+
+---
+
+## 2. Confirmed Requirements (Evidenced in Repository Docs)
+
+| Reference | Owner | Status | Confirmed Rule |
+|---|---|---|---|
+| Outlet availability | TableTurn Team 14 | **CONFIRMED** | `HSR` and `Whitefield` `Veg Mini` availability are independent (composite key `(outletId, baseId)`). |
+| Public registration & roles | TableTurn Team 14 | **CONFIRMED (First Slice)** | Email-verified registration assigns `OPERATOR` by default; `ADMIN` assignment is explicit and protected. |
+| Re-heat rule | Product / Kitchen Ops | **CONFIRMED FOR FUTURE WORKFLOW** | Hot items are marked re-heat after 15 minutes; trigger timestamp and handling require approved workflow design. |
+| Higher app price rule | Product / Harish | **CONFIRMED FOR FUTURE LOADING** | Where two app prices differ, use the higher price, then Harish corrects it while preserving original values and review trail. |
+
+---
+
+## 3. Team 14 Proposals (NOT Client-Confirmed)
+
+> **None of the items below are confirmed client decisions.** Do not treat them as approved until Ananya Rao provides written confirmation.
+
+| Ref | Proposal | Owner | Status | Decision Needed |
+|---|---|---|---|---|
+| **P-1** | Store less-oil Bowlful Fit variants as **separate controlled recipe versions** linked explicitly to Fit dishes rather than duplicating or altering original canonical base records. | Backend / Product | **PROPOSED — NOT CONFIRMED** | Confirm versioning approach once exact less-oil base list is supplied. |
+| **P-2** | Calculate calories/protein from client-supplied verified nutrient sources, batch/cooked yield, and oil retention; withhold unverified values from guest pages. | Nutrition Reviewer / Product | **PROPOSED — NOT CONFIRMED** | Confirm supplier, verification owner, and per-serving vs. per-100 g display rule. |
+| **P-3** | Set nutrition data submission deadline to **10 business days before Bowlful Fit UAT start**. | Delivery / Ananya Rao | **PROPOSED — NOT CONFIRMED** | Confirm or specify alternative agreed deadline. |
+| **P-4** | Defer operational launch of Bowlful Fit and Combo Offers (`CR-001`) out of 1 January 2027 until held foundations and verified data are ready. | Product / Ananya Rao | **PROPOSED — NOT CONFIRMED** | Confirm deferral and rebaseline milestones in writing. |
+
+---
+
+## 4. Original Five Assumptions (Bowlful Fit Assessment)
+
+**Status: `NOT VERIFIED — SOURCE DOCUMENT UNAVAILABLE`**
+
+The original Bowlful Fit assessment document containing the **exact verbatim five assumptions** is **not present in this repository**.
+
+- Team 14 **does NOT** substitute newly invented `A-1`–`A-5` assumptions for the original list.
+- No assumption is marked as client-approved or client-confirmed.
+- **Owner:** Gowthami Nimmagalla (request source) / Ananya Rao (provide original assessment & confirm decisions).
+- **Next Action:** Supply the original Bowlful Fit assessment PDF/email so each of its five exact assumptions can be logged verbatim with owner, rationale, status, and required decision.
+
+---
+
+## 5. Menu Workbook Unresolved Issues (`BOWLFUL_BRANDS_MENU_09DEC.xlsx`)
+
+> Referenced in [scope-and-decisions.md](scope-and-decisions.md) and [traceability.md](traceability.md) as **40 dish rows (`ALL_BRANDS` rows 2–41)** and **24 base-preparation rows (`BASE_PREPS` rows 2–25)** plus **3 `Notes` rows**. The workbook exists in the external **ChatGPT Library** (not committed to this Git repository), so it was **not** directly accessible for automated row-by-row re-reading in this session; no values are invented or silently corrected.
+
+| Issue Category | Known Evidence from `scope-and-decisions.md` | Required Client Decision |
+|---|---|---|
+| **Duplicate / conflicting SKUs** | Repeated SKUs **`BO102`, `BO103`, `BO114`, `WR125`** | Confirm canonical SKU assignment or distinct SKU codes for each dish row. |
+| **Missing app prices** | Several rows have blank app prices | Supply missing prices or confirm exclusion/pending state before import. |
+| **Missing packaging codes** | Several rows have blank packaging values | Supply approved packaging codes per brand/dish. |
+| **Veg / non-veg conflicts** | Inconsistent veg markings across source rows | Confirm authoritative veg/non-veg classification consistent with every linked base. |
+| **Station alias mapping** | Station aliases present in workbook | Confirm canonical station name mapping for all bases. |
+| **Prep-time formats** | Mixed prep-time formats across rows | Confirm standard integer-minutes rule per dish/base. |
+| **Missing base metadata** | Thalis list "assembly" as a base; actual thali base mappings incomplete | Supply exact dish-to-base mappings and recipe metadata before import. |
+
+**Next Action:** Attach `BOWLFUL_BRANDS_MENU_09DEC.xlsx` (or reviewed corrections) to complete row-by-row reconciliation without modifying source rows.
