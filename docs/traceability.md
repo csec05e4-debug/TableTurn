@@ -1,78 +1,72 @@
-# Release 1.0 traceability
+# Release 1.0 requirements traceability
 
-Source is Bowlful BRD v1.0, LV/DEL/BRD/2026-144, issued 14 December 2026, sections 7–12 and Annexure A. The current written First Slice approval described in the supplied project requirements governs implementation. Held items remain part of Release 1.0. This matrix is provisional until the approved design v1.2 and full decision log are supplied.
+Source: Bowlful Kitchens BRD v1.0, LV/DEL/BRD/2026-144, §§7–16 and Annexures A–B, plus the written operational clarifications recorded in `scope-and-decisions.md`. This matrix describes the repository source currently on this branch. A code path is not treated as client acceptance or verified runtime behavior. No current-turn build, migration, integration test, staging UAT or client walkthrough is claimed by this document.
 
-Status meanings are Implemented, Partial, Held and Pending verification. Tests refer to repository files unless identified as future tests. A partial foundation does not satisfy the full BRD acceptance requirement.
+Status meanings: **Implemented in source** means a corresponding code path exists; **Partial** means only part of the requirement exists or a material acceptance condition is missing; **Held / not implemented** means no sufficient implementation exists; **Pending verification** means runtime or client evidence is still required.
 
-| Ref | Requirement | Current implementation | Test or verification | Status |
-|---|---|---|---|---|
-| R1 | Individual login tied to one kitchen and role | Individual sessions and Operator/Administrator roles in src/api.ts; kitchen assignment deferred | auth.test.cjs, slice.test.cjs; future kitchen authorization tests | Partial |
-| R2 | Shared brands, kitchen can stop a brand for the day | Brand and BrandBase records shared; outlet-level base availability only | slice.test.cjs; future brand-day isolation test | Partial |
-| R3 | Separate companies without data mixing | Company records and linked outlets; tenant isolation held | slice.test.cjs; future cross-company 404 tests | Partial, isolation held |
-| R4 | Brand dishes, prices, packaging, veg flag, bases | No dish records or menu loading | Future dish validation tests | Held |
-| R5 | One station per base, shared across brands | One Veg Mini base linked to three brands; station and recipe components held | slice.test.cjs; future station mapping tests | Partial |
-| R6 | Veg flag consistent with all bases | No dish classification logic | Future non-veg rejection tests | Held |
-| R7 | Dish prep time for promises | No dish timing | Future promise calculation tests | Held |
-| R8 | Available brand-specific guest ordering page | No guest menu or ordering | Future outlet/brand visibility tests | Held |
-| R9 | Desk entry for app and phone, under 30 seconds | No order creation | Future timed UAT | Held |
-| R10 | Reject duplicate app order number per app | No orders | Future uniqueness tests | Held |
-| R11 | Four-digit handover code | No handover codes | Future code generation and app-code tests | Held |
-| R12 | Server calculates totals | No orders or totals | Future server price and tampering tests | Held |
-| R13 | Station parts grouped by base and promised time | No station tickets | Future grouping and ordering tests | Held |
-| R14 | Parts ready independently, then order ready | No readiness workflow | Future state transition tests | Held |
-| R15 | Amber within 5 minutes, red when late | No promised-time display | Future boundary tests | Held |
-| R16 | Updates within 2 seconds and reconnect catch-up | No real-time station screens | Future latency and reconnect tests | Held |
-| R17 | Packing view with prominent brand and packaging | Brand treatments only | Future packing UI and packaging UAT | Held |
-| R18 | Scan/tap correct dish, reject wrong order or brand | No packing workflow | Future mismatch tests | Held |
-| R19 | Correct rider code only, lock after three failures and alert lead | No rider workflow | Future lock and alert tests | Held |
-| R20 | Record ready-to-handover time | No handover events | Future duration tests | Held |
-| R21 | Sold-out base removes dependent dishes on all brand pages | Independent outlet Veg Mini status only | slice.test.cjs; future guest propagation tests | Partial |
-| R22 | Desk list of app items to switch off manually | No menu or desk list | Future dependency-list tests | Held |
-| R23 | Day summary by kitchen and brand, sales/source/late/average prep | No reporting | Future report reconciliation | Held |
-| R24 | Controlled menu and base load with row report | No import or row processing | Future 40 dish and 24 base reconciliation | Held |
-| R25 | Repeated load does not duplicate records | Repeatable seed for the approved subset only | seed.test.cjs; future full import repeat test | Partial |
+| Ref | Mandatory requirement | Current source evidence and gap | Status |
+|---|---|---|---|
+| R1 | One login per person, tied to one kitchen and one role | `src/auth.ts` provides individual sessions; `UserRole` is only global OPERATOR/ADMIN. No kitchen assignment or company/outlet role authorization. | Partial |
+| R2 | Shared brands; a kitchen can stop a brand for the day | Brands are shared and `OutletBaseStatus` is outlet-specific for a base. There is no brand-day stop model. | Partial |
+| R3 | Other food companies without data mixing | Company and outlet records exist, but `src/api.ts` and `src/orders.ts` query across all companies. No user-company/outlet membership or tenant-scoped authorization exists. | Held — critical security gap |
+| R4 | Dish per brand with prices, packaging, veg flag and bases | No normalized dish/menu/price/packaging model or approved import. Order items accept caller-supplied names and values. | Held |
+| R5 | Each base belongs to one station and can be shared by brands | Shared Base/BrandBase exists. Station is free text on OrderItem/StationTicket and is inferred from base name; no normalized Station or approved base-to-station mapping. | Partial |
+| R6 | Non-veg base prevents dish being marked veg | No recipe/base classification model or server-side derived veg validation. Order item accepts caller-supplied `isVeg`. | Held |
+| R7 | Dish prep time drives promised time | Order creation uses caller-supplied prep minutes and the longest value, but omits the BRD's additional 3-minute packing allowance and does not accept the app-provided promise for app orders. | Partial |
+| R8 | Brand-specific guest ordering page shows available items | No guest menu or guest order page. | Held |
+| R9 | Desk entry for app/phone orders in under 30 seconds | A manual order API and basic UI exist for DIRECT/PHONE/ZOMATO/SWIGGY, but menu-backed selection, app-supplied promise, server price calculation and timed UAT are absent. | Partial |
+| R10 | Same app order number cannot be entered twice for the same app | Database unique key on source + appOrderNo and duplicate handling exist in `src/orders.ts`. Runtime regression test exists in `tests/orders.test.cjs`; current-turn execution is not claimed. | Implemented in source; verification pending |
+| R11 | Four-digit handover code, app orders use app code | A four-digit code is generated and hashed; only a masked form is stored. App-provided handover code is not accepted, so the app-order rule is incomplete. | Partial |
+| R12 | Totals calculated on server | No authoritative dish prices, taxes, quantities/pricing model or server total calculation. | Held |
+| R13 | Station queue groups parts by base across brands, ordered by promise | Station tickets are created per order item and sorted by promised time. Station is free text; grouping by canonical base and validated station assignment are not established. | Partial |
+| R14 | Parts become ready independently; order ready only when all parts are ready | Ticket-ready endpoint counts remaining tickets and can advance the order. The general order-status endpoint also permits a direct IN_KITCHEN → READY_TO_PACK transition, bypassing that check. | Partial — bypass must be corrected |
+| R15 | Amber within five minutes; red when late | `computePromise` derives on-track/due-soon/overdue states; UI renders those states. Boundary and live-refresh behavior still need verification. | Implemented in source; verification pending |
+| R16 | New orders within two seconds; reconnect catches up | UI polling is 15 seconds; no Socket.io or reconnect catch-up implementation. | Held |
+| R17 | Packing view shows brand, brand colour and packaging codes prominently | Packing UI displays brand identity and order details; approved brand colours and packaging codes are not loaded from authoritative menu data. | Partial |
+| R18 | Packer scans/taps each dish; reject wrong order or brand | API checks order number, brand name and item membership before marking packed. Scanner integration and full client UAT are not present. | Partial |
+| R19 | Correct rider code only; three wrong codes lock and alert Shift Lead | Handover API validates a hashed four-digit code and locks after three failures. No persisted Shift Lead alert/notification or approved unlock procedure exists. | Partial |
+| R20 | Record ready-to-handover time | Handover endpoint records duration from readyAt to handedOverAt. Runtime verification pending. | Implemented in source; verification pending |
+| R21 | Sold-out base removes dependent dishes from all brand guest pages | Outlet-level status exists for Veg Mini only. There is no dish dependency graph or guest menu. | Partial |
+| R22 | Desk list of app items to switch off manually | No dependency-based order desk list. | Held |
+| R23 | Day summary by kitchen and brand | No reporting endpoints or reconciliation. | Held |
+| R24 | Load 40 dishes and 24 bases with row report | No controlled workbook import or row-level report. | Held |
+| R25 | Repeated import creates no duplicates | Seed is repeatable for the small approved First Slice subset; full menu import idempotency is absent. | Partial |
 
-## Acceptance criteria
+## Acceptance criteria (BRD §12)
 
-| BRD §12 | Evidence and status |
+| Criterion | Evidence and remaining gap | Status |
+|---|---|---|
+| 1. Other-company user cannot see Bowlful records | No tenant membership or authorization scoping; cross-company access is currently possible. | Not met |
+| 2. Shared curry base feeds two brands and packs separately | Current order/ticket/packing flow supports a basic shared-base example, but menu data, canonical base/station mapping and packaging codes are not authoritative. | Partial |
+| 3. Non-veg base cannot be saved as veg | No base classification/recipe validation. | Not met |
+| 4. Duplicate app order rejected | Unique source/appOrderNo constraint and duplicate response exist. | Implemented in source; verify |
+| 5. Wrong handover code rejected; three attempts lock | Code validation and lock exist; Shift Lead alert/review workflow is missing. | Partial |
+| 6. Sold-out gravy removes dependent dishes from all three pages | No dish dependency model or guest pages; only Veg Mini outlet status exists. | Not met |
+| 7. Promise follows business rule and amber/red thresholds | Current promise calculation omits +3 packing minutes and app-provided time. | Not met |
+| 8. Import twice gives 40 dishes/24 bases and row report | No import implementation. | Not met |
+| 9. Client dinner-rush walkthrough passes | Client UAT has not been evidenced. | Pending client UAT |
+
+## Fixed API addresses (Annexure A.3)
+
+| API | Current state |
 |---|---|
-| 1 | Held. Cross-company isolation requires approved multi-tenant design. |
-| 2 | Partial. Shared base association exists. Butter chicken dishes, station tickets and packing are held. |
-| 3 | Held. Dish and base classifications require approved data and validation. |
-| 4 | Held. App order entry and duplicate checks are not implemented. |
-| 5 | Held. Handover validation and lock are not implemented. |
-| 6 | Partial. Outlet base status persists independently. Guest page propagation is held. |
-| 7 | Held. Promise calculation, amber and red states are not implemented. |
-| 8 | Partial. Seed is repeatable. Full 40/24 import and row report are held. |
-| 9 | Pending client UAT. Five dinner-rush scenarios and live presentation remain release activities. |
+| POST /api/v1/auth/login | Implemented in `src/auth.ts` |
+| GET /api/v1/outlets/{id}/menu | Not implemented |
+| POST /api/v1/orders | Implemented as a basic manual order endpoint; menu/pricing/promise gaps remain |
+| GET /api/v1/orders/{id} | Implemented; currently not tenant-scoped |
+| POST /api/v1/orders/{id}/status | Implemented; currently permits a readiness bypass that needs correction |
+| GET /api/v1/kitchen/tickets?station= | Implemented; currently not tenant/station-membership scoped |
+| POST /api/v1/kitchen/tickets/{id}/ready | Implemented; currently not tenant/station-membership scoped |
+| POST /api/v1/imports/menu | Not implemented |
+| GET /api/v1/reports/day?outletId=&date= | Not implemented |
+| GET /api/v1/health | Implemented |
 
-## Fixed API addresses, Annexure A.3
+## BRD §6 roles and security
 
-| Address | Status |
-|---|---|
-| POST /api/v1/auth/login | Implemented, shares handler with existing /api/v1/login; auth.test.cjs |
-| GET /api/v1/outlets/{id}/menu | Held, menu loading and guest menu |
-| POST /api/v1/orders | Held, order creation |
-| GET /api/v1/orders/{id} | Held, order details |
-| POST /api/v1/orders/{id}/status | Held, order transitions |
-| GET /api/v1/kitchen/tickets?station= | Held, station tickets |
-| POST /api/v1/kitchen/tickets/{id}/ready | Held, station readiness |
-| POST /api/v1/imports/menu | Held, controlled import and background processing |
-| GET /api/v1/reports/day?outletId=&date= | Held, reporting |
-| GET /api/v1/health | Implemented, server health endpoint |
+Only global OPERATOR and ADMIN roles exist. The BRD roles Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer are not implemented as company/outlet-scoped permissions. Tenant isolation, outlet assignment and server-enforced role matrix are release-blocking requirements, not documentation-only tasks.
 
-## Other BRD obligations
+## Other BRD obligations and change control
 
-| Area | Status |
-|---|---|
-| §§1–5 objectives and scope | First Slice company/outlet/base foundation implemented. Remaining order, station, packing, guest and report objectives held. App integration, online payments, delivery tracking and raw stock excluded by §5.2. |
-| §6 roles | Operator and protected Administrator implemented. Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer permissions held for approval. |
-| §8 and Annexure B | Workbook reviewed for 40 dishes and 24 bases. Preserve raw rows, duplicates and blanks for future validation. No operational import. |
-| §9 | Bag label and station slip formats reviewed, printing held. |
-| §10 | Server password hashing and authorization implemented. Tablet packing, scanner, peak load, mobile guest performance and backup restore need release verification. |
-| §11 | Promises, GST/app prices, veg validation, codes and cancellation reasons held. No-delete business rule respected by workspace operations. |
-| §13 | Original milestones and Friday status reporting remain release obligations. See scope-and-decisions.md for current gaps. |
-| §14 | One currency/time zone and at most 40 signed-in staff are BRD assumptions. Confirm against deployment and load tests. |
-| §15 | Independent outlet availability confirmed in supplied instructions. Thali mappings and rider handling need source confirmation. App price rule is recorded from supplied instructions. |
-| §16 | BRD acceptance signatures require client confirmation. |
-| Annexure A | Approved stack in use. Redis, BullMQ and Socket.io remain held until needed. GitHub Actions and Render configuration exist. Reviewed PRs, release tag, role test logins, QR, design document, row report, release note, staff guide, scan results and demo video remain release deliverables. |
+The menu workbook has 40 dish rows and 24 base rows; no rows have been operationally imported. Thali base mappings, duplicate SKUs, inconsistent classifications, blank prices/packaging, station aliases and time formats require explicit reconciliation. Bag label and station slip layouts are represented in UI/source only partially; printing and client format acceptance remain pending. Android station tablet, laptop scanner, 150 orders/hour, mobile guest performance and backup restore demonstrations are not verified.
+
+The shared Veg Mini seed and outlet-level sold-out behavior are First Slice foundations, not proof of Release 1.0 acceptance. Bowlful Fit and Combo Offers remain unapproved change requests and are excluded. D-32 remains open. Client approval and UAT must be recorded separately from code status.

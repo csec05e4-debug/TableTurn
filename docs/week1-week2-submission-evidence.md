@@ -1,31 +1,43 @@
-# TableTurn — Week 1 Evidence Pack
+# TableTurn — Week 1 and Week 2 evidence index
 
 **Team:** LogicVeda Team 14  
-**Project:** TableTurn — Bowlful Kitchens Pvt. Ltd.
+**Project:** TableTurn — Bowlful Kitchens Pvt. Ltd.  
+**Branch:** `work/week1-week2-completion`
 
-## Source coverage
-- Bowlful BRD v1.0: R1–R25, fixed API addresses, acceptance criteria and Annexures A–B.
-- Menu workbook: 40 dish rows, 24 base-preparation rows and Notes sheet.
-- Bowlful document formats: bag label and station slip.
-- Client clarifications: shared Veg Mini, independent HSR/Whitefield availability, higher app price rule, late-rider handling and open D-32.
+## What this branch contains
 
-## First Slice evidence map
+This branch currently contains evidence/readiness documentation. It does not contain the Week 2 multi-tenant implementation. Do not describe this branch as completed Week 1/Week 2 delivery until code, tests, current CI evidence and LogicVeda dashboard submissions are present.
 
-| Requirement | Repository evidence | Submission check |
-|---|---|---|
-| Company create/view | `src/api.ts`, `tests/slice.test.cjs` | Re-run current branch tests |
-| Outlet create/view linked to company | `prisma/schema.prisma`, `src/api.ts` | Verify HSR and Whitefield records |
-| Registration, login, OTP and reset | `src/auth.ts`, `src/mail.ts`, auth tests | Attach current inbox/API evidence |
-| One shared Veg Mini linked to three brands | `prisma/schema.prisma`, `prisma/seed.ts` | Verify one base ID and three links |
-| Independent outlet availability | `OutletBaseStatus`, `src/api.ts` | Verify HSR change does not alter Whitefield |
+## Source register
 
-## Scope boundary
-The First Slice is not the complete BRD Release 1.0. Tenant isolation, outlet membership, normalized stations, BRD §6 staff roles, full menu loading, guest ordering, reporting and real-time workflows are separate requirements. Bowlful Fit and Combo Offers / CR-001 remain unapproved change requests and are excluded.
+- Bowlful BRD v1.0: mandatory requirements R1–R25, fixed API addresses, acceptance criteria and Annexures A–B.
+- Menu workbook: 40 dish rows, 24 base-preparation rows and Notes sheet; source data is not operationally imported.
+- Bowlful document formats: bag label and station slip; final print/UAT verification remains open.
+- Client clarifications: Veg Mini contents, independent HSR/Whitefield availability, higher app-price rule and late-rider handling. D-32 remains open.
+- First Slice and later Release 1.0 requirements are tracked separately. Bowlful Fit and Combo Offers are not approved and are excluded.
 
-## Evidence still required for final submission
-- Current passing CI run and commit SHA.
-- Current API and isolated integration-test output.
-- Staging screenshots for company, outlets, shared base and outlet-specific availability.
-- LogicVeda dashboard screenshots showing Week 1 task submissions.
+## First Slice source evidence
 
-Earlier audit notes are not a substitute for fresh test output. Mark an item verified only after attaching the current run evidence.
+| Requirement | Source location | What is present | What remains |
+|---|---|---|---|
+| Companies | `src/api.ts`, `prisma/schema.prisma` | Create/view API and Company model | Tenant authorization and cross-company isolation |
+| Outlets | `src/api.ts`, `prisma/schema.prisma` | Create/view and company relation | User/outlet assignment and scoped access |
+| Authentication | `src/auth.ts` | Registration OTP, login, sessions, password reset | Fresh real-inbox verification and account-to-tenant onboarding evidence |
+| Shared Veg Mini | `prisma/seed.ts`, `prisma/schema.prisma` | One base and three brand links | Verify live records without modifying them |
+| Outlet availability | `OutletBaseStatus`, `src/api.ts` | Independent Veg Mini status per outlet | Guest-page propagation and current staging evidence |
+
+## Week 2 implementation
+
+Not yet implemented on this branch. See [Week 2 readiness](week2-readiness.md) for the exact schema, authorization, role, station and test gates. Do not submit the documentation checklist as evidence of code completion.
+
+## Evidence still required
+
+- Current branch CI run and commit SHA with passing checks.
+- Fresh output from `npm run check` and `npm run build`.
+- Disposable-database migration and integration-test output.
+- Automated Company A / Company B isolation tests and staff-role matrix.
+- Staging screenshots/API evidence for the First Slice, without demo or verification-only records.
+- LogicVeda dashboard evidence for each Week 1 and Week 2 task submission.
+- Required peer-review comments and weekly status/change-request submissions.
+
+Earlier audit notes and prior-session test results are not substitutes for current branch evidence. Record only checks actually run against the submitted commit.
