@@ -93,7 +93,7 @@ ordersRouter.get("/orders", route(async (req, res) => {
   if (!platformAdmin(res) && readableOutletIds.length === 0) { res.json([]); return; }
   if (typeof req.query.outletId === "string" && req.query.outletId.trim()) {
     const requested = req.query.outletId.trim();
-    if (!platformAdmin(res) && !outletIdsFor(res).includes(requested)) { res.status(404).json({ error: "Outlet not found." }); return; }
+    if (!platformAdmin(res) && !readableOutletIds.includes(requested)) { res.status(404).json({ error: "Outlet not found." }); return; }
     where.outletId = requested;
   }
   if (typeof req.query.status === "string" && Object.values(OrderStatus).includes(req.query.status as OrderStatus)) {
