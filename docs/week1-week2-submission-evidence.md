@@ -30,6 +30,10 @@ This branch contains evidence/readiness documentation and one narrow order-state
 
 Not yet implemented on this branch. See [Week 2 readiness](week2-readiness.md) for the exact schema, authorization, role, station and test gates. Do not submit the documentation checklist as evidence of code completion.
 
+## Menu workbook audit
+
+The latest workbook copy was reviewed row-by-row. The reconciliation report records 40 dish rows, 24 base rows, duplicate SKU values, missing app prices/packaging, station aliases, veg-classification conflicts, and the client decisions required before import: [menu import reconciliation](menu-import-reconciliation.md). No unresolved row was silently imported.
+
 ## Evidence still required
 
 - Current branch CI run and commit SHA with passing checks.

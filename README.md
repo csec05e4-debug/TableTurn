@@ -78,6 +78,7 @@ The brand marks and kitchen illustration are original TableTurn treatments. They
 ## Project documentation
 
 - [BRD traceability and acceptance status](docs/traceability.md)
+- [Menu workbook row audit and import blockers](docs/menu-import-reconciliation.md)
 - [Approved scope, source register and decisions](docs/scope-and-decisions.md)
 - [Bowlful Fit and combo impact assessment](docs/change-impact.md)
 - [Unsent client reply](docs/client-reply-draft.md)
