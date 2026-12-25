@@ -17,7 +17,7 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 | Tenant isolation | Company/outlet endpoints query globally | Scope every tenant-owned read, write, nested relation and lookup |
 | Cross-company 404 | Company, outlet, order and station-ticket lookups use membership-scoped queries | Automated two-company regression tests added; CI result pending |
 | Orders and tickets | All order and ticket queries are global | Scope order/ticket reads and mutations through authorized outlet/station membership |
-| Stations | Normalized `Station` directory exists per outlet; legacy ticket station strings remain for compatibility | Station CRUD, per-station assignment, ticket linkage and approved base mapping remain incomplete; do not infer mappings |
+| Stations | Normalized `Station` directory is managed per outlet; company admins/shift leads can create stations; station staff receive explicit station assignments; ticket list and ready mutation are restricted to assigned station names and outlets | Legacy ticket records retain their string station field; mapping legacy records and approved base-to-station rules remain a client/data decision |
 | Staff roles | Company-scoped Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer enum; server-side role checks on order creation, station readiness, packing and handover | Complete role-by-role read/write matrix and Head Chef cross-kitchen decision remain open |
 | Tests | Existing tests cover a single workspace/order workflow | Add two-company isolation, outlet assignment, station assignment and full role-matrix tests |
 
@@ -46,7 +46,7 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 
 ## Current completion status
 
-**Partially implemented; not complete.** Additive membership/station schema, company and outlet assignment APIs, scoped company/outlet/order/ticket access, server-side action-role checks and two-company/Viewer regression assertions have been added. Station-specific membership enforcement, the complete BRD role matrix, full nested-resource audit, runtime CI confirmation and client UAT remain open. The docs-only branch must not be submitted as completed Week 2 implementation.
+**Partially implemented; not complete.** Additive membership/station schema, company and outlet assignment APIs, scoped company/outlet/order/ticket access, server-side action-role checks and two-company/Viewer regression assertions have been added. Station-specific membership enforcement and station-ticket filtering are now implemented. The complete BRD action matrix, full nested-resource audit, runtime CI confirmation and client UAT remain open. The docs-only branch must not be submitted as completed Week 2 implementation.
 
 ## Release boundary
 
