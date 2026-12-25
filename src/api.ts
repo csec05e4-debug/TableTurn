@@ -173,19 +173,46 @@ protectedApi.post("/companies/:id/staff", route(async (req, res) => {
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   const role = req.body?.role;
   const outletIds = Array.isArray(req.body?.outletIds) ? req.body.outletIds : [];
-  if (!email || !allowedRoles.includes(role) || outletIds.some((id: unknown) => typeof id !== "string")) {
+  const stationIds = Array.isArray(req.body?.stationIds) ? req.body.stationIds : [];
+  if (!email || !allowedRoles.includes(role) || outletIds.some((id: unknown) => typeof id !== "string") || stationIds.some((id: unknown) => typeof id !== "string") || (role === StaffRole.STATION && stationIds.length === 0)) {
     res.status(400).json({ error: "Provide a valid staff email, BRD staff role and outlet ID list." }); return;
   }
   const user = await db.user.findUnique({ where: { email }, select: { id: true, name: true, email: true } });
   if (!user) { res.status(404).json({ error: "Staff account not found. The staff member must register first." }); return; }
   const outlets = await db.outlet.findMany({ where: { id: { in: outletIds }, companyId: req.params.id }, select: { id: true } });
   if (outlets.length !== outletIds.length) { res.status(404).json({ error: "One or more outlets were not found in this company." }); return; }
+  const stations = await db.station.findMany({ where: { id: { in: stationIds }, companyId: req.params.id }, select: { id: true } });
+  if (stations.length !== stationIds.length) { res.status(404).json({ error: "One or more stations were not found in this company." }); return; }
   await db.$transaction(async tx => {
     await tx.companyMembership.upsert({ where: { userId_companyId: { userId: user.id, companyId: req.params.id } }, create: { userId: user.id, companyId: req.params.id, role }, update: { role } });
     await tx.outletMembership.deleteMany({ where: { userId: user.id, outlet: { companyId: req.params.id } } });
     if (outletIds.length) await tx.outletMembership.createMany({ data: outletIds.map((outletId: string) => ({ userId: user.id, outletId })) });
+    await tx.stationMembership.deleteMany({ where: { userId: user.id, station: { companyId: req.params.id } } });
+    if (stationIds.length) await tx.stationMembership.createMany({ data: stationIds.map((stationId: string) => ({ userId: user.id, stationId })) });
   });
-  res.status(201).json({ user, role, outletIds });
+  res.status(201).json({ user, role, outletIds, stationIds });
+}));
+protectedApi.get("/outlets/:id/stations", route(async (req, res) => {
+  const outlet = await db.outlet.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : { OR: [
+    { company: { staff: { some: { userId: res.locals.user.id, role: StaffRole.ADMINISTRATOR } } } },
+    { staff: { some: { userId: res.locals.user.id } } },
+  ] }) } });
+  if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
+  res.json(await db.station.findMany({ where: { outletId: outlet.id }, orderBy: { name: "asc" } }));
+}));
+protectedApi.post("/outlets/:id/stations", route(async (req, res) => {
+  const name = nameValue(req.body?.name);
+  const outlet = await db.outlet.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : {
+    company: { staff: { some: { userId: res.locals.user.id, role: { in: [StaffRole.ADMINISTRATOR, StaffRole.SHIFT_LEAD] } } },
+  }) } });
+  if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
+  if (!name) { res.status(400).json({ error: "Station name must be 2–100 characters." }); return; }
+  const station = await db.station.upsert({
+    where: { outletId_name: { outletId: outlet.id, name } },
+    create: { name, outletId: outlet.id, companyId: outlet.companyId },
+    update: { active: true },
+  });
+  res.status(201).json(station);
 }));
 protectedApi.get("/veg-mini", route(async (_req, res) => {
   const base = await db.base.findUnique({ where: { name: "Veg Mini" }, include: { brands: { include: { brand: true } } } });
