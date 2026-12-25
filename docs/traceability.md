@@ -8,7 +8,7 @@ Status meanings: **Implemented in source** means a corresponding code path exist
 |---|---|---|---|
 | R1 | One login per person, tied to one kitchen and one role | `src/auth.ts` provides individual sessions; `UserRole` is only global OPERATOR/ADMIN. No kitchen assignment or company/outlet role authorization. | Partial |
 | R2 | Shared brands; a kitchen can stop a brand for the day | Brands are shared and `OutletBaseStatus` is outlet-specific for a base. There is no brand-day stop model. | Partial |
-| R3 | Other food companies without data mixing | Company and outlet records exist, but `src/api.ts` and `src/orders.ts` query across all companies. No user-company/outlet membership or tenant-scoped authorization exists. | Held — critical security gap |
+| R3 | Other food companies without data mixing | `CompanyMembership` and `OutletMembership` provide explicit company roles and outlet assignments. Company, outlet, order and station-ticket API access is now scoped; two-company tests have been added but CI execution and full nested-resource audit remain pending. | Partial — core tenant scope implemented; full audit pending |
 | R4 | Dish per brand with prices, packaging, veg flag and bases | No normalized dish/menu/price/packaging model or approved import. Order items accept caller-supplied names and values. | Held |
 | R5 | Each base belongs to one station and can be shared by brands | Shared Base/BrandBase exists. Station is free text on OrderItem/StationTicket and is inferred from base name; no normalized Station or approved base-to-station mapping. | Partial |
 | R6 | Non-veg base prevents dish being marked veg | No recipe/base classification model or server-side derived veg validation. Order item accepts caller-supplied `isVeg`. | Held |
@@ -63,7 +63,7 @@ Status meanings: **Implemented in source** means a corresponding code path exist
 
 ## BRD §6 roles and security
 
-Only global OPERATOR and ADMIN roles exist. The BRD roles Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer are not implemented as company/outlet-scoped permissions. Tenant isolation, outlet assignment and server-enforced role matrix are release-blocking requirements, not documentation-only tasks.
+Global OPERATOR/ADMIN remain platform account roles. Company-scoped BRD roles Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer now exist in `CompanyMembership`; staff can be assigned to outlets. Server-side role gates cover order creation/status, station readiness, packing and handover. Station-specific assignments, a complete action matrix, Head Chef cross-kitchen decision and runtime verification remain open.
 
 ## Other BRD obligations and change control
 

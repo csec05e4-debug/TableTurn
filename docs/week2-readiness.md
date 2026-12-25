@@ -12,13 +12,13 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 
 | Area | Current source | Required work |
 |---|---|---|
-| Company membership | User has no company membership relation | Add explicit user-company membership with a company-scoped role |
-| Outlet assignment | User has no outlet assignment | Assign staff to one or more outlets; constrain each request to those assignments |
+| Company membership | `CompanyMembership` links a user to a company with a BRD staff role; company creation grants the creator Administrator | Runtime isolation tests and existing-account onboarding remain required |
+| Outlet assignment | `OutletMembership` explicitly assigns users to outlets; company Administrators can access all outlets in their company | Runtime tests must prove assignments cannot be widened by request input |
 | Tenant isolation | Company/outlet endpoints query globally | Scope every tenant-owned read, write, nested relation and lookup |
-| Cross-company 404 | ID routes use global findUnique | Use scoped lookups and return indistinguishable 404 for absent/unauthorized records |
+| Cross-company 404 | Company, outlet, order and station-ticket lookups use membership-scoped queries | Automated two-company regression tests added; CI result pending |
 | Orders and tickets | All order and ticket queries are global | Scope order/ticket reads and mutations through authorized outlet/station membership |
-| Stations | Station is a free-text field | Normalize station records and use an approved base-to-station mapping |
-| Staff roles | Only global OPERATOR/ADMIN exist | Implement BRD §6 roles with server-side permission checks; never trust a role supplied by the browser |
+| Stations | Normalized `Station` directory exists per outlet; legacy ticket station strings remain for compatibility | Station CRUD, per-station assignment, ticket linkage and approved base mapping remain incomplete; do not infer mappings |
+| Staff roles | Company-scoped Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer enum; server-side role checks on order creation, station readiness, packing and handover | Complete role-by-role read/write matrix and Head Chef cross-kitchen decision remain open |
 | Tests | Existing tests cover a single workspace/order workflow | Add two-company isolation, outlet assignment, station assignment and full role-matrix tests |
 
 ## Safe migration requirements
@@ -36,7 +36,7 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 1. Prisma schema and additive upgrade migration agree.
 2. Fresh database migration and upgrade migration both pass.
 3. Existing IDs and row counts remain unchanged.
-4. Company A cannot list, read, create, update or mutate Company B's outlets, orders, stations or tickets.
+4. Company A cannot list, read, create, update or mutate Company B's outlets, orders, stations or tickets; the new test currently covers company/outlet read isolation and Viewer order-create denial.
 5. Staff can access only explicitly assigned outlets/stations.
 6. Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer permissions are tested against an explicit matrix.
 7. Attempts to supply a different role in request JSON do not change authorization.
@@ -46,7 +46,7 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 
 ## Current completion status
 
-**Not implemented.** This branch contains evidence documentation and a narrow correction preventing the general order-status endpoint from bypassing station-ticket readiness. No membership schema, normalized station model, tenant authorization, staff-role matrix or cross-company tests have been added. The docs-only branch must not be submitted as completed Week 2 implementation.
+**Partially implemented; not complete.** Additive membership/station schema, company and outlet assignment APIs, scoped company/outlet/order/ticket access, server-side action-role checks and two-company/Viewer regression assertions have been added. Station-specific membership enforcement, the complete BRD role matrix, full nested-resource audit, runtime CI confirmation and client UAT remain open. The docs-only branch must not be submitted as completed Week 2 implementation.
 
 ## Release boundary
 
