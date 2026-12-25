@@ -238,6 +238,54 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
       outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
       items: [{ name: "Station must not create", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
     }, secondLogin.cookie)).status, 403);
+    const orderDeskAssignment = await call("/companies/" + company.data.id + "/staff", "POST", {
+      email: secondEmail, role: "ORDER_DESK", outletIds: [outlets[0]], stationIds: [],
+    }, activeLogin.cookie);
+    assert.equal(orderDeskAssignment.status, 201);
+    assert.ok((await call("/orders", "GET", undefined, secondLogin.cookie)).data.some(order => order.id === allowedStationOrder.data.id));
+    assert.equal((await call("/kitchen/tickets", "GET", undefined, secondLogin.cookie)).data.length, 0);
+    const deskCreatedOrder = await call("/orders", "POST", {
+      outletId: outlets[0], brand: "Bowlful", source: "PHONE",
+      items: [{ name: "Order Desk role test", quantity: 1, prepMinutes: 8, isVeg: true, baseName: "Veg Mini" }],
+    }, secondLogin.cookie);
+    assert.equal(deskCreatedOrder.status, 201);
+    assert.equal((await call("/kitchen/tickets/" + deskCreatedOrder.data.tickets[0].id + "/ready", "POST", undefined, secondLogin.cookie)).status, 404);
+
+    const headChefAssignment = await call("/companies/" + company.data.id + "/staff", "POST", {
+      email: secondEmail, role: "HEAD_CHEF", outletIds: [outlets[0]], stationIds: [],
+    }, activeLogin.cookie);
+    assert.equal(headChefAssignment.status, 201);
+    assert.ok((await call("/kitchen/tickets", "GET", undefined, secondLogin.cookie)).data.some(ticket => ticket.id === deskCreatedOrder.data.tickets[0].id));
+    assert.equal((await call("/kitchen/tickets/" + deskCreatedOrder.data.tickets[0].id + "/ready", "POST", undefined, secondLogin.cookie)).status, 404);
+
+    const stationAgain = await call("/companies/" + company.data.id + "/staff", "POST", {
+      email: secondEmail, role: "STATION", outletIds: [outlets[0]], stationIds: [station.data.id],
+    }, activeLogin.cookie);
+    assert.equal(stationAgain.status, 201);
+    assert.equal((await call("/kitchen/tickets/" + deskCreatedOrder.data.tickets[0].id + "/ready", "POST", undefined, secondLogin.cookie)).status, 200);
+    const packerAssignment = await call("/companies/" + company.data.id + "/staff", "POST", {
+      email: secondEmail, role: "PACKER", outletIds: [outlets[0]], stationIds: [],
+    }, activeLogin.cookie);
+    assert.equal(packerAssignment.status, 201);
+    assert.ok((await call("/orders", "GET", undefined, secondLogin.cookie)).data.some(order => order.id === deskCreatedOrder.data.id));
+    assert.equal((await call("/orders", "POST", {
+      outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
+      items: [{ name: "Packer cannot create", quantity: 1, prepMinutes: 5, isVeg: true }],
+    }, secondLogin.cookie)).status, 403);
+    const packed = await call("/orders/" + deskCreatedOrder.data.id + "/pack-item", "POST", {
+      itemId: deskCreatedOrder.data.items[0].id,
+      orderNumber: deskCreatedOrder.data.orderNumber,
+      brandName: "Bowlful",
+    }, secondLogin.cookie);
+    assert.equal(packed.status, 200);
+    assert.equal(packed.data.status, "PACKED");
+    const handedOver = await call("/orders/" + deskCreatedOrder.data.id + "/handover", "POST", {
+      code: deskCreatedOrder.data.handoverCode,
+    }, secondLogin.cookie);
+    assert.equal(handedOver.status, 200);
+    assert.equal(handedOver.data.order.status, "HANDED_OVER");
+    assert.equal((await call("/companies/" + company.data.id, "GET", undefined, activeLogin.cookie)).status, 200);
+    assert.equal((await call("/outlets/" + outlets[1] + "/stations", "POST", { name: "Admin managed station" }, activeLogin.cookie)).status, 201);
     const expiredEmail = "expired-" + randomBytes(8).toString("hex") + "@example.test";
     const expiredChallenge = await call("/register", "POST", { name: "Expired Test", email: expiredEmail, password });
     const expiredCode = code();
