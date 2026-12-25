@@ -21,6 +21,20 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 | Staff roles | Company-scoped Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer enum; server-side role checks on order creation, station readiness, packing and handover | Complete role-by-role read/write matrix and Head Chef cross-kitchen decision remain open |
 | Tests | Existing tests cover a single workspace/order workflow | Add two-company isolation, outlet assignment, station assignment and full role-matrix tests |
 
+## BRD §6 role boundaries implemented in the API
+
+| BRD role | API access currently enforced | Remaining |
+|---|---|---|
+| Administrator | Company/outlet setup, staff assignment, orders, station tickets, sold-out, packing and handover | Menu/price administration and complete operational UI |
+| Shift Lead | Outlet sold-out changes | Cancellations and promised-time changes are not implemented |
+| Order Desk | Read assigned outlet orders; create app/phone/direct orders and allowed initial order status | Menu-backed order entry, app-provided promise time and server-calculated totals |
+| Station | Read and mark ready only assigned station tickets in assigned outlets | Complete base grouping and live updates |
+| Packer | Read assigned outlet orders; verify/pack items and hand over with code | Packaging-code master data and final label/print acceptance |
+| Head Chef | Read assigned outlet orders and station tickets | Cross-kitchen access remains explicit assignment only until client confirms the design |
+| Viewer | No order or kitchen mutation endpoints | Reports-only read model is not implemented; do not grant order access as a substitute |
+
+Role checks are evaluated against the company membership and outlet assignment for the specific resource. A platform role in another company does not grant privileges in this company. Client confirmation of any permission beyond the BRD's stated main use is still required.
+
 ## Safe migration requirements
 
 - Additive migrations only. Preserve all existing Company, Outlet, User, Order, OrderItem, StationTicket, Brand, Base, availability and session records.
@@ -46,7 +60,7 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 
 ## Current completion status
 
-**Partially implemented; not complete.** Additive membership/station schema, company and outlet assignment APIs, scoped company/outlet/order/ticket access, server-side action-role checks and two-company/Viewer regression assertions have been added. Station-specific membership enforcement and station-ticket filtering are now implemented. The complete BRD action matrix, full nested-resource audit, runtime CI confirmation and client UAT remain open. The docs-only branch must not be submitted as completed Week 2 implementation.
+**Partially implemented; not complete.** Additive membership/station schema, company and outlet assignment APIs, scoped company/outlet/order/ticket access, server-side action-role checks and two-company/Viewer regression assertions have been added. Station-specific membership enforcement and station-ticket filtering are now implemented. The role boundaries now follow BRD §6 main use, but Shift Lead cancellation/promise-change actions and Viewer reports are not implemented. Full nested-resource audit, latest-commit CI confirmation and client UAT remain open. The docs-only branch must not be submitted as completed Week 2 implementation.
 
 ## Release boundary
 
