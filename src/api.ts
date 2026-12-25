@@ -194,8 +194,8 @@ protectedApi.post("/companies/:id/staff", route(async (req, res) => {
 }));
 protectedApi.get("/outlets/:id/stations", route(async (req, res) => {
   const outlet = await db.outlet.findFirst({ where: { id: req.params.id, ...(isPlatformAdmin(res) ? {} : { OR: [
-    { company: { staff: { some: { userId: res.locals.user.id, role: StaffRole.ADMINISTRATOR } } } },
-    { staff: { some: { userId: res.locals.user.id } } },
+    { company: { staff: { some: { userId: res.locals.user.id, role: { in: [StaffRole.ADMINISTRATOR, StaffRole.HEAD_CHEF] } } } } },
+    { staff: { some: { userId: res.locals.user.id, role: StaffRole.STATION } } },
   ] }) } });
   if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
   res.json(await db.station.findMany({ where: { outletId: outlet.id }, orderBy: { name: "asc" } }));

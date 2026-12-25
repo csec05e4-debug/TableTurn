@@ -224,6 +224,7 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.equal(viewerAssignment.status, 201);
     assert.deepEqual((await call("/orders", "GET", undefined, secondLogin.cookie)).data, []);
     assert.equal((await call("/orders/" + allowedStationOrder.data.id, "GET", undefined, secondLogin.cookie)).status, 404);
+    assert.equal((await call("/outlets/" + outlets[0] + "/stations", "GET", undefined, secondLogin.cookie)).status, 404);
     const shiftLeadAssignment = await call("/companies/" + company.data.id + "/staff", "POST", {
       email: secondEmail, role: "SHIFT_LEAD", outletIds: [outlets[0]], stationIds: [],
     }, activeLogin.cookie);
