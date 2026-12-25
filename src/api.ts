@@ -48,6 +48,11 @@ api.use((req, res, next) => {
   next();
 });
 api.use(authRouter);
+if (process.env.ENABLE_ORDER_WORKFLOWS !== "true") {
+  api.use(["/orders", "/kitchen/tickets"], (_req, res) => {
+    res.status(404).json({ error: "Not found." });
+  });
+}
 api.use(authenticate);
 const protectedApi = Router();
 protectedApi.get("/session", (_req, res) => {
@@ -149,7 +154,11 @@ protectedApi.put("/outlets/:id/veg-mini", route(async (req, res) => {
   res.json({ outletId: outlet.id, soldOut: status.soldOut });
 }));
 
-protectedApi.use(ordersRouter);
+// Order creation and kitchen workflows are outside the approved First Slice.
+// Keep the implementation intact, but do not expose its routes until the client approves them.
+if (process.env.ENABLE_ORDER_WORKFLOWS === "true") {
+  protectedApi.use(ordersRouter);
+}
 
 api.use(protectedApi);
 

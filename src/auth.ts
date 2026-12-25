@@ -13,6 +13,7 @@ const lifetime = 8 * 60 * 60;
 const codeLifetime = 10 * 60_000;
 const cooldown = 60_000;
 const cookieName = "tableturn_session";
+const txOptions = { maxWait: 10_000, timeout: 15_000 };
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 const route = (fn: (req: Request, res: Response) => Promise<void>): RequestHandler =>
   (req, res, next) => { void fn(req, res).catch(next); };
@@ -129,7 +130,7 @@ async function sendCode(email: string, purpose: string, data: { name?: string; p
     await tx.emailChallenge.upsert({ where: { email_purpose: { email, purpose } },
       create: { id, email, purpose, ...values }, update: values });
     return id;
-  });
+  }, txOptions);
   if (!result) return { error: "Too many requests. Wait before requesting another code.", status: 429 } as const;
   if (code) {
     const delivered = await sendEmail(mail, email,
@@ -226,7 +227,7 @@ router.post("/verify-otp", route(async (req, res) => {
       return { resetToken } as const;
     }
     return { error: true } as const;
-  });
+  }, txOptions);
   if ("error" in result) { res.status(400).json({ error: "Code is invalid, expired or no longer usable." }); return; }
   if ("token" in result && result.token) { setCookie(res, result.token, lifetime); res.json({ user: result.user }); return; }
   res.json({ resetToken: result.resetToken });
@@ -249,7 +250,7 @@ router.post("/reset-password", route(async (req, res) => {
     await tx.session.deleteMany({ where: { userId: user.id } });
     await tx.emailChallenge.delete({ where: { id: item.id } });
     return true;
-  });
+  }, txOptions);
   if (!ok) { res.status(400).json({ error: "Reset request has expired or is invalid." }); return; }
   res.json({ ok: true });
 }));
@@ -269,7 +270,7 @@ router.post(["/login", "/auth/login"], route(async (req, res) => {
     const current = await tx.user.findUnique({ where: { id: user.id }, select: { passwordHash: true } });
     if (!current || current.passwordHash !== user.passwordHash) return null;
     return issueSession(user, tx);
-  });
+  }, txOptions);
   if (!token) { res.status(401).json({ error: "Invalid email or password." }); return; }
   setCookie(res, token, lifetime);
   res.json({ user: { name: user.name, email: user.email, role: user.role } });

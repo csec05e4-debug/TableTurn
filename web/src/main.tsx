@@ -249,11 +249,11 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
   async function logout() {
     try { await onLogout(); } catch (err) { setError(message(err)); }
   }
+  // Keep the navigation within the client's approved First Slice.
+  // Orders, Packing and Handover components remain in the codebase but are held
+  // until the client gives separate written approval for those workflows.
   const nav: { label: Page; icon: string }[] = [
     { label: "Dashboard", icon: "overview" },
-    { label: "Orders", icon: "orders" },
-    { label: "Packing", icon: "pack" },
-    { label: "Handover", icon: "handover" },
     { label: "Companies", icon: "company" },
     { label: "Outlets", icon: "outlet" }, { label: "Brands", icon: "mark" }, { label: "Shared base", icon: "base" },
     ...(user.role === "ADMIN" ? [{ label: "Accounts" as Page, icon: "users" }] : []),
