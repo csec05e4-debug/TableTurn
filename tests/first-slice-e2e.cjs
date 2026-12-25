@@ -108,6 +108,8 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.equal((await call("/verify-otp", "POST", { challengeId: reg.data.challengeId, code: code() })).status, 400);
     const company = await call("/companies", "POST", { name: "Isolated Test Company" }, cookie);
     assert.equal(company.status, 201);
+    const bowlfulBrands = await db.brand.findMany({ where: { name: { in: ["Bowlful", "WrapStreet", "Desi Dabba"] } } });
+    await db.companyBrand.createMany({ data: bowlfulBrands.map(brand => ({ companyId: company.data.id, brandId: brand.id })) });
     assert.equal((await call("/companies/" + company.data.id, "GET", undefined, cookie)).data.name, "Isolated Test Company");
     const outlets = [];
     for (const name of ["HSR", "Whitefield"]) {
@@ -166,10 +168,13 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.equal(secondLogin.status, 200);
     const secondCompany = await call("/companies", "POST", { name: "Second Isolated Company" }, secondLogin.cookie);
     assert.equal(secondCompany.status, 201);
+    assert.equal((await call("/veg-mini", "GET", undefined, secondLogin.cookie)).status, 404);
+    const otherBrand = await db.brand.create({ data: { name: "OtherBrand" } });
+    await db.companyBrand.create({ data: { companyId: secondCompany.data.id, brandId: otherBrand.id } });
     const secondOutlet = await call("/outlets", "POST", { name: "Other Company Outlet", companyId: secondCompany.data.id }, secondLogin.cookie);
     assert.equal(secondOutlet.status, 201);
     const secondPrivateOrder = await call("/orders", "POST", {
-      outletId: secondOutlet.data.id, brand: "Bowlful", source: "PHONE",
+      outletId: secondOutlet.data.id, brand: "OtherBrand", source: "PHONE",
       items: [{ name: "Other company dish", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
     }, secondLogin.cookie);
     assert.equal(secondPrivateOrder.status, 201);
