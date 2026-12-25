@@ -198,6 +198,7 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     const roleScopedOrders = await call("/orders", "GET", undefined, secondLogin.cookie);
     assert.ok(roleScopedOrders.data.some(order => order.id === secondPrivateOrder.data.id));
     assert.ok(!roleScopedOrders.data.some(order => order.outlet.id === outlets[0]));
+    assert.equal((await call("/orders?outletId=" + outlets[0], "GET", undefined, secondLogin.cookie)).status, 404);
     const allowedStationOrder = await call("/orders", "POST", {
       outletId: outlets[0], brand: "Bowlful", source: "DIRECT",
       items: [{ name: "Assigned station dish", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
