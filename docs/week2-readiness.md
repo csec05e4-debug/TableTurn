@@ -10,16 +10,15 @@ Model companies, outlets, stations and staff roles; enforce company isolation on
 
 ## Verified source gaps
 
-| Area | Current source | Required work |
+| Area | Current source | Remaining |
 |---|---|---|
-| Company membership | `CompanyMembership` links a user to a company with a BRD staff role; company creation grants the creator Administrator | Runtime isolation tests and existing-account onboarding remain required |
-| Outlet assignment | `OutletMembership` explicitly assigns users to outlets; company Administrators can access all outlets in their company | Runtime tests must prove assignments cannot be widened by request input |
-| Tenant isolation | Company/outlet endpoints query globally | Scope every tenant-owned read, write, nested relation and lookup |
-| Cross-company 404 | Company, outlet, order and station-ticket lookups use membership-scoped queries | Automated two-company regression tests added; CI result pending |
-| Orders and tickets | All order and ticket queries are global | Scope order/ticket reads and mutations through authorized outlet/station membership |
-| Stations | Normalized `Station` directory is managed per outlet; company admins/shift leads can create stations; station staff receive explicit station assignments; ticket list and ready mutation are restricted to assigned station names and outlets | Legacy ticket records retain their string station field; mapping legacy records and approved base-to-station rules remain a client/data decision |
-| Staff roles | Company-scoped Administrator, Shift Lead, Order Desk, Station, Packer, Head Chef and Viewer enum; server-side role checks on order creation, station readiness, packing and handover | Complete role-by-role read/write matrix and Head Chef cross-kitchen decision remain open |
-| Tests | Existing tests cover a single workspace/order workflow | Add two-company isolation, outlet assignment, station assignment and full role-matrix tests |
+| Company membership | `CompanyMembership` links a user to a company with one BRD role; company creator becomes Administrator | Existing Bowlful accounts need explicit membership assignment; no automatic grant to every old Operator |
+| Outlet assignment | `OutletMembership` assigns staff to outlets; company Administrators can access all company outlets | Latest two-company test run must confirm cross-company and multi-company role boundaries |
+| Brand ownership | `CompanyBrand` scopes a brand to a company; orders reject brands not linked to the outlet's company; the Bowlful shared base endpoint requires a company membership linked to the Bowlful brand | Company-specific brand/menu administration and full data model remain incomplete |
+| Tenant isolation | Company, outlet, order, station-ticket, and brand access are scoped to company/outlet membership; unauthorized record IDs return 404 | Complete audit of every nested relation and any future menu/report endpoints |
+| Stations | Normalized per-outlet `Station` directory, administrator station creation, station memberships; Station role ticket reads/readiness are restricted to assigned station names and outlets | Legacy ticket station remains a text field; approved base-to-station mapping and migration of legacy tickets remain open |
+| Staff roles | BRD roles are company-scoped; route permissions are checked against the role and outlet of the target resource | Shift Lead cancellation/promised-time changes and Viewer reports are not implemented; Head Chef remains explicit outlet assignment pending client confirmation |
+| Tests | Two-company tests cover company/outlet/order/ticket 404s in both directions, Station role ticket filtering, and action denials | Latest commit CI and full role matrix still need a successful run |
 
 ## BRD §6 role boundaries implemented in the API
 
@@ -60,7 +59,7 @@ Role checks are evaluated against the company membership and outlet assignment f
 
 ## Current completion status
 
-**Partially implemented; not complete.** Additive membership/station schema, company and outlet assignment APIs, scoped company/outlet/order/ticket access, server-side action-role checks and two-company/Viewer regression assertions have been added. Station-specific membership enforcement and station-ticket filtering are now implemented. The role boundaries now follow BRD §6 main use, but Shift Lead cancellation/promise-change actions and Viewer reports are not implemented. Full nested-resource audit, latest-commit CI confirmation and client UAT remain open. The docs-only branch must not be submitted as completed Week 2 implementation.
+**Partially implemented; not complete.** Additive membership/station schema, company and outlet assignment APIs, scoped company/outlet/order/ticket access, server-side action-role checks and two-company/Viewer regression assertions have been added. Station-specific membership enforcement and station-ticket filtering are now implemented. The role boundaries now follow BRD §6 main use, but Shift Lead cancellation/promise-change actions and Viewer reports are not implemented. Full nested-resource audit, latest-commit CI confirmation and client UAT remain open. The current branch includes Week 2 source implementation, but must not be submitted as complete until latest CI, full role matrix, client UAT and remaining requirements are verified.
 
 ## Release boundary
 
