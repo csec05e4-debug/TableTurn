@@ -215,8 +215,12 @@ protectedApi.post("/outlets/:id/stations", route(async (req, res) => {
   res.status(201).json(station);
 }));
 protectedApi.get("/veg-mini", route(async (_req, res) => {
-  const bowlfulCompany = await db.company.findFirst({ where: { name: "Bowlful Kitchens Pvt. Ltd." }, select: { id: true } });
-  if (!isPlatformAdmin(res) && (!bowlfulCompany || !membership(res, bowlfulCompany.id))) { res.status(404).json({ error: "Shared base not found." }); return; }
+  const bowlfulBrand = await db.brand.findUnique({ where: { name: "Bowlful" }, select: { id: true } });
+  const brandAccess = bowlfulBrand ? await db.companyBrand.findFirst({
+    where: { brandId: bowlfulBrand.id, company: { staff: { some: { userId: res.locals.user.id } } } },
+    select: { companyId: true },
+  }) : null;
+  if (!isPlatformAdmin(res) && !brandAccess) { res.status(404).json({ error: "Shared base not found." }); return; }
   const base = await db.base.findUnique({ where: { name: "Veg Mini" }, include: { brands: { include: { brand: true } } } });
   if (!base) { res.status(503).json({ error: "Shared base has not been initialized." }); return; }
   const names = new Set(base.brands.map(({ brand }) => brand.name));
