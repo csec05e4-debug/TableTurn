@@ -78,3 +78,25 @@ D-10 (cancellation actor/cutoff) and D-32 (late-rider action after 30 minutes an
 - Automated CI passing is engineering evidence, not staging UAT or client acceptance.
 - First Slice completion, next-phase authorization and full Release 1.0 acceptance are three distinct states.
 - No merge, deployment, menu import or production enablement is authorized by this tracker.
+
+
+## Latest client response — 25 December 2026 (authoritative status update)
+
+Ananya's latest written response explicitly states that **First Slice is NOT approved**. Week 2 work on **menu loading, order creation and multi-tenant development remains ON HOLD** until she approves the Design Document in writing.
+
+Bowlful Fit remains excluded from January. The client has not decided or supplied any of the following; all remain **OPEN**:
+
+| Item | Current status | Required next input |
+|---|---|---|
+| Less-oil base list | OPEN — no base selected or confirmed | Client to identify exact bases and approved preparation details |
+| Nutrition data supplier | OPEN — not nominated | Client to nominate supplier/provider |
+| Nutrition publication approver | OPEN — not nominated | Client to nominate approver |
+| Duplicate SKU mappings | OPEN — not supplied | Client to provide corrected SKU mappings |
+| Missing app prices | OPEN — not supplied | Client to provide approved app prices |
+| Packaging codes | OPEN — not supplied | Client to provide packaging codes |
+
+**Do not guess or import** any of these values. The existing workbook audit findings remain blockers, not permission to fill gaps with assumptions.
+
+**Next authorization gate:** Wait for Ananya's written approval of the Design Document before starting the held Week 2 work. Do not treat the earlier First Slice scope description or any engineering/CI result as client approval. No menu import, order-creation enablement, multi-tenant development, merge or deployment is authorized by this response.
+
+This section supersedes any earlier wording in this tracker that could imply First Slice approval or that the listed menu corrections were already supplied.
