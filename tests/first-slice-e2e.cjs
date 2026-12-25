@@ -167,10 +167,10 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.equal(secondCompany.status, 201);
     assert.equal((await call("/companies/" + company.data.id, "GET", undefined, secondLogin.cookie)).status, 404);
     assert.equal((await call("/outlets/" + outlets[0], "GET", undefined, secondLogin.cookie)).status, 404);
-    assert.equal((await call("/companies/" + secondCompany.data.id, "GET", undefined, cookie)).status, 404);
+    assert.equal((await call("/companies/" + secondCompany.data.id, "GET", undefined, login.cookie)).status, 404);
     const assignedViewer = await call("/companies/" + company.data.id + "/staff", "POST", {
       email: secondEmail, role: "VIEWER", outletIds: [outlets[0]],
-    }, cookie);
+    }, login.cookie);
     assert.equal(assignedViewer.status, 201);
     assert.equal((await call("/outlets/" + outlets[0], "GET", undefined, secondLogin.cookie)).status, 200);
     assert.equal((await call("/outlets/" + outlets[1], "GET", undefined, secondLogin.cookie)).status, 404);
