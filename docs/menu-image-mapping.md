@@ -46,6 +46,26 @@ All `12` committed files are tracked in Git under `web/public/images/dishes/`, m
 | `WR119` | Chicken Sukka Wrap | `/images/dishes/chicken-sukka-wrap-wr119.jpg` | JPEG `1344×756` (16:9, non-4K) | `807,978` | Committed & wired |
 | `WR124` | Kadai Chicken Wrap | `/images/dishes/kadai-chicken-wrap-wr124.jpg` | JPEG `1344×756` (16:9, non-4K) | `766,810` | Committed & wired |
 
+### Systemic Workbook `VEG/NV` & `LIVE` Audit Across Committed `12` SKUs (`ALL_BRANDS`)
+
+> **CRITICAL FINDING (verified 28 Dec 2026 directly from `BOWLFUL_BRANDS_MENU_09DEC (1).xlsx`):**  
+> The `BO110` / `DE133` `Non-Veg` flag issue is **not isolated**. Six additional committed vegetarian-named dishes carry `Non-Veg`/`NV` flags in workbook column `J`, and five carry `LIVE = N` in column `K`. **Client confirmation of the full `VEG/NV` and `LIVE` columns is required before publishing any dish to live guest menus.** No committed images or app behavior were altered.
+
+| Row | SKU | Dish | Workbook `VEG/NV` | Workbook `LIVE` | Flag |
+|---:|---|---|---|---|---|
+| 3 | `DE138` | Gulab Jamun (2) | `Non-Veg` | `Y` | **`VEG/NV` conflict** (dessert flagged `Non-Veg`) |
+| 4 | `DE130` | Veg Deluxe Thali | `NV` | `N` | **`VEG/NV` conflict** + `LIVE = N` |
+| 5 | `WR124` | Kadai Chicken Wrap | `Non-Veg` | `Y` | Clean |
+| 12 | `BO104` | Chole Rice Bowl | `Non-Veg` | `Y` | **`VEG/NV` conflict** (`CHOLE` base flagged `Non-Veg`) |
+| 14 | `BO115` | Mushroom Pepper Bowl | `veg` | `N` | `LIVE = N` |
+| 15 | `BO106` | Veg Biryani Bowl | `NV` | `N` | **`VEG/NV` conflict** + `LIVE = N` |
+| 18 | `WR119` | Chicken Sukka Wrap | `Non-Veg` | `Y` | Clean |
+| 22 | `BO109` | Schezwan Fried Rice Bowl | `NV` | `Y` | **Verify `VEG/NV`** (fried rice flagged `NV`) |
+| 25 | `WR116` | Butter Chicken Wrap | `Non-Veg` | `N` | `LIVE = N` |
+| 26 | `DE139` | Gajar Halwa | `NV` | `N` | **`VEG/NV` conflict** (dessert flagged `NV`) + `LIVE = N` |
+| 28 | `BO112` | Curd Rice Bowl | `Veg` | `Y` | Clean |
+| 38 | `BO111` | Dal Khichdi Bowl | `veg` | `Y` | Clean |
+
 ### Held Untracked Asset (`1` of `18` Confirmed `IMPORTED` SKUs)
 | SKU | Dish Name | Local File (Untracked) | Format / Verified Dimensions | Bytes | Status |
 |---|---|---|---|---:|---|
@@ -65,12 +85,16 @@ Source: `docs/source/BOWLFUL_BRANDS_MENU_09DEC (1).xlsx`, sheet `ALL_BRANDS`. **
 | `WR122` | `ALL_BRANDS` #30 | `WrapStreet` | Falafel Wrap | `Falafel` | `foil+bag` | `Veg` | `Y` | Clean — ready after quota reset |
 | `DE140` | `ALL_BRANDS` #41 | `Desi Dabba` | Masala Chaas | `Beverage` | `BTL-300` | `Veg` | **`N`** | Clean — note marked `LIVE = N` in workbook |
 
-### Prepared Source-Grounded Prompts (No Invented Ingredients or Branding)
-- **`WR120` (*Egg Bhurji Wrap* — `WrapStreet`):** Photorealistic 16:9 restaurant photograph of a freshly rolled Indian Egg Bhurji Wrap, sliced cleanly to show spiced scrambled egg filling inside a flatbread wrap on parchment paper over a dark-wood table, natural studio lighting, shallow depth of field, no text, no watermark, no logos.
-- **`DE131` (*Chicken Thali* — `Desi Dabba`):** Photorealistic 16:9 restaurant photograph of an Indian Chicken Thali served in a neat 5-compartment meal tray (spiced chicken curry centerpiece with simple accompanying thali portions and flatbread), dark-wood table, natural studio lighting, shallow depth of field, no text, no watermark, no logos.
-- **`DE133` (*Chole Kulche Dabba* — `Desi Dabba`, *hold until `VEG/NV` confirmed*):** Photorealistic 16:9 restaurant photograph of Chole Kulche Dabba featuring chickpea curry (chole) and flatbread (kulche) in a neat 5-compartment meal tray on a dark-wood table, natural studio lighting, shallow depth of field, no text, no watermark, no logos.
-- **`WR122` (*Falafel Wrap* — `WrapStreet`):** Photorealistic 16:9 restaurant photograph of a vegetarian Falafel Wrap, sliced cleanly to show golden falafel inside a flatbread wrap on parchment paper over a dark-wood table, natural studio lighting, shallow depth of field, no text, no watermark, no logos.
-- **`DE140` (*Masala Chaas* — `Desi Dabba`, `LIVE = N`):** Photorealistic 16:9 restaurant photograph of chilled Indian Masala Chaas (spiced buttermilk) in a clean transparent glass bottle/glass beside subtle whole cumin/herb accents on a dark-wood table, natural studio lighting, shallow depth of field, no text, no watermark, no logos.
+### Image-Generation Readiness After Quota Reset (`~2026-12-28 00:49 IST`)
+- **Ready to generate (`3` SKUs — `LIVE = Y`, no source flag conflict):**
+  - **`WR120` (*Egg Bhurji Wrap* — `WrapStreet`, `ALL_BRANDS` #20, `BASE_PREP: EGG BHURJI`, `NV`):** Photorealistic 16:9 restaurant photograph of an Egg Bhurji Wrap showing spiced scrambled egg inside a flatbread wrap on parchment paper over a dark-wood table, natural studio lighting, shallow depth of field, no text, no labels, no watermark, no logos.
+  - **`DE131` (*Chicken Thali* — `Desi Dabba`, `ALL_BRANDS` #24, `BASE_PREP: Thali assembly`, `Non-Veg`, `PACKAGING: DD-5CP`):** Photorealistic 16:9 restaurant photograph of a Chicken Thali served in a 5-compartment meal tray with chicken curry as the centerpiece, natural studio lighting, shallow depth of field, no text, no labels, no watermark, no logos, no unconfirmed named sides.
+  - **`WR122` (*Falafel Wrap* — `WrapStreet`, `ALL_BRANDS` #30, `BASE_PREP: Falafel`, `Veg`):** Photorealistic 16:9 restaurant photograph of a vegetarian Falafel Wrap showing falafel inside a flatbread wrap on parchment paper over a dark-wood table, natural studio lighting, shallow depth of field, no text, no labels, no watermark, no logos.
+- **Conditional asset ONLY (`1` SKU — `LIVE = N`, do NOT generate as active menu item):**
+  - **`DE140` (*Masala Chaas* — `Desi Dabba`, `ALL_BRANDS` #41, `BASE_PREP: Beverage`, `Veg`, `PACKAGING: BTL-300`, `LIVE = N`):** Retain prompt only unless client confirms it should be displayed — photorealistic 16:9 photograph of chilled Masala Chaas in a clear unbranded bottle/glass on a dark-wood table, natural studio lighting, no text, no labels, no watermark, no logos.
+- **Held pending Veg/Non-Veg client confirmation (`2` SKUs — do NOT generate or enable):**
+  - **`DE133` (*Chole Kulche Dabba* — `Desi Dabba`, `ALL_BRANDS` #29):** `Chole` base flagged `Non-Veg` in column `J29`.
+  - **`BO110` (*Chilli Paneer Bowl* — `Bowlful`, `ALL_BRANDS` #16):** Paneer dish flagged `Non-Veg` in column `J16` (untracked local file preserved untouched; excluded from `dishImages.ts`).
 
 ---
 
