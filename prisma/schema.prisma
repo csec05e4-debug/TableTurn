@@ -8,36 +8,50 @@ datasource db {
 }
 
 model Company {
-  id        String   @id @default(cuid())
-  name      String
-  createdAt DateTime @default(now())
-  outlets   Outlet[]
+  id           String           @id @default(cuid())
+  name         String
+  createdAt    DateTime         @default(now())
+  outlets      Outlet[]
+  users        User[]
+  stations     Station[]
+  dishes       Dish[]
+  orders       Order[]
+  imports      MenuImportBatch[]
 }
 
 model Outlet {
-  id        String          @id @default(cuid())
-  name      String
-  companyId String
-  company   Company         @relation(fields: [companyId], references: [id])
-  createdAt DateTime        @default(now())
-  statuses  OutletBaseStatus[]
-  orders    Order[]
+  id              String              @id @default(cuid())
+  name            String
+  companyId       String
+  company         Company             @relation(fields: [companyId], references: [id])
+  createdAt       DateTime            @default(now())
+  statuses        OutletBaseStatus[]
+  brandStatuses   BrandOutletStatus[]
+  dishPrices      OutletDishPrice[]
+  stations        Station[]
+  orders          Order[]
+  assignedUsers   User[]
   @@index([companyId])
 }
 
 model Brand {
-  id     String      @id @default(cuid())
-  name   String      @unique
-  bases  BrandBase[]
-  orders Order[]
+  id             String              @id @default(cuid())
+  name           String              @unique
+  bases          BrandBase[]
+  dishes         Dish[]
+  outletStatuses BrandOutletStatus[]
+  orders         Order[]
 }
 
 model Base {
-  id       String             @id @default(cuid())
-  name     String             @unique
-  items    String[]           @default([])
-  brands   BrandBase[]
-  statuses OutletBaseStatus[]
+  id         String             @id @default(cuid())
+  name       String             @unique
+  items      String[]           @default([])
+  isVeg      Boolean            @default(true)
+  station    String?
+  brands     BrandBase[]
+  dishes     DishBase[]
+  statuses   OutletBaseStatus[]
   orderItems OrderItem[]
 }
 
@@ -59,17 +73,31 @@ model OutletBaseStatus {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  name         String?
-  email        String    @unique
-  passwordHash String
-  role         UserRole  @default(OPERATOR)
-  sessions     Session[]
+  id              String    @id @default(cuid())
+  name            String?
+  email           String    @unique
+  passwordHash    String
+  role            UserRole  @default(OPERATOR)
+  companyId       String?
+  outletId        String?
+  assignedStation String?
+  company         Company?  @relation(fields: [companyId], references: [id])
+  outlet          Outlet?   @relation(fields: [outletId], references: [id])
+  sessions        Session[]
+
+  @@index([companyId])
+  @@index([outletId])
 }
 
 enum UserRole {
   OPERATOR
   ADMIN
+  HEAD_CHEF
+  SHIFT_LEAD
+  ORDER_DESK
+  STATION
+  PACKER
+  VIEWER
 }
 
 model Session {
@@ -113,32 +141,45 @@ enum OrderStatus {
 }
 
 model Order {
-  id                 String          @id @default(cuid())
-  orderNumber        String          @unique
-  source             OrderSource     @default(DIRECT)
+  id                 String            @id @default(cuid())
+  orderNumber        String            @unique
+  source             OrderSource       @default(DIRECT)
   appOrderNo         String?
+  companyId          String?
   outletId           String
   brandId            String
-  status             OrderStatus     @default(IN_KITCHEN)
+  status             OrderStatus       @default(IN_KITCHEN)
+  subtotalPaise      Int               @default(0)
+  taxPaise           Int               @default(0)
+  totalPaise         Int               @default(0)
   handoverCodeHash   String
   handoverCodeMasked String
-  handoverAttempts   Int             @default(0)
-  handoverLocked     Boolean         @default(false)
+  handoverAttempts   Int               @default(0)
+  handoverLocked     Boolean           @default(false)
   promisedAt         DateTime
+  appPromisedAt      DateTime?
   readyAt            DateTime?
+  reheatMarkedAt     DateTime?
   packedAt           DateTime?
   packedBy           String?
   handedOverAt       DateTime?
   readyToHandoverSec Int?
+  lateDecision       String?
+  lateDecisionBy     String?
+  lateDecisionAt     DateTime?
+  lateDecisionReason String?
   createdBy          String?
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
-  outlet             Outlet          @relation(fields: [outletId], references: [id])
-  brand              Brand           @relation(fields: [brandId], references: [id])
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  company            Company?          @relation(fields: [companyId], references: [id])
+  outlet             Outlet            @relation(fields: [outletId], references: [id])
+  brand              Brand             @relation(fields: [brandId], references: [id])
   items              OrderItem[]
   tickets            StationTicket[]
+  auditEvents        OrderAuditEvent[]
 
   @@unique([source, appOrderNo])
+  @@index([companyId, status])
   @@index([outletId, status])
   @@index([brandId])
   @@index([promisedAt])
@@ -180,4 +221,135 @@ model StationTicket {
 
   @@index([station, ready, promisedAt])
   @@index([orderId])
+}
+
+model Station {
+  id        String   @id @default(cuid())
+  companyId String
+  outletId  String
+  name      String
+  code      String?
+  createdAt DateTime @default(now())
+  company   Company  @relation(fields: [companyId], references: [id])
+  outlet    Outlet   @relation(fields: [outletId], references: [id])
+
+  @@unique([outletId, name])
+  @@index([companyId])
+}
+
+model BrandOutletStatus {
+  outletId  String
+  brandId   String
+  stopped   Boolean   @default(false)
+  reason    String?
+  stoppedAt DateTime?
+  stoppedBy String?
+  outlet    Outlet    @relation(fields: [outletId], references: [id])
+  brand     Brand     @relation(fields: [brandId], references: [id])
+
+  @@id([outletId, brandId])
+}
+
+model Dish {
+  id               String            @id @default(cuid())
+  companyId        String?
+  brandId          String
+  sku              String
+  name             String
+  isVeg            Boolean           @default(true)
+  prepMinutes      Int               @default(15)
+  packagingCode    String?
+  timeSlot         String?
+  sitePricePaise   Int?
+  zomatoPricePaise Int?
+  swiggyPricePaise Int?
+  appPricePaise    Int?
+  appPriceConflict Boolean           @default(false)
+  approved         Boolean           @default(false)
+  active           Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  company          Company?          @relation(fields: [companyId], references: [id])
+  brand            Brand             @relation(fields: [brandId], references: [id])
+  bases            DishBase[]
+  outletPrices     OutletDishPrice[]
+
+  @@unique([brandId, sku])
+  @@index([companyId])
+  @@index([brandId, active])
+}
+
+model DishBase {
+  dishId   String
+  baseId   String
+  partName String @default("")
+  station  String
+  dish     Dish   @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  base     Base   @relation(fields: [baseId], references: [id])
+
+  @@id([dishId, baseId, partName])
+}
+
+model OutletDishPrice {
+  outletId       String
+  dishId         String
+  sitePricePaise Int?
+  appPricePaise  Int?
+  available      Boolean @default(true)
+  outlet         Outlet  @relation(fields: [outletId], references: [id])
+  dish           Dish    @relation(fields: [dishId], references: [id], onDelete: Cascade)
+
+  @@id([outletId, dishId])
+}
+
+model OrderAuditEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  actor     String
+  actorRole String
+  action    String
+  reason    String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+}
+
+model MenuImportBatch {
+  id           String          @id @default(cuid())
+  companyId    String?
+  fileName     String
+  status       String          @default("STAGED")
+  totalRows    Int             @default(0)
+  validRows    Int             @default(0)
+  warningRows  Int             @default(0)
+  errorRows    Int             @default(0)
+  importedRows Int             @default(0)
+  createdBy    String?
+  createdAt    DateTime        @default(now())
+  committedAt  DateTime?
+  company      Company?        @relation(fields: [companyId], references: [id])
+  rows         MenuImportRow[]
+
+  @@index([companyId])
+}
+
+model MenuImportRow {
+  id         String          @id @default(cuid())
+  batchId    String
+  sheetName  String
+  rowNumber  Int
+  sku        String?
+  name       String?
+  status     String          @default("PENDING")
+  errors     String[]        @default([])
+  warnings   String[]        @default([])
+  rawData    Json
+  approved   Boolean         @default(false)
+  importedAt DateTime?
+  batch      MenuImportBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([batchId, sheetName, rowNumber])
+  @@index([batchId, status])
 }

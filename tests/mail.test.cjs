@@ -66,6 +66,7 @@ test("Gmail API composes and submits a MIME message over HTTPS", async () => {
     assert.equal(calls.length, 2);
     assert.equal(calls[1].options.headers.Authorization, "Bearer test-access");
     const mime = Buffer.from(JSON.parse(calls[1].options.body).raw, "base64url").toString();
+    assert.match(mime, /From: TableTurn Team <sender@gmail\.com>/);
     assert.match(mime, /To: recipient@example.test/);
     assert.match(mime, /Code 123456/);
   } finally { global.fetch = savedFetch; }

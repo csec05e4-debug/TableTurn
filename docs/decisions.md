@@ -86,3 +86,20 @@ The original Bowlful Fit assessment document containing the **exact verbatim fiv
 **Required records:** Keep D-32 open until the Shift Lead's actual decision is made; record who decided, when, what decision was made, and why. The 15/30-minute thresholds are client-confirmed, but the timer start remains proposed unless separately confirmed.
 
 See [scope and decisions](scope-and-decisions.md) for supplied rules and source gaps.
+
+---
+
+## 6. 26 December 2026 Reconciliation Note *(Verbatim Source Pending)*
+
+> **Source verification notice:** Zero `.pdf`, `.xlsx`, `.xls`, `.docx`, `.doc`, `.csv`, `.eml`, or `.msg` files are present in `docs/source/` or elsewhere in this repository. The items below record **only** the status updates stated on 26 December 2026 in this session — **exact verbatim wording is NOT invented** and remains pending attachment of the original 26 December 2026 client messages and `D-01`–`D-43` Decision Log.
+
+| Reference | Recorded Status (26 Dec 2026) | Source Verification |
+|---|---|---|
+| **D-32** | Noted as **accepted** per 26 Dec 2026 client message (superseding prior open status once verified) | **Verbatim client wording pending** source email/log in `docs/source/` |
+| **D-42** | Noted as **accepted** per 26 Dec 2026 client message | **Verbatim client wording & definition pending** source email/log in `docs/source/` |
+| **D-40** | **OPEN** | Verbatim definition pending `D-01`–`D-43` log |
+| **D-41** | **OPEN** | Verbatim definition pending `D-01`–`D-43` log |
+| **Kadai masala** | **NO / excluded** | Preserved as excluded |
+| **Bowlful Fit** | **Outside January release** (pending separate approval) | Preserved outside January |
+| **Combo Offers (`CR-001`)** | **PENDING CLIENT APPROVAL** (disabled) | Preserved outside January |
+| **Written Design Document approval for Week 2 multi-tenant work** | **NOT VERIFIED — implementation held** | Requires exact approved Design Document copy/version + written authorization in `docs/source/` |

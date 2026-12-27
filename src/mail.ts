@@ -60,12 +60,19 @@ async function gmailAccessToken(config: Extract<MailConfig, { provider: "gmail-a
   return data.access_token;
 }
 
+export function formatSender(from: string): string {
+  const trimmed = from.trim();
+  if (trimmed.includes("<") && trimmed.includes(">")) return trimmed;
+  return `TableTurn Team <${trimmed}>`;
+}
+
 export async function sendEmail(config: MailConfig, to: string, subject: string, text: string): Promise<boolean> {
+  const sender = formatSender(config.from);
   try {
     if (config.provider === "gmail-api") {
       const token = await gmailAccessToken(config);
       const composer = nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" });
-      const message = await composer.sendMail({ from: config.from, to, subject, text });
+      const message = await composer.sendMail({ from: sender, to, subject, text });
       if (!Buffer.isBuffer(message.message)) throw new Error("Gmail MIME composition failed");
       const raw = message.message.toString("base64url");
       const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
@@ -79,7 +86,7 @@ export async function sendEmail(config: MailConfig, to: string, subject: string,
     } else if (config.provider === "resend") {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST", headers: { Authorization: "Bearer " + config.key, "Content-Type": "application/json" },
-        body: JSON.stringify({ from: config.from, to: [to], subject, text }),
+        body: JSON.stringify({ from: sender, to: [to], subject, text }),
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) {
@@ -88,7 +95,7 @@ export async function sendEmail(config: MailConfig, to: string, subject: string,
         return false;
       }
     } else {
-      const result = await config.transport.sendMail({ from: config.from, to, subject, text });
+      const result = await config.transport.sendMail({ from: sender, to, subject, text });
       if (!result.accepted?.length) return false;
     }
     return true;

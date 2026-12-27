@@ -1,8 +1,11 @@
 import { Router, Request, Response, RequestHandler } from "express";
-import { OrderSource, OrderStatus, Prisma, PrismaClient } from "@prisma/client";
-import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
+import { OrderSource, OrderStatus, Prisma } from "@prisma/client";
+import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { db, txOptions } from "./db";
+import { assertCompanyScope, assertOutletScope, getSessionUser, requireRoles, ROLE_GROUPS } from "./permissions";
+import { emitOrderEvent } from "./realtime";
+import { enqueueOpsJob, scheduleD32Reminders } from "./queue";
 
-const db = new PrismaClient();
 export const ordersRouter = Router();
 
 const route = (fn: (req: Request, res: Response) => Promise<void>): RequestHandler =>
@@ -74,9 +77,19 @@ const orderInclude = {
 };
 
 ordersRouter.get("/orders", route(async (req, res) => {
-  const where: Prisma.OrderWhereInput = {};
+  const user = getSessionUser(res);
+  if (!user.companyId && !user.singleCompany) { res.json([]); return; }
+  const where: Prisma.OrderWhereInput = {
+    ...(user.companyId ? { companyId: user.companyId } : {}),
+    ...(user.outletId ? { outletId: user.outletId } : {}),
+  };
   if (typeof req.query.outletId === "string" && req.query.outletId.trim()) {
-    where.outletId = req.query.outletId.trim();
+    const requestedOutletId = req.query.outletId.trim();
+    const outlet = await db.outlet.findUnique({ where: { id: requestedOutletId }, select: { id: true, companyId: true } });
+    if (!outlet || !assertCompanyScope(user, outlet.companyId) || !assertOutletScope(user, outlet.id)) {
+      res.status(404).json({ error: "Outlet not found." }); return;
+    }
+    where.outletId = requestedOutletId;
   }
   if (typeof req.query.status === "string" && Object.values(OrderStatus).includes(req.query.status as OrderStatus)) {
     where.status = req.query.status as OrderStatus;
@@ -94,12 +107,16 @@ ordersRouter.get("/orders", route(async (req, res) => {
 }));
 
 ordersRouter.get("/orders/:id", route(async (req, res) => {
+  const user = getSessionUser(res);
   const order = await db.order.findUnique({ where: { id: req.params.id }, include: orderInclude });
-  if (!order) { res.status(404).json({ error: "Order not found." }); return; }
+  if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+    res.status(404).json({ error: "Order not found." }); return;
+  }
   res.json(serializeOrder(order));
 }));
 
-ordersRouter.post("/orders", route(async (req, res) => {
+ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async (req, res) => {
+  const user = getSessionUser(res);
   const outletId = typeof req.body?.outletId === "string" ? req.body.outletId.trim() : "";
   const brandName = typeof req.body?.brand === "string" ? req.body.brand.trim() : "";
   const sourceRaw = typeof req.body?.source === "string" ? req.body.source.trim().toUpperCase() : "DIRECT";
@@ -119,8 +136,9 @@ ordersRouter.post("/orders", route(async (req, res) => {
     res.status(400).json({ error: "Add between 1 and 25 items to the order." }); return;
   }
 
-  const parsedItems: { name: string; quantity: number; isVeg: boolean; prepMinutes: number; baseName: string | null }[] = [];
+  const parsedItems: { dishId: string | null; name: string; quantity: number; isVeg: boolean; prepMinutes: number; baseName: string | null }[] = [];
   for (const item of rawItems) {
+    const dishId = typeof item?.dishId === "string" && item.dishId.trim() ? item.dishId.trim() : null;
     const name = typeof item?.name === "string" ? item.name.trim() : "";
     const quantity = Number(item?.quantity ?? 1);
     const prepMinutes = Number(item?.prepMinutes ?? 15);
@@ -130,15 +148,25 @@ ordersRouter.post("/orders", route(async (req, res) => {
         !Number.isInteger(prepMinutes) || prepMinutes < 1 || prepMinutes > 120) {
       res.status(400).json({ error: "Each item needs a name, quantity (1–50), and prep time (1–120 minutes)." }); return;
     }
-    parsedItems.push({ name, quantity, isVeg, prepMinutes, baseName });
+    parsedItems.push({ dishId, name, quantity, isVeg, prepMinutes, baseName });
   }
 
   const [outlet, brand] = await Promise.all([
     db.outlet.findUnique({ where: { id: outletId } }),
     db.brand.findUnique({ where: { name: brandName } }),
   ]);
-  if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
+  if (!outlet || !assertCompanyScope(user, outlet.companyId) || !assertOutletScope(user, outlet.id)) {
+    res.status(404).json({ error: "Outlet not found." }); return;
+  }
   if (!brand) { res.status(400).json({ error: "Select a valid brand." }); return; }
+
+  // R2: Reject orders for a brand that has been stopped for the day at this outlet.
+  const brandStop = await db.brandOutletStatus.findUnique({
+    where: { outletId_brandId: { outletId: outlet.id, brandId: brand.id } },
+  });
+  if (brandStop?.stopped) {
+    res.status(409).json({ error: `${brand.name} is stopped for the day at ${outlet.name}.` }); return;
+  }
 
   if (appOrderNo) {
     const duplicate = await db.order.findUnique({ where: { source_appOrderNo: { source, appOrderNo } } });
@@ -146,6 +174,24 @@ ordersRouter.post("/orders", route(async (req, res) => {
       res.status(409).json({ error: `App order ${appOrderNo} already exists for ${source}.` }); return;
     }
   }
+
+  // R12: Compute authoritative server-side totals from catalog dishes (never trust client totals or prices).
+  let subtotalPaise = 0;
+  for (const item of parsedItems) {
+    if (!item.dishId) continue;
+    const dish = await db.dish.findUnique({
+      where: { id: item.dishId },
+      include: { outletPrices: { where: { outletId: outlet.id } } },
+    });
+    if (dish && dish.brandId === brand.id) {
+      const unitPaise = (source === OrderSource.ZOMATO || source === OrderSource.SWIGGY)
+        ? (dish.outletPrices[0]?.appPricePaise ?? dish.appPricePaise ?? dish.sitePricePaise ?? 0)
+        : (dish.outletPrices[0]?.sitePricePaise ?? dish.sitePricePaise ?? dish.appPricePaise ?? 0);
+      subtotalPaise += Math.max(0, unitPaise) * item.quantity;
+    }
+  }
+  const taxPaise = 0;
+  const totalPaise = subtotalPaise + taxPaise;
 
   // Enforce independent outlet Veg Mini sold-out protection.
   const usesVegMini = parsedItems.some(i => i.baseName === "Veg Mini");
@@ -164,11 +210,18 @@ ordersRouter.post("/orders", route(async (req, res) => {
 
   const maxPrep = Math.max(...parsedItems.map(i => i.prepMinutes));
   const now = new Date();
-  const promisedAt = new Date(now.getTime() + maxPrep * 60_000);
+  let appPromisedAt: Date | null = null;
+  if ((source === OrderSource.ZOMATO || source === OrderSource.SWIGGY) && typeof req.body?.appPromisedAt === "string") {
+    const parsed = new Date(req.body.appPromisedAt);
+    if (!Number.isNaN(parsed.getTime())) appPromisedAt = parsed;
+  }
+  // R11: Own-site/direct/phone orders add +3 minutes buffer; delivery-app orders use appPromisedAt when supplied.
+  const bufferMinutes = (source === OrderSource.DIRECT || source === OrderSource.PHONE) ? 3 : 0;
+  const promisedAt = appPromisedAt ?? new Date(now.getTime() + (maxPrep + bufferMinutes) * 60_000);
   const handoverCode = randomInt(0, 10_000).toString().padStart(4, "0");
   const handoverCodeMasked = "••" + handoverCode.slice(2);
-  const orderNumber = `TT-${now.getFullYear().toString().slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${randomInt(1000, 9999)}`;
-  const createdBy = res.locals.user?.name || res.locals.user?.email || null;
+  const orderNumber = `TT-${now.getFullYear().toString().slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${randomBytes(3).toString("hex").toUpperCase()}`;
+  const createdBy = user.name || user.email || null;
 
   try {
     const created = await db.$transaction(async (tx) => {
@@ -178,11 +231,16 @@ ordersRouter.post("/orders", route(async (req, res) => {
           orderNumber,
           source,
           appOrderNo,
+          companyId: outlet.companyId,
           outletId: outlet.id,
           brandId: brand.id,
           status: OrderStatus.IN_KITCHEN,
+          subtotalPaise,
+          taxPaise,
+          totalPaise,
           handoverCodeHash: hashHandoverCode(placeholderId, handoverCode),
           handoverCodeMasked,
+          appPromisedAt,
           promisedAt,
           createdBy,
         },
@@ -218,8 +276,9 @@ ordersRouter.post("/orders", route(async (req, res) => {
         });
       }
       return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
-    });
+    }, txOptions);
 
+    emitOrderEvent("order:updated", outlet.companyId, { orderId: created.id, status: created.status, outletId: outlet.id });
     res.status(201).json({
       ...serializeOrder(created),
       handoverCode,
@@ -232,7 +291,8 @@ ordersRouter.post("/orders", route(async (req, res) => {
   }
 }));
 
-ordersRouter.post("/orders/:id/status", route(async (req, res) => {
+ordersRouter.post("/orders/:id/status", requireRoles(...ROLE_GROUPS.kitchen), route(async (req, res) => {
+  const user = getSessionUser(res);
   const nextStatus = req.body?.status;
   if (!Object.values(OrderStatus).includes(nextStatus)) {
     res.status(400).json({ error: "Provide a valid order status." }); return;
@@ -244,7 +304,9 @@ ordersRouter.post("/orders/:id/status", route(async (req, res) => {
     res.status(400).json({ error: "Verify the 4-digit handover code before releasing the bag to the rider." }); return;
   }
   const order = await db.order.findUnique({ where: { id: req.params.id }, include: orderInclude });
-  if (!order) { res.status(404).json({ error: "Order not found." }); return; }
+  if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+    res.status(404).json({ error: "Order not found." }); return;
+  }
   const allowed: Record<OrderStatus, OrderStatus[]> = {
     NEW: [OrderStatus.IN_KITCHEN],
     IN_KITCHEN: [OrderStatus.READY_TO_PACK],
@@ -263,11 +325,18 @@ ordersRouter.post("/orders/:id/status", route(async (req, res) => {
     },
     include: orderInclude,
   });
+  emitOrderEvent("order:updated", order.companyId ?? order.outlet.companyId, { orderId: updated.id, status: updated.status, outletId: updated.outletId });
   res.json(serializeOrder(updated));
 }));
 
-ordersRouter.get("/kitchen/tickets", route(async (req, res) => {
-  const where: Prisma.StationTicketWhereInput = {};
+ordersRouter.get("/kitchen/tickets", requireRoles(...ROLE_GROUPS.kitchen), route(async (req, res) => {
+  const user = getSessionUser(res);
+  if (!user.companyId && !user.singleCompany) { res.json([]); return; }
+  const where: Prisma.StationTicketWhereInput = {
+    ...(user.companyId || user.outletId
+      ? { order: { ...(user.companyId ? { companyId: user.companyId } : {}), ...(user.outletId ? { outletId: user.outletId } : {}) } }
+      : {}),
+  };
   if (typeof req.query.station === "string" && req.query.station.trim()) {
     where.station = req.query.station.trim();
   }
@@ -288,10 +357,13 @@ ordersRouter.get("/kitchen/tickets", route(async (req, res) => {
   })));
 }));
 
-ordersRouter.post("/kitchen/tickets/:id/ready", route(async (req, res) => {
+ordersRouter.post("/kitchen/tickets/:id/ready", requireRoles(...ROLE_GROUPS.kitchen), route(async (req, res) => {
+  const user = getSessionUser(res);
   const result = await db.$transaction(async (tx) => {
-    const ticket = await tx.stationTicket.findUnique({ where: { id: req.params.id } });
-    if (!ticket) return { missing: true as const };
+    const ticket = await tx.stationTicket.findUnique({ where: { id: req.params.id }, include: { order: { include: { outlet: true } } } });
+    if (!ticket || !assertCompanyScope(user, ticket.order.companyId ?? ticket.order.outlet.companyId) || !assertOutletScope(user, ticket.order.outletId)) {
+      return { missing: true as const };
+    }
     if (!ticket.ready) {
       await tx.stationTicket.update({
         where: { id: ticket.id },
@@ -311,13 +383,37 @@ ordersRouter.post("/kitchen/tickets/:id/ready", route(async (req, res) => {
         orderStatus = updated.status;
       }
     }
-    return { missing: false as const, ticketId: ticket.id, orderId: ticket.orderId, remainingTickets: remaining, orderStatus };
-  });
+    return {
+      missing: false as const,
+      companyId: ticket.order.companyId ?? ticket.order.outlet.companyId,
+      outletId: ticket.order.outletId,
+      ticketId: ticket.id,
+      orderId: ticket.orderId,
+      remainingTickets: remaining,
+      orderStatus,
+    };
+  }, txOptions);
   if (result.missing) { res.status(404).json({ error: "Station ticket not found." }); return; }
-  res.json(result);
+  emitOrderEvent("ticket:updated", result.companyId, { ticketId: result.ticketId, orderId: result.orderId, orderStatus: result.orderStatus });
+  let remindersScheduled: boolean | undefined;
+  let remindersReason: string | undefined;
+  if (result.orderStatus === OrderStatus.READY_TO_PACK) {
+    const scheduled = await scheduleD32Reminders(result.orderId, result.companyId, result.outletId);
+    remindersScheduled = scheduled.scheduled;
+    remindersReason = scheduled.reason;
+  }
+  res.json({
+    ticketId: result.ticketId,
+    orderId: result.orderId,
+    remainingTickets: result.remainingTickets,
+    orderStatus: result.orderStatus,
+    ...(remindersScheduled !== undefined ? { remindersScheduled } : {}),
+    ...(remindersReason ? { remindersReason } : {}),
+  });
 }));
 
-ordersRouter.post("/orders/:id/pack-item", route(async (req, res) => {
+ordersRouter.post("/orders/:id/pack-item", requireRoles(...ROLE_GROUPS.packing), route(async (req, res) => {
+  const user = getSessionUser(res);
   const itemId = typeof req.body?.itemId === "string" ? req.body.itemId.trim() : "";
   const orderNumber = typeof req.body?.orderNumber === "string" ? req.body.orderNumber.trim() : "";
   const brandName = typeof req.body?.brandName === "string" ? req.body.brandName.trim() : "";
@@ -327,7 +423,9 @@ ordersRouter.post("/orders/:id/pack-item", route(async (req, res) => {
   }
 
   const order = await db.order.findUnique({ where: { id: req.params.id }, include: orderInclude });
-  if (!order) { res.status(404).json({ error: "Order not found." }); return; }
+  if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+    res.status(404).json({ error: "Order not found." }); return;
+  }
   if (order.status !== OrderStatus.READY_TO_PACK) {
     res.status(400).json({ error: "Order must be ready to pack before verifying items." }); return;
   }
@@ -342,7 +440,7 @@ ordersRouter.post("/orders/:id/pack-item", route(async (req, res) => {
     res.status(400).json({ error: "Selected item does not belong to this order." }); return;
   }
 
-  const packer = res.locals.user?.name || res.locals.user?.email || "Operator";
+  const packer = user.name || user.email || "Operator";
   const updated = await db.$transaction(async (tx) => {
     if (!item.packed) {
       await tx.orderItem.update({ where: { id: item.id }, data: { packed: true, packedAt: new Date() } });
@@ -355,11 +453,13 @@ ordersRouter.post("/orders/:id/pack-item", route(async (req, res) => {
       });
     }
     return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
-  });
+  }, txOptions);
+  emitOrderEvent("order:updated", order.companyId ?? order.outlet.companyId, { orderId: updated.id, status: updated.status, outletId: updated.outletId });
   res.json(serializeOrder(updated));
 }));
 
-ordersRouter.post("/orders/:id/handover", route(async (req, res) => {
+ordersRouter.post("/orders/:id/handover", requireRoles(...ROLE_GROUPS.handover), route(async (req, res) => {
+  const user = getSessionUser(res);
   const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
   if (!/^\d{4}$/.test(code)) {
     res.status(400).json({ error: "Enter the 4-digit handover code." }); return;
@@ -367,7 +467,9 @@ ordersRouter.post("/orders/:id/handover", route(async (req, res) => {
   const outcome = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${req.params.id} FOR UPDATE`;
     const order = await tx.order.findUnique({ where: { id: req.params.id }, include: orderInclude });
-    if (!order) return { kind: "missing" as const };
+    if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+      return { kind: "missing" as const };
+    }
     if (order.status === OrderStatus.HANDED_OVER) return { kind: "already" as const };
     if (order.status !== OrderStatus.PACKED) return { kind: "not-packed" as const };
     if (order.handoverLocked) return { kind: "locked" as const };
@@ -377,11 +479,40 @@ ordersRouter.post("/orders/:id/handover", route(async (req, res) => {
     if (!verifyHandoverCode(expected, actual)) {
       const attempts = order.handoverAttempts + 1;
       const locked = attempts >= 3;
+      const now = new Date();
       await tx.order.update({
         where: { id: order.id },
         data: { handoverAttempts: attempts, handoverLocked: locked },
       });
-      return { kind: locked ? "just-locked" as const : "wrong" as const, attempts, remainingAttempts: Math.max(0, 3 - attempts) };
+      let auditEventId: string | null = null;
+      if (locked) {
+        const ev = await tx.orderAuditEvent.create({
+          data: {
+            orderId: order.id,
+            actor: user.name || user.email,
+            actorRole: user.role,
+            action: "HANDOVER_LOCKED",
+            reason: "Handover locked after 3 failed verification attempts.",
+            metadata: {
+              attempts,
+              outletId: order.outletId,
+              orderNumber: order.orderNumber,
+              lockedAt: now.toISOString(),
+            },
+          },
+        });
+        auditEventId = ev.id;
+      }
+      return {
+        kind: locked ? "just-locked" as const : "wrong" as const,
+        companyId: order.companyId ?? order.outlet.companyId,
+        outletId: order.outletId,
+        orderNumber: order.orderNumber,
+        orderId: order.id,
+        auditEventId,
+        attempts,
+        remainingAttempts: Math.max(0, 3 - attempts),
+      };
     }
 
     const now = new Date();
@@ -396,12 +527,26 @@ ordersRouter.post("/orders/:id/handover", route(async (req, res) => {
       include: orderInclude,
     });
     return { kind: "ok" as const, order: updated };
-  });
+  }, txOptions);
 
   if (outcome.kind === "missing") { res.status(404).json({ error: "Order not found." }); return; }
   if (outcome.kind === "already") { res.status(409).json({ error: "This order has already been handed over." }); return; }
   if (outcome.kind === "not-packed") { res.status(400).json({ error: "Order must be fully packed before rider handover." }); return; }
   if (outcome.kind === "locked" || outcome.kind === "just-locked") {
+    if (outcome.kind === "just-locked") {
+      const alertPayload = {
+        orderId: outcome.orderId,
+        orderNumber: outcome.orderNumber,
+        outletId: outcome.outletId,
+        attempts: outcome.attempts,
+        auditEventId: outcome.auditEventId,
+      };
+      emitOrderEvent("handover:locked", outcome.companyId, alertPayload);
+      void enqueueOpsJob(
+        { kind: "ops.notify", event: "handover:locked", companyId: outcome.companyId, payload: alertPayload },
+        { jobId: `lock-alert-${outcome.orderId}-${outcome.auditEventId ?? outcome.attempts}` }
+      );
+    }
     res.status(423).json({
       error: "Handover locked after 3 failed attempts. Shift Lead review required before releasing this bag.",
       code: "HANDOVER_LOCKED",
@@ -418,5 +563,205 @@ ordersRouter.post("/orders/:id/handover", route(async (req, res) => {
   if (outcome.kind !== "ok" || !outcome.order) {
     res.status(500).json({ error: "Unable to complete handover." }); return;
   }
+  emitOrderEvent("order:updated", outcome.order.companyId ?? outcome.order.outlet.companyId, { orderId: outcome.order.id, status: outcome.order.status });
   res.json(serializeOrder(outcome.order));
+}));
+
+// R19 / D-32 — Shift Lead & Admin audit event endpoint (strictly scoped by company and outlet).
+ordersRouter.get("/orders/:id/audit-events", requireRoles(...ROLE_GROUPS.shiftLeadOnly), route(async (req, res) => {
+  const user = getSessionUser(res);
+  const order = await db.order.findUnique({
+    where: { id: req.params.id },
+    include: { outlet: true, auditEvents: { orderBy: { createdAt: "desc" }, take: 50 } },
+  });
+  if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+    res.status(404).json({ error: "Order not found." }); return;
+  }
+  res.json({ orderId: order.id, orderNumber: order.orderNumber, handoverLocked: order.handoverLocked, auditEvents: order.auditEvents });
+}));
+
+// Order cancellation rule: requires a non-empty note, preserves order & audit history, prevents repeats & post-handover cancels.
+ordersRouter.post("/orders/:id/cancel", requireRoles(...ROLE_GROUPS.shiftLeadOnly), route(async (req, res) => {
+  const user = getSessionUser(res);
+  const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 300) : "";
+  if (note.length < 3) {
+    res.status(400).json({ error: "A cancellation note of at least 3 characters is required." }); return;
+  }
+  const actorName = user.name || user.email;
+  const now = new Date();
+  const outcome = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${req.params.id} FOR UPDATE`;
+    const order = await tx.order.findUnique({ where: { id: req.params.id }, include: { outlet: true } });
+    if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+      return { kind: "missing" as const };
+    }
+    if (order.status === OrderStatus.HANDED_OVER || order.handedOverAt) {
+      return { kind: "handed-over" as const };
+    }
+    const existingCancel = order.lateDecision === "CANCELLED" || Boolean(
+      await tx.orderAuditEvent.findFirst({ where: { orderId: order.id, action: "ORDER_CANCELLED" }, select: { id: true } })
+    );
+    if (existingCancel) {
+      return { kind: "already-cancelled" as const };
+    }
+    await tx.order.update({
+      where: { id: order.id },
+      data: {
+        lateDecision: "CANCELLED",
+        lateDecisionBy: actorName,
+        lateDecisionAt: now,
+        lateDecisionReason: note,
+      },
+    });
+    const event = await tx.orderAuditEvent.create({
+      data: {
+        orderId: order.id,
+        actor: actorName,
+        actorRole: user.role,
+        action: "ORDER_CANCELLED",
+        reason: note,
+        metadata: {
+          previousStatus: order.status,
+          outletId: order.outletId,
+          orderNumber: order.orderNumber,
+          cancelledAt: now.toISOString(),
+        },
+      },
+    });
+    return {
+      kind: "ok" as const,
+      companyId: order.companyId ?? order.outlet.companyId,
+      outletId: order.outletId,
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      auditEventId: event.id,
+    };
+  }, txOptions);
+
+  if (outcome.kind === "missing") { res.status(404).json({ error: "Order not found." }); return; }
+  if (outcome.kind === "handed-over") { res.status(409).json({ error: "Cannot cancel an order that has already been handed over." }); return; }
+  if (outcome.kind === "already-cancelled") { res.status(409).json({ error: "This order has already been cancelled." }); return; }
+
+  emitOrderEvent("order:updated", outcome.companyId, { orderId: outcome.orderId, outletId: outcome.outletId, cancelled: true });
+  res.json({
+    orderId: outcome.orderId,
+    orderNumber: outcome.orderNumber,
+    cancelled: true,
+    cancelledBy: actorName,
+    cancelledAt: now,
+    note,
+    auditEventId: outcome.auditEventId,
+  });
+}));
+
+// D-32 — Late-rider workflow: 15-min re-heat flag & 30-min Shift Lead decision with audit trail (never auto-executes).
+const ALLOWED_LATE_DECISIONS = ["HOLD", "REMAKE_APPROVED", "DISCARD_APPROVED", "RELEASE_CONFIRMED"];
+
+ordersRouter.get("/orders/:id/delay-status", route(async (req, res) => {
+  const user = getSessionUser(res);
+  const order = await db.order.findUnique({
+    where: { id: req.params.id },
+    include: { outlet: true, auditEvents: { orderBy: { createdAt: "desc" }, take: 20 } },
+  });
+  if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+    res.status(404).json({ error: "Order not found." }); return;
+  }
+  const refTime = order.readyAt ?? order.packedAt;
+  const elapsedMinutes = (order.status !== OrderStatus.HANDED_OVER && refTime)
+    ? Math.max(0, Math.floor((Date.now() - refTime.getTime()) / 60_000))
+    : 0;
+  res.json({
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    elapsedMinutesSinceReady: elapsedMinutes,
+    needsReheat: order.status !== OrderStatus.HANDED_OVER && elapsedMinutes >= 15,
+    needsShiftLeadDecision: order.status !== OrderStatus.HANDED_OVER && elapsedMinutes >= 30,
+    reheatMarkedAt: order.reheatMarkedAt,
+    lateDecision: order.lateDecision,
+    lateDecisionBy: order.lateDecisionBy,
+    lateDecisionAt: order.lateDecisionAt,
+    lateDecisionReason: order.lateDecisionReason,
+    auditEvents: order.auditEvents,
+  });
+}));
+
+ordersRouter.post("/orders/:id/reheat", requireRoles(...ROLE_GROUPS.packing), route(async (req, res) => {
+  const user = getSessionUser(res);
+  const order = await db.order.findUnique({ where: { id: req.params.id }, include: { outlet: true } });
+  if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+    res.status(404).json({ error: "Order not found." }); return;
+  }
+  if (order.status === OrderStatus.HANDED_OVER) {
+    res.status(400).json({ error: "Order has already been handed over." }); return;
+  }
+  const refTime = order.readyAt ?? order.packedAt;
+  const elapsedMinutes = refTime ? Math.floor((Date.now() - refTime.getTime()) / 60_000) : 0;
+  if (elapsedMinutes < 15) {
+    res.status(400).json({ error: `Re-heat check applies at 15+ minutes waiting (${elapsedMinutes} min elapsed).` }); return;
+  }
+  const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 200) : null;
+  const now = new Date();
+  const updated = await db.$transaction(async (tx) => {
+    const o = await tx.order.update({ where: { id: order.id }, data: { reheatMarkedAt: now } });
+    await tx.orderAuditEvent.create({
+      data: {
+        orderId: order.id,
+        action: "D32_REHEAT_MARKED",
+        actor: user.name || user.email,
+        actorRole: user.role,
+        reason: note || `Marked for re-heat after ${elapsedMinutes} minutes waiting.`,
+        metadata: { elapsedMinutes },
+      },
+    });
+    return o;
+  }, txOptions);
+  emitOrderEvent("d32:reheat", order.companyId ?? order.outlet.companyId, { orderId: order.id, reheatMarkedAt: updated.reheatMarkedAt });
+  res.json({ orderId: updated.id, reheatMarkedAt: updated.reheatMarkedAt, elapsedMinutes });
+}));
+
+ordersRouter.post("/orders/:id/late-decision", requireRoles(...ROLE_GROUPS.shiftLeadOnly), route(async (req, res) => {
+  const user = getSessionUser(res);
+  const decision = typeof req.body?.decision === "string" ? req.body.decision.trim().toUpperCase() : "";
+  const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 300) : "";
+  if (!ALLOWED_LATE_DECISIONS.includes(decision) || reason.length < 3) {
+    res.status(400).json({ error: `Provide a valid decision (${ALLOWED_LATE_DECISIONS.join(", ")}) and reason.` }); return;
+  }
+  const order = await db.order.findUnique({ where: { id: req.params.id }, include: { outlet: true } });
+  if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+    res.status(404).json({ error: "Order not found." }); return;
+  }
+  if (order.status === OrderStatus.HANDED_OVER) {
+    res.status(400).json({ error: "Order has already been handed over." }); return;
+  }
+  const refTime = order.readyAt ?? order.packedAt;
+  const elapsedMinutes = refTime ? Math.floor((Date.now() - refTime.getTime()) / 60_000) : 0;
+  if (elapsedMinutes < 30) {
+    res.status(400).json({ error: `Shift Lead late-rider decision applies at 30+ minutes waiting (${elapsedMinutes} min elapsed).` }); return;
+  }
+  const now = new Date();
+  const actorName = user.name || user.email;
+  const event = await db.$transaction(async (tx) => {
+    await tx.order.update({
+      where: { id: order.id },
+      data: {
+        lateDecision: decision,
+        lateDecisionBy: actorName,
+        lateDecisionAt: now,
+        lateDecisionReason: reason,
+      },
+    });
+    return tx.orderAuditEvent.create({
+      data: {
+        orderId: order.id,
+        action: "D32_LATE_DECISION",
+        actor: actorName,
+        actorRole: user.role,
+        reason,
+        metadata: { decision, elapsedMinutes },
+      },
+    });
+  }, txOptions);
+  emitOrderEvent("d32:decision", order.companyId ?? order.outlet.companyId, { orderId: order.id, decision, actorName });
+  res.json({ orderId: order.id, decision, decidedBy: actorName, decidedAt: now, reason, auditEventId: event.id });
 }));

@@ -14,6 +14,18 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - tableturn_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
   app:
     build: .
     env_file: .env
@@ -21,6 +33,7 @@ services:
       - "127.0.0.1:10000:10000"
     environment:
       DATABASE_URL: postgresql://tableturn:tableturn_local@db:5432/tableturn?schema=public
+      REDIS_URL: redis://redis:6379
       COOKIE_SECURE: "false"
       SEED_EMAIL: ${SEED_EMAIL:-}
       SEED_PASSWORD: ${SEED_PASSWORD:-}
@@ -28,5 +41,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
 volumes:
   tableturn_data:
+  tableturn_redis:

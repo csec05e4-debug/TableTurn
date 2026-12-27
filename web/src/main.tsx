@@ -2,16 +2,28 @@ import React, { FormEvent, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrandMark, Icon } from "./illustrations";
 import { HandoverPage, OrdersPage, PackingPage } from "./operations";
+import { GuestMenuPage, ImportsPage, ReportsPage, StationsPage, SwitchOffPage } from "./release1";
 import "./style.css";
 
-type Role = "OPERATOR" | "ADMIN";
-type User = { name: string | null; email: string; role: Role };
+type Role = "OPERATOR" | "ADMIN" | "HEAD_CHEF" | "SHIFT_LEAD" | "ORDER_DESK" | "STATION" | "PACKER" | "VIEWER";
+type User = { name: string | null; email: string; role: Role; companyId?: string | null; outletId?: string | null; assignedStation?: string | null };
 type Account = User & { id: string };
 type Company = { id: string; name: string };
 type Outlet = { id: string; name: string; company: Company; soldOut: boolean };
 type SharedBase = { id: string; name: string; items: string[]; brands: string[] };
-type Page = "Dashboard" | "Orders" | "Packing" | "Handover" | "Companies" | "Outlets" | "Brands" | "Shared base" | "Accounts";
-const roleLabel = (role: Role) => role === "ADMIN" ? "Administrator" : "Operator";
+type Page = "Dashboard" | "Orders" | "Packing" | "Handover" | "Companies" | "Outlets" | "Brands" | "Shared base" | "Stations" | "Switch-off" | "Imports" | "Reports" | "Accounts";
+const ROLE_LABELS: Record<Role, string> = {
+  ADMIN: "Administrator",
+  HEAD_CHEF: "Head Chef",
+  SHIFT_LEAD: "Shift Lead",
+  ORDER_DESK: "Order Desk",
+  STATION: "Station Staff",
+  PACKER: "Packer",
+  VIEWER: "Viewer",
+  OPERATOR: "Operator",
+};
+const ALL_ROLES = Object.keys(ROLE_LABELS) as Role[];
+const roleLabel = (role: Role) => ROLE_LABELS[role] || "Operator";
 
 class ApiError extends Error {
   status: number;
@@ -256,6 +268,10 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
     { label: "Dashboard", icon: "overview" },
     { label: "Companies", icon: "company" },
     { label: "Outlets", icon: "outlet" }, { label: "Brands", icon: "mark" }, { label: "Shared base", icon: "base" },
+    { label: "Stations", icon: "base" },
+    { label: "Switch-off", icon: "shield" },
+    { label: "Reports", icon: "overview" },
+    ...(["ADMIN", "HEAD_CHEF"].includes(user.role) ? [{ label: "Imports" as Page, icon: "plus" }] : []),
     ...(user.role === "ADMIN" ? [{ label: "Accounts" as Page, icon: "users" }] : []),
   ];
   function go(next: Page) { setPage(next); setError(""); }
@@ -302,6 +318,10 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
           {page === "Orders" && <OrdersPage outlets={outlets} brands={base?.brands || []} api={request} onOpenPage={go}/>}
           {page === "Packing" && <PackingPage api={request}/>}
           {page === "Handover" && <HandoverPage api={request}/>}
+          {page === "Stations" && <StationsPage outlets={outlets} api={request}/>}
+          {page === "Switch-off" && <SwitchOffPage outlets={outlets} brands={base?.brands || []} api={request}/>}
+          {page === "Imports" && <ImportsPage api={request}/>}
+          {page === "Reports" && <ReportsPage outlets={outlets} api={request}/>}
           {page === "Outlets" && <section className="panel"><div className="panel-head"><div><h2>Outlet directory</h2><p className="muted">Changes apply only to the selected outlet.</p></div><span className="count">{outlets.length} outlets</span></div>
             {outlets.length ? outletRows(outlets) : <p className="empty">{companies.length ? "Add an outlet to get started." : "Create a company before adding an outlet."}</p>}</section>}
           {page === "Companies" && <section className="panel"><div className="panel-head"><h2>Company directory</h2><span className="count">{companies.length} companies</span></div>
@@ -320,7 +340,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
             <button className="secondary" disabled={refreshingAccounts} onClick={() => void refreshAccounts()}>{refreshingAccounts ? "Refreshing..." : "Refresh"}</button></div>
             {accounts.map(a => <div className="outlet-row access-row" key={a.id}><span className="row-icon"><Icon name="users"/></span><div className="row-name"><strong>{a.name || a.email}</strong><span>{a.name ? a.email + " - " : ""}{roleLabel(a.role)}</span></div>
               {a.email !== user.email && <div className="actions"><select aria-label={"Role for " + a.email} value={roleEdits[a.id] ?? a.role} onChange={e => setRoleEdits(old => ({ ...old, [a.id]: e.target.value as Role }))}>
-                {(["OPERATOR", "ADMIN"] as Role[]).map(r => <option value={r} key={r}>{roleLabel(r)}</option>)}</select>
+                {ALL_ROLES.map(r => <option value={r} key={r}>{roleLabel(r)}</option>)}</select>
                 <button className="secondary" disabled={!roleEdits[a.id] || roleEdits[a.id] === a.role || pending.includes(a.id)} onClick={() => void saveRole(a)}>Save</button></div>}</div>)}</section>}
         </>}
       </div>
@@ -353,6 +373,8 @@ function App() {
     await request("/logout", "POST");
     window.history.replaceState(null, "", "/login"); setUser(null);
   }
+  const menuMatch = window.location.pathname.match(/^\/menu\/([^/]+)$/);
+  if (menuMatch) return <GuestMenuPage outletId={decodeURIComponent(menuMatch[1])}/>;
   if (checking) return <div className="loading">Opening TableTurn…</div>;
   if (sessionError) return <main className="loading"><p role="alert">{sessionError}</p><button className="secondary" onClick={() => void refreshSession()}>Try again</button></main>;
   if (!user) return <Auth onLogin={setUser} register={window.location.pathname === "/register"}/>;

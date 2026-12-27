@@ -50,11 +50,13 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
         try { if ((await fetch(base + "/health")).ok) break; } catch {}
         await new Promise(r => setTimeout(r, 100));
       }
-      // Create a test operator via Prisma for isolated login.
+      // Create a test operator bound to Bowlful Kitchens Pvt. Ltd. for isolated login.
       const { hashPassword } = require("../dist/password.js");
+      const bowlful = await db.company.findFirst({ where: { name: "Bowlful Kitchens Pvt. Ltd." } });
+      assert.ok(bowlful, "Seeded Bowlful company must exist");
       const email = "ops-" + randomBytes(6).toString("hex") + "@example.test";
       const password = "OpsTestPassword123!";
-      await db.user.create({ data: { name: "Ops Tester", email, passwordHash: await hashPassword(password), role: "OPERATOR" } });
+      await db.user.create({ data: { name: "Ops Tester", email, passwordHash: await hashPassword(password), role: "OPERATOR", companyId: bowlful.id } });
       const login = await call("/auth/login", "POST", { email, password });
       assert.equal(login.status, 200);
       const cookie = login.cookie;
@@ -65,16 +67,18 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.ok(hsr && wf);
 
       // 1. Mark Veg Mini sold out at HSR only; confirm HSR order rejected while Whitefield succeeds.
+      const runTag = randomBytes(3).toString("hex").toUpperCase();
       assert.equal((await call("/outlets/" + hsr.id + "/veg-mini", "PUT", { soldOut: true }, cookie)).status, 200);
       const soldOutOrder = await call("/orders", "POST", {
-        outletId: hsr.id, brand: "Bowlful", source: "ZOMATO", appOrderNo: "ZOM-SOLD-1",
+        outletId: hsr.id, brand: "Bowlful", source: "ZOMATO", appOrderNo: `ZOM-SOLD-${runTag}`,
         items: [{ name: "Veg Mini Bowl", quantity: 1, prepMinutes: 15, isVeg: true, baseName: "Veg Mini" }],
       }, cookie);
       assert.equal(soldOutOrder.status, 409);
 
       // 2. Create Bowlful order at Whitefield.
+      const appNo1 = `ZOM-901-${runTag}`;
       const o1 = await call("/orders", "POST", {
-        outletId: wf.id, brand: "Bowlful", source: "ZOMATO", appOrderNo: "ZOM-901",
+        outletId: wf.id, brand: "Bowlful", source: "ZOMATO", appOrderNo: appNo1,
         items: [{ name: "Veg Mini Bowl", quantity: 2, prepMinutes: 15, isVeg: true, baseName: "Veg Mini" }],
       }, cookie);
       assert.equal(o1.status, 201);
@@ -86,7 +90,7 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
 
       // 3. Reject duplicate app order number per source.
       const dup = await call("/orders", "POST", {
-        outletId: wf.id, brand: "Bowlful", source: "ZOMATO", appOrderNo: "ZOM-901",
+        outletId: wf.id, brand: "Bowlful", source: "ZOMATO", appOrderNo: appNo1,
         items: [{ name: "Veg Mini Bowl", quantity: 1, prepMinutes: 15, isVeg: true, baseName: "Veg Mini" }],
       }, cookie);
       assert.equal(dup.status, 409);
@@ -132,7 +136,7 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
 
       // 8. Second order tests 3-strike lock.
       const o2 = await call("/orders", "POST", {
-        outletId: wf.id, brand: "Desi Dabba", source: "SWIGGY", appOrderNo: "SWG-102",
+        outletId: wf.id, brand: "Desi Dabba", source: "SWIGGY", appOrderNo: `SWG-102-${runTag}`,
         items: [{ name: "Veg Mini Dabba", quantity: 1, prepMinutes: 10, isVeg: true, baseName: "Veg Mini" }],
       }, cookie);
       assert.equal(o2.status, 201);

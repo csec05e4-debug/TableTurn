@@ -1,11 +1,14 @@
 import { Router, Request, Response, NextFunction, RequestHandler } from "express";
-import { Prisma, PrismaClient, UserRole } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
+import { db, txOptions } from "./db";
 import { authRouter, authenticate, logout } from "./auth";
 import { ordersRouter } from "./orders";
-
+import { catalogRouter } from "./catalog";
+import { importsRouter } from "./imports";
+import { reportsRouter } from "./reports";
+import { assertCompanyScope, assertOutletScope, getSessionUser } from "./permissions";
 
 export const api = Router();
-const db = new PrismaClient();
 
 const route = (fn: (req: Request, res: Response) => Promise<void>): RequestHandler =>
   (req, res, next) => { void fn(req, res).catch(next); };
@@ -48,6 +51,45 @@ api.use((req, res, next) => {
   next();
 });
 api.use(authRouter);
+// R8 & R21 — Public guest menu endpoint (no staff login required).
+api.get("/public/outlets/:id/menu", route(async (req, res) => {
+  const outlet = await db.outlet.findUnique({ where: { id: req.params.id }, include: { company: true } });
+  if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
+  const brandFilter = typeof req.query.brand === "string" ? req.query.brand.trim() : null;
+  const [baseStatuses, brandStatuses, dishes] = await Promise.all([
+    db.outletBaseStatus.findMany({ where: { outletId: outlet.id } }),
+    db.brandOutletStatus.findMany({ where: { outletId: outlet.id }, include: { brand: true } }),
+    db.dish.findMany({
+      where: {
+        active: true,
+        approved: true,
+        ...(outlet.companyId ? { OR: [{ companyId: outlet.companyId }, { companyId: null }] } : {}),
+        ...(brandFilter ? { brand: { name: brandFilter } } : {}),
+      },
+      include: { brand: true, bases: { include: { base: true } }, outletPrices: { where: { outletId: outlet.id } } },
+      orderBy: [{ name: "asc" }],
+    }),
+  ]);
+  const soldOutBaseIds = new Set(baseStatuses.filter(s => s.soldOut).map(s => s.baseId));
+  const stoppedBrandIds = new Set(brandStatuses.filter(s => s.stopped).map(s => s.brandId));
+  const availableDishes = dishes.filter(d =>
+    !stoppedBrandIds.has(d.brandId) &&
+    !(d.outletPrices[0] && !d.outletPrices[0].available) &&
+    !d.bases.some(b => soldOutBaseIds.has(b.baseId))
+  );
+  const brands = ["Bowlful", "WrapStreet", "Desi Dabba"].filter(bName => !brandStatuses.some(s => s.stopped && s.brand.name === bName));
+  res.json({
+    outlet: { id: outlet.id, name: outlet.name, company: outlet.company.name },
+    brands: brandFilter ? brands.filter(b => b === brandFilter) : brands,
+    items: availableDishes.map(d => ({
+      id: d.id, sku: d.sku, brand: d.brand.name, name: d.name, isVeg: d.isVeg, prepMinutes: d.prepMinutes,
+      timeSlot: d.timeSlot,
+      sitePricePaise: d.outletPrices[0]?.sitePricePaise ?? d.sitePricePaise,
+      appPricePaise: d.outletPrices[0]?.appPricePaise ?? d.appPricePaise,
+      bases: d.bases.map(b => b.base.name),
+    })),
+  });
+}));
 if (process.env.ENABLE_ORDER_WORKFLOWS !== "true") {
   api.use(["/orders", "/kitchen/tickets"], (_req, res) => {
     res.status(404).json({ error: "Not found." });
@@ -56,30 +98,47 @@ if (process.env.ENABLE_ORDER_WORKFLOWS !== "true") {
 api.use(authenticate);
 const protectedApi = Router();
 protectedApi.get("/session", (_req, res) => {
-  const { name, email, role } = res.locals.user;
-  res.json({ user: { name, email, role } });
+  const { name, email, role, companyId, outletId, assignedStation } = getSessionUser(res);
+  res.json({ user: { name, email, role, companyId, outletId, assignedStation } });
 });
 protectedApi.post("/logout", logout);
 
 protectedApi.get("/users", route(async (_req, res) => {
-  if (res.locals.user.role !== UserRole.ADMIN) { res.status(403).json({ error: "Administrator access required." }); return; }
-  res.json(await db.user.findMany({ select: { id: true, name: true, email: true, role: true }, orderBy: { email: "asc" } }));
+  const user = getSessionUser(res);
+  if (user.role !== UserRole.ADMIN) { res.status(403).json({ error: "Administrator access required." }); return; }
+  res.json(await db.user.findMany({
+    where: user.companyId ? { companyId: user.companyId } : undefined,
+    select: { id: true, name: true, email: true, role: true, companyId: true, outletId: true, assignedStation: true },
+    orderBy: { email: "asc" },
+  }));
 }));
 protectedApi.patch("/users/:id/role", route(async (req, res) => {
-  if (res.locals.user.role !== UserRole.ADMIN) { res.status(403).json({ error: "Administrator access required." }); return; }
-  if (req.params.id === res.locals.user.id) { res.status(400).json({ error: "You cannot change your own role." }); return; }
+  const currentUser = getSessionUser(res);
+  if (currentUser.role !== UserRole.ADMIN) { res.status(403).json({ error: "Administrator access required." }); return; }
+  if (req.params.id === currentUser.id) { res.status(400).json({ error: "You cannot change your own role." }); return; }
   const role = req.body?.role;
   if (!Object.values(UserRole).includes(role)) { res.status(400).json({ error: "Select a valid role." }); return; }
+  const nextCompanyId = typeof req.body?.companyId === "string" ? (req.body.companyId.trim() || null) : undefined;
+  const nextOutletId = typeof req.body?.outletId === "string" ? (req.body.outletId.trim() || null) : undefined;
+  const nextStation = typeof req.body?.assignedStation === "string" ? (req.body.assignedStation.trim() || null) : undefined;
   const result = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(76412031)::text`;
-    const actor = await tx.user.findUnique({ where: { id: res.locals.user.id }, select: { role: true } });
+    const actor = await tx.user.findUnique({ where: { id: currentUser.id }, select: { role: true, companyId: true } });
     if (actor?.role !== UserRole.ADMIN) return "forbidden";
-    const target = await tx.user.findUnique({ where: { id: req.params.id }, select: { role: true } });
-    if (!target) return "missing";
+    const target = await tx.user.findUnique({ where: { id: req.params.id }, select: { role: true, companyId: true } });
+    if (!target || (actor.companyId && target.companyId !== actor.companyId)) return "missing";
     if (target.role === UserRole.ADMIN && role !== UserRole.ADMIN && await tx.user.count({ where: { role: UserRole.ADMIN } }) <= 1) return "last";
-    await tx.user.update({ where: { id: req.params.id }, data: { role } });
+    await tx.user.update({
+      where: { id: req.params.id },
+      data: {
+        role,
+        ...(nextCompanyId !== undefined ? { companyId: nextCompanyId } : {}),
+        ...(nextOutletId !== undefined ? { outletId: nextOutletId } : {}),
+        ...(nextStation !== undefined ? { assignedStation: nextStation } : {}),
+      },
+    });
     return "updated";
-  });
+  }, txOptions);
   if (result === "forbidden") { res.status(403).json({ error: "Administrator access required." }); return; }
   if (result === "missing") { res.status(404).json({ error: "Account not found." }); return; }
   if (result === "last") { res.status(400).json({ error: "Keep at least one administrator." }); return; }
@@ -93,35 +152,67 @@ function nameValue(value: unknown): string | null {
 }
 
 protectedApi.get("/companies", route(async (_req, res) => {
-  res.json(await db.company.findMany({ orderBy: { name: "asc" } }));
+  const user = getSessionUser(res);
+  if (!user.companyId && !user.singleCompany) { res.json([]); return; }
+  res.json(await db.company.findMany({
+    where: user.companyId ? { id: user.companyId } : undefined,
+    orderBy: { name: "asc" },
+  }));
 }));
 protectedApi.get("/companies/:id", route(async (req, res) => {
+  const user = getSessionUser(res);
+  if (!assertCompanyScope(user, req.params.id)) { res.status(404).json({ error: "Company not found." }); return; }
   const company = await db.company.findUnique({ where: { id: req.params.id }, include: { outlets: { orderBy: { name: "asc" } } } });
   if (!company) { res.status(404).json({ error: "Company not found." }); return; }
   res.json(company);
 }));
 protectedApi.post("/companies", route(async (req, res) => {
+  const user = getSessionUser(res);
+  if (user.companyId && user.role !== UserRole.ADMIN) {
+    res.status(403).json({ error: "Administrator access required." }); return;
+  }
   const name = nameValue(req.body?.name);
   if (!name) { res.status(400).json({ error: "Company name must be 2–100 characters." }); return; }
-  res.status(201).json(await db.company.create({ data: { name } }));
+  const created = await db.$transaction(async (tx) => {
+    const company = await tx.company.create({ data: { name } });
+    // Bind an unassigned creator to the company they create so they stay strictly tenant-scoped.
+    if (!user.companyId) {
+      await tx.user.update({ where: { id: user.id }, data: { companyId: company.id } });
+    }
+    return company;
+  }, txOptions);
+  res.status(201).json(created);
 }));
 protectedApi.get("/outlets", route(async (_req, res) => {
+  const user = getSessionUser(res);
+  if (!user.companyId && !user.singleCompany) { res.json([]); return; }
   const outlets = await db.outlet.findMany({
+    where: {
+      ...(user.companyId ? { companyId: user.companyId } : {}),
+      ...(user.outletId ? { id: user.outletId } : {}),
+    },
     include: { company: true, statuses: { where: { base: { name: "Veg Mini" } } } },
     orderBy: { name: "asc" },
   });
   res.json(outlets.map(({ statuses, ...outlet }) => ({ ...outlet, soldOut: statuses[0]?.soldOut ?? false })));
 }));
 protectedApi.get("/outlets/:id", route(async (req, res) => {
+  const user = getSessionUser(res);
   const outlet = await db.outlet.findUnique({ where: { id: req.params.id },
     include: { company: true, statuses: { where: { base: { name: "Veg Mini" } } } } });
-  if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
+  if (!outlet || !assertCompanyScope(user, outlet.companyId) || !assertOutletScope(user, outlet.id)) {
+    res.status(404).json({ error: "Outlet not found." }); return;
+  }
   const { statuses, ...details } = outlet;
   res.json({ ...details, soldOut: statuses[0]?.soldOut ?? false });
 }));
 protectedApi.post("/outlets", route(async (req, res) => {
+  const user = getSessionUser(res);
   const name = nameValue(req.body?.name);
   const companyId = req.body?.companyId;
+  if (typeof companyId === "string" && !assertCompanyScope(user, companyId)) {
+    res.status(404).json({ error: "Company not found." }); return;
+  }
   if (!name || typeof companyId !== "string" || !await db.company.findUnique({ where: { id: companyId } })) {
     res.status(400).json({ error: "Enter an outlet name and select an existing company." }); return;
   }
@@ -139,12 +230,15 @@ protectedApi.get("/veg-mini", route(async (_req, res) => {
   });
 }));
 protectedApi.put("/outlets/:id/veg-mini", route(async (req, res) => {
+  const user = getSessionUser(res);
   if (typeof req.body?.soldOut !== "boolean") { res.status(400).json({ error: "soldOut must be a boolean." }); return; }
   const [outlet, base] = await Promise.all([
     db.outlet.findUnique({ where: { id: req.params.id } }),
     db.base.findUnique({ where: { name: "Veg Mini" } }),
   ]);
-  if (!outlet) { res.status(404).json({ error: "Outlet not found." }); return; }
+  if (!outlet || !assertCompanyScope(user, outlet.companyId) || !assertOutletScope(user, outlet.id)) {
+    res.status(404).json({ error: "Outlet not found." }); return;
+  }
   if (!base) { res.status(503).json({ error: "Shared base has not been initialized." }); return; }
   const status = await db.outletBaseStatus.upsert({
     where: { outletId_baseId: { outletId: outlet.id, baseId: base.id } },
@@ -153,6 +247,10 @@ protectedApi.put("/outlets/:id/veg-mini", route(async (req, res) => {
   });
   res.json({ outletId: outlet.id, soldOut: status.soldOut });
 }));
+
+protectedApi.use(catalogRouter);
+protectedApi.use(importsRouter);
+protectedApi.use(reportsRouter);
 
 // Order creation and kitchen workflows are outside the approved First Slice.
 // Keep the implementation intact, but do not expose its routes until the client approves them.

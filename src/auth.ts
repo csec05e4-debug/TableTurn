@@ -1,11 +1,11 @@
 import { Router, Request, Response, RequestHandler } from "express";
-import { Prisma, PrismaClient, UserRole } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import jwt from "jsonwebtoken";
+import { db, txOptions } from "./db";
 import { hashPassword, verifyPassword } from "./password";
 import { mailConfig, sendEmail } from "./mail";
 
-const db = new PrismaClient();
 const router = Router();
 const issuer = "tableturn";
 const audience = "tableturn-workspace";
@@ -78,7 +78,19 @@ export const authenticate: RequestHandler = (req, res, next) => {
     if (!session || session.userId !== claims.sub || session.expiresAt <= new Date()) {
       res.status(401).json({ error: "Please sign in." }); return;
     }
-    res.locals.user = { id: session.user.id, name: session.user.name, email: session.user.email, role: session.user.role };
+    const singleCompany = session.user.companyId
+      ? false
+      : (await db.company.findMany({ select: { id: true }, take: 2 })).length <= 1;
+    res.locals.user = {
+      id: session.user.id,
+      name: session.user.name,
+      email: session.user.email,
+      role: session.user.role,
+      companyId: session.user.companyId,
+      outletId: session.user.outletId,
+      assignedStation: session.user.assignedStation,
+      singleCompany,
+    };
     res.locals.sessionHash = session.tokenHash;
     next();
   })().catch(next);
@@ -101,7 +113,16 @@ router.get("/auth/status", route(async (req, res) => {
   if (!session || session.userId !== claims.sub || session.expiresAt <= new Date()) {
     setCookie(res, "", 0); res.json({ user: null }); return;
   }
-  res.json({ user: { name: session.user.name, email: session.user.email, role: session.user.role } });
+  res.json({
+    user: {
+      name: session.user.name,
+      email: session.user.email,
+      role: session.user.role,
+      companyId: session.user.companyId,
+      outletId: session.user.outletId,
+      assignedStation: session.user.assignedStation,
+    },
+  });
 }));
 export const logout: RequestHandler = route(async (_req, res) => {
   await db.session.deleteMany({ where: { tokenHash: res.locals.sessionHash } });
@@ -129,7 +150,7 @@ async function sendCode(email: string, purpose: string, data: { name?: string; p
     await tx.emailChallenge.upsert({ where: { email_purpose: { email, purpose } },
       create: { id, email, purpose, ...values }, update: values });
     return id;
-  });
+  }, txOptions);
   if (!result) return { error: "Too many requests. Wait before requesting another code.", status: 429 } as const;
   if (code) {
     const delivered = await sendEmail(mail, email,
@@ -216,7 +237,17 @@ router.post("/verify-otp", route(async (req, res) => {
       const user = await tx.user.create({ data: { email: item.email, name: item.name, passwordHash: item.passwordHash, role: UserRole.OPERATOR } });
       const token = await issueSession(user, tx);
       await tx.emailChallenge.delete({ where: { id } });
-      return { user: { name: user.name, email: user.email, role: user.role }, token } as const;
+      return {
+        user: {
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          companyId: user.companyId,
+          outletId: user.outletId,
+          assignedStation: user.assignedStation,
+        },
+        token,
+      } as const;
     }
     if (item.purpose === "reset") {
       const resetToken = randomBytes(32).toString("hex");
@@ -226,7 +257,7 @@ router.post("/verify-otp", route(async (req, res) => {
       return { resetToken } as const;
     }
     return { error: true } as const;
-  });
+  }, txOptions);
   if ("error" in result) { res.status(400).json({ error: "Code is invalid, expired or no longer usable." }); return; }
   if ("token" in result && result.token) { setCookie(res, result.token, lifetime); res.json({ user: result.user }); return; }
   res.json({ resetToken: result.resetToken });
@@ -249,7 +280,7 @@ router.post("/reset-password", route(async (req, res) => {
     await tx.session.deleteMany({ where: { userId: user.id } });
     await tx.emailChallenge.delete({ where: { id: item.id } });
     return true;
-  });
+  }, txOptions);
   if (!ok) { res.status(400).json({ error: "Reset request has expired or is invalid." }); return; }
   res.json({ ok: true });
 }));
@@ -269,9 +300,18 @@ router.post(["/login", "/auth/login"], route(async (req, res) => {
     const current = await tx.user.findUnique({ where: { id: user.id }, select: { passwordHash: true } });
     if (!current || current.passwordHash !== user.passwordHash) return null;
     return issueSession(user, tx);
-  });
+  }, txOptions);
   if (!token) { res.status(401).json({ error: "Invalid email or password." }); return; }
   setCookie(res, token, lifetime);
-  res.json({ user: { name: user.name, email: user.email, role: user.role } });
+  res.json({
+    user: {
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      companyId: user.companyId,
+      outletId: user.outletId,
+      assignedStation: user.assignedStation,
+    },
+  });
 }));
 export const authRouter = router;
