@@ -59,7 +59,7 @@ test("Gmail API composes and submits a MIME message over HTTPS", async () => {
       calls.push({ url, options });
       return url.includes("oauth2.googleapis.com")
         ? { ok: true, json: async () => ({ access_token: "test-access", expires_in: 3600 }) }
-        : { ok: true };
+        : { ok: true, json: async () => ({ id: "test-msg", threadId: "test-thread" }) };
     };
     assert.equal(await sendEmail({ provider: "gmail-api", from: "sender@gmail.com", clientId: "test-client",
       clientSecret: "test-secret", refreshToken: "test-refresh" }, "recipient@example.test", "Verify", "Code 123456"), true);
