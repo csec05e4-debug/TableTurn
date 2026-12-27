@@ -1,0 +1,87 @@
+# Bowlful Fit — D-41 Decision-Log Draft, Effort Analysis & Client Reply Draft
+
+**Date:** 2026-12-27  
+**Branch:** `release1/brd-completion`  
+**Status:** Unsent draft for LogicVeda Team 14 review — **zero invented owners, capacity, or dates; Bowlful Fit remains strictly outside January Release 1.0; no database or scope changes made.**
+
+---
+
+## 1. Completed `D-41` Decision-Log Draft
+
+| Field | Value |
+|---|---|
+| **Decision ID** | **`D-41`** |
+| **Topic** | Bowlful Fit nominations, validation, publication approval, and release boundary |
+| **Status** | **OPEN — PENDING TEAM VALIDATION & CLIENT CONFIRMATION** |
+| **Release Boundary** | **Outside January Release 1.0** (deferred to a separately approved post-Release 1.0 phase) |
+| **Excluded Base (`D-40`)** | `Kadai masala` (`BASE_PREPS` row 16) — remains excluded from less-oil Bowlful Fit scope |
+| **Nominations Deadline (Client)** | **30 December 2026** — Ananya Rao to nominate provider and nutritionist reviewers |
+| **Publication Approval Deadline (Client)** | **6 January 2027** — Ananya Rao final publication approval (contingent on completed provider & nutritionist validations) |
+| **Provider Assumption Validation (2 days)** | **Owner:** *Pending team confirmation (nominations due 30 Dec 2026)* · **Due date:** *TBD — team confirmation required* |
+| **Nutritionist Assumption Validation (2 days)** | **Owner:** *Pending team confirmation (nominations due 30 Dec 2026)* · **Due date:** *TBD — team confirmation required* |
+| **Ananya Approval (1 day)** | **Owner:** Ananya Rao (Bowlful Kitchens Pvt. Ltd.) · **Due date:** **6 January 2027** (only achievable if validations finish on or before 5 January 2027) |
+| **Less-Oil Bases (10 bases)** | Ananya Rao will provide **YES/NO decisions on the 10 bases only after Points 1 (release date) and 2 (effort, owners, due dates) are supplied in writing.** No approval is assumed; exact 10 base names require the original Bowlful Fit assessment. |
+| **Earliest Achievable Release Date** | **Cannot commit yet.** `docs/change-impact.md` estimates **18–28 person-days** (excluding held foundations and the 5-day assumption/approval work). Team headcount, availability, and start date are not recorded in this repository. |
+| **Slippage Consequence** | **Expected critical-path impact:** each day of delay on a prerequisite (nominations, provider/nutritionist validation, held Release 1.0 foundations, or written approval) may shift delivery by at least a day, plus any rework or re-verification. |
+
+---
+
+## 2. Effort Verification (`21 person-days` vs. `docs/change-impact.md`)
+
+**Source:** [`docs/change-impact.md`](change-impact.md) (prepared 21 December 2026).
+
+- **Does `21 person-days` cover the complete Bowlful Fit change?**
+  - **NO — cannot be confirmed as sufficient for the full change.**
+  - `docs/change-impact.md` estimates **`18–28 person-days`** of active work, **excluding** held Release 1.0 foundations:
+    - Scope, recipes and nutrition method: `2–3` days *(Product and nutrition reviewer)*
+    - Versioned data model and migration: `4–6` days *(Backend)*
+    - Validation, calculation and APIs: `3–5` days *(Backend)*
+    - Guest and brand UI: `3–5` days *(Frontend)*
+    - Data verification and regression tests: `4–6` days *(QA and nutrition reviewer)*
+    - Release and rollback checks: `2–3` days *(Delivery)*
+  - `21` sits inside the lower-middle of `18–28` and assumes **zero** rework, clean data, and ready foundations. Separately, there are **`18–28 person-days` (assessed development/QA range) plus up to `5` external/client validation and approval days (`2` provider + `2` nutritionist + `1` client approval). Confirm any overlap with the nutrition-reviewer effort already included in the `18–28` range before stating a combined total.** *(Still excludes held Release 1.0 foundations.)*
+
+| Assumption / Step | Effort | Actual Owner in Repo | Achievable Due Date |
+|---|---:|---|---|
+| Provider assumption | `2 days` | **Not recorded** *(pending nomination by 30 Dec 2026)* | **Not recorded** *(depends on nomination & availability)* |
+| Nutritionist assumption | `2 days` | **Not recorded** *(pending nomination by 30 Dec 2026)* | **Not recorded** *(depends on nomination & availability)* |
+| Ananya's approval | `1 day` | **Ananya Rao** (Bowlful Kitchens Pvt. Ltd.) | **6 January 2027** *(per D-41, only if validations finish by 5 Jan)* |
+
+---
+
+## 3. Client-Ready Email Reply Draft *(Requires Team Confirmation of Open Items Before Sending)*
+
+> **Note:** Two facts (named provider/nutritionist owners and internal team capacity/start date) are **not** present in the repository. To avoid inventing data or sending placeholders, the draft below states those items transparently as **pending confirmation** rather than guessing dates or names.
+
+**Subject:** TableTurn — Bowlful Fit Scope, Effort (`18–28` Days), `D-41` & January Boundary
+
+Hi Ananya,
+
+Thank you for your note on Bowlful Fit. Based on our verified project records and change-impact assessment (`docs/change-impact.md`), here is our factual response to all four points:
+
+**1. Release Date**
+We cannot responsibly commit to a fixed Bowlful Fit release date today. Our preliminary estimate is **18–28 person-days** of active development work (excluding held Release 1.0 foundations and validation sign-offs). We will share the earliest achievable calendar date once team staffing/availability, the 30 December reviewer nominations, and held Release 1.0 foundations are confirmed. Expected critical-path impact: each day of delay on a prerequisite may shift delivery by at least a day, plus any rework or re-verification.
+
+**2. Effort & `21 person-days` Check**
+**21 person-days cannot be confirmed as covering the full Bowlful Fit change.** The current verified scope is **18–28 person-days (assessed development/QA range) plus up to 5 external/client validation and approval days (2 provider + 2 nutritionist + 1 client approval). Confirm any overlap with the nutrition-reviewer effort already included in the 18–28 range before stating a combined total.** The provider and nutritionist validation owners and due dates are **not yet assigned**; your 1-day approval is tracked against **6 January 2027**, contingent on both validations completing beforehand.
+
+**3. Less-Oil Bases (10 Bases)**
+Understood — we have recorded that you will provide YES/NO decisions on the **10 less-oil bases** only after Points 1 and 2 are confirmed in writing. No approval is assumed, and **`Kadai masala` (`D-40`) remains excluded**. Please also attach the original Bowlful Fit assessment listing the exact 10 base names so we can match them verbatim.
+
+**4. Decision Log `D-41` & January Release 1.0 Boundary**
+We have drafted `D-41` with your **30 December 2026** nominations deadline and **6 January 2027** publication approval deadline. **Bowlful Fit remains outside January Release 1.0** and will only be scheduled as a separately approved phase once the open items above are confirmed.
+
+Best regards,
+
+**Gowthami Nimmagalla**  
+Single Point of Contact — LogicVeda Team 14 (TableTurn)
+
+---
+
+## 4. Details Still Requiring Internal Team Confirmation
+
+1. **Named internal/external owners** for the `2-day` provider assumption and `2-day` nutritionist assumption (once nominated by **30 December 2026**).
+2. **Team headcount, daily capacity, holiday calendar, and earliest start date** to convert **18–28 person-days (assessed development/QA range) plus up to 5 external/client validation and approval days (2 provider + 2 nutritionist + 1 client approval; confirm any overlap with the nutrition-reviewer effort already included in the 18–28 range before stating a combined total)** into a single defensible calendar release date.
+3. **Final validation due dates** between **30 December 2026** and **6 January 2027** — only 4 working days: **`31 Dec`, `4 Jan`, `5 Jan`, and `6 Jan` (assuming `2–3 Jan` are weekend days and `1 Jan` is a New Year's holiday).**
+4. **Original Bowlful Fit assessment document** (absent from repository) to confirm verbatim **10 less-oil base names** and **five original assumptions**.
+5. **Whether `21 person-days` was intended as a reduced-scope cap** (deferring items from `docs/change-impact.md`) or a misquoted midpoint of `18–28 person-days`.

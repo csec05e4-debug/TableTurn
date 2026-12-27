@@ -227,6 +227,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
   const [pending, setPending] = useState<string[]>([]);
   const [roleEdits, setRoleEdits] = useState<Record<string, Role>>({});
   const [refreshingAccounts, setRefreshingAccounts] = useState(false);
+  const [orderWorkflowsEnabled, setOrderWorkflowsEnabled] = useState(false);
   async function refreshAccounts() {
     setRefreshingAccounts(true); setError("");
     try { setAccounts(await request<Account[]>("/users")); }
@@ -234,11 +235,13 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
   }
   async function refresh() {
     try {
-      const [c, o, b, a] = await Promise.all([
+      const [c, o, b, a, h] = await Promise.all([
         request<Company[]>("/companies"), request<Outlet[]>("/outlets"), request<SharedBase>("/veg-mini"),
         user.role === "ADMIN" ? request<Account[]>("/users") : Promise.resolve([]),
+        request<{ orderWorkflowsEnabled?: boolean }>("/health").catch(() => ({ orderWorkflowsEnabled: false })),
       ]);
       setCompanies(c); setOutlets(o); setBase(b); setAccounts(a);
+      setOrderWorkflowsEnabled(Boolean(h?.orderWorkflowsEnabled));
     } catch (err) { setError(message(err)); } finally { setLoading(false); }
   }
   useEffect(() => { void refresh(); }, []);
@@ -261,11 +264,16 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
   async function logout() {
     try { await onLogout(); } catch (err) { setError(message(err)); }
   }
-  // Keep the navigation within the client's approved First Slice.
-  // Orders, Packing and Handover components remain in the codebase but are held
-  // until the client gives separate written approval for those workflows.
+  // Orders, Packing and Handover navigation is shown only when the backend
+  // explicitly enables those workflows via ENABLE_ORDER_WORKFLOWS=true.
+  // Existing API authorization, RBAC and 404 safety gates remain intact.
   const nav: { label: Page; icon: string }[] = [
     { label: "Dashboard", icon: "overview" },
+    ...(orderWorkflowsEnabled ? [
+      { label: "Orders" as Page, icon: "plus" },
+      { label: "Packing" as Page, icon: "check" },
+      { label: "Handover" as Page, icon: "shield" },
+    ] : []),
     { label: "Companies", icon: "company" },
     { label: "Outlets", icon: "outlet" }, { label: "Brands", icon: "mark" }, { label: "Shared base", icon: "base" },
     { label: "Stations", icon: "base" },

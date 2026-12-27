@@ -17,6 +17,7 @@ app.get("/api/v1/health", (_req, res) => {
   res.status(200).json({
     status: "ok",
     service: "tableturn-api",
+    orderWorkflowsEnabled: process.env.ENABLE_ORDER_WORKFLOWS === "true",
     queue: queueStatus(),
     timestamp: new Date().toISOString(),
   });

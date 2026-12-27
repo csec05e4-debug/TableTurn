@@ -1,0 +1,78 @@
+# TableTurn Client Blockers & Pending Decisions
+
+**Branch:** `release1/brd-completion`  
+**Audit date:** 2026-12-27  
+**Policy:** Zero client data, prices, SKU resolutions, staff assignments, dates, or approvals are invented or guessed.
+
+---
+
+## 1. Unresolved R24 Menu Workbook Rows (22 Dishes + 1 Base Exclusion)
+
+Source: `docs/source/BOWLFUL_BRANDS_MENU_09DEC (1).xlsx` (SHA-256 `9B035EF851D77695EDDC985A7BA3FCA1B678E6C1DB1107ECEFE44FB7CF3FE971`).  
+Full 64-row details: [`docs/r24-import-report.md`](r24-import-report.md).
+
+### A. Duplicate SKUs (8 dish rows — `ERROR`)
+| Row | SKU | Dish | Issue | Decision Required |
+|---:|---|---|---|---|
+| 9 | `BO102` | Paneer Makhani Rice Bowl | Duplicate SKU + prep `10-12` | Assign unique SKU & exact integer prep minutes |
+| 10 | `BO102` | Thai Green Curry Bowl | Duplicate SKU | Assign unique SKU |
+| 17 | `BO103` | Rajma Chawal Bowl | Duplicate SKU + prep `0:12` | Assign unique SKU & confirm prep minutes |
+| 21 | `BO103` | Veg Mini Thali | Duplicate SKU | Assign unique SKU |
+| 32 | `BO114` | Egg Curry Rice Bowl | Duplicate SKU | Assign unique SKU |
+| 33 | `WR125` | Loaded Fries | Duplicate SKU + prep `10-12` | Assign unique SKU & exact integer prep minutes |
+| 34 | `WR125` | Mushroom Pepper Wrap | Duplicate SKU + blank app prices | Assign unique SKU & Zomato/Swiggy prices |
+| 35 | `BO114` | Cold Coffee | Duplicate SKU | Assign unique SKU |
+
+### B. Ambiguous Prep Times (6 additional dish rows — `ERROR`)
+| Row | SKU | Dish | Original Value | Additional Warning | Decision Required |
+|---:|---|---|---|---|---|
+| 6 | `DE135` | Butter Chicken Dabba | `0:12` | Blank packaging code | Confirm integer minutes + packaging code |
+| 8 | `BO105` | Chicken Biryani Bowl | `0:12` | — | Confirm integer minutes |
+| 11 | `WR127` | Peri Peri Fries | `10-12` | — | Confirm exact integer minutes |
+| 36 | `WR117` | Paneer Tikka Wrap | `10-12` | Blank Zomato/Swiggy prices | Confirm minutes + app prices |
+| 37 | `DE136` | Paneer Makhani Dabba | `10-12` | — | Confirm exact integer minutes |
+| 40 | `DE134` | Dal Khichdi Dabba | `0:12` | Blank Zomato/Swiggy prices | Confirm minutes + app prices |
+
+### C. Blank Packaging / App Price Warnings (8 dish rows — `WARNING`)
+| Row | SKU | Dish | Warning | Decision Required |
+|---:|---|---|---|---|
+| 2 | `DE132` | Rajma Chawal Dabba | Missing packaging code | Provide store packaging code |
+| 7 | `BO107` | Ghee Rice Chicken Sukka Bowl | Missing packaging code | Provide store packaging code |
+| 13 | `WR123` | Peri Peri Chicken Wrap | Missing app prices + packaging code | Provide Zomato/Swiggy prices + packaging code |
+| 19 | `DE137` | Curd Rice Dabba | Missing app prices + packaging code | Provide Zomato/Swiggy prices + packaging code |
+| 23 | `BO113` | Kadai Chicken Bowl | Missing packaging code | Provide store packaging code |
+| 27 | `WR118` | Chilli Paneer Wrap | Missing packaging code | Provide store packaging code |
+| 31 | `BO101` | Butter Chicken Rice Bowl | Missing packaging code | Provide store packaging code |
+| 39 | `WR121` | Aloo Tikki Wrap | Missing packaging code | Provide store packaging code |
+
+### D. Confirmed Source Exclusion (`D-40`) & Veg/NV Check
+- **`BASE_PREPS` row 16 — `Kadai masala`:** Explicitly **excluded** from less-oil Bowlful Fit scope (`D-40`). Preserved as `WARNING` without creating a less-oil variant.
+- **`ALL_BRANDS` row 16 — `BO110` (*Chilli Paneer Bowl*):** Workbook carries a `Non-Veg` source flag while the dish is paneer-based. Confirm whether source flag should be updated to `Veg`.
+
+---
+
+## 2. Existing 16-User Mapping (`BLOCKED BY CLIENT`)
+
+- Local `/tableturn` contains **16 existing `User` records** (15 `OPERATOR`, 1 `ADMIN`).
+- No authoritative CSV, correspondence, or LogicVeda export specifying explicit `companyId`, `outletId`, `assignedStation`, or BRD §6 role assignments exists in the workspace.
+- **Safety behavior implemented:** Legacy users with `companyId = null` fail closed (`[]` / `404`) when 2+ companies exist, preventing cross-company leaks without inventing assignments.
+- **Required from client:** Signed mapping table (`email`, `company`, `outlet`, `role`, optional `station`).
+
+---
+
+## 3. Bowlful Fit (`D-40` / `D-41` / `D-42`) & Deferred Change Requests (`DEFERRED BY CLIENT`)
+
+- **Kept strictly separate from January Release 1.0.**
+- **`D-32` status:** **CLIENT ACCEPTED** (26 December 2026, 7:50 PM — Ananya Rao: timer start/stop & four Shift Lead outcomes accepted). **Removed from pending client blockers.**
+- **BRD `R19` scope:** Requires lock + Shift Lead alert only; a 3-strike unlock procedure is **not** a missing BRD requirement.
+- **BRD §15 (four open points):** Reconciled as **answered** across client messages.
+- **Bowlful Fit (`D-41` / `D-42`):** Tracked separately in [`docs/d41-and-bowlful-fit-reply.md`](d41-and-bowlful-fit-reply.md); **`D-40` Kadai masala** excluded; **Combo Offers (`CR-001`)** deferred outside January Release 1.0.
+
+---
+
+## 4. External / Operational Verifications Pending
+
+1. **Live OTP inbox receipt confirmation:** `POST /api/v1/register` on Render staging returned `HTTP 202` with zero Gmail API errors in Render logs for the authorized test mailbox *(address redacted from client docs)*. Final recipient-side inbox confirmation (including rendered `From: TableTurn Team <...>`) requires checking the recipient inbox. *(Auth/OTP code was intentionally left untouched in this task.)*
+2. **Staging `ENABLE_ORDER_WORKFLOWS` activation:** Currently unset on Render staging (`https://tableturn-staging-8nf4.onrender.com`) so `/api/v1/orders` and `/api/v1/kitchen/tickets` return `404` per the safety gate until client approves switching live workflows on.
+3. **Production/staging DB migration approval:** Migration `20261226220000_release1_foundation` is verified locally and on disposable DBs; apply to Render staging only with explicit deployment/migration sign-off.
+4. **Remaining 5 dish images & native 4K upgrade:** `13` of `18` confirmed SKUs are generated and verified at `1344×756` JPEG (non-4K). The remaining `5` (`DE131`, `DE133`, `DE140`, `WR120`, `WR122`) are blocked by `HTTP 429 RESOURCE_EXHAUSTED` quota on `gemini-nano-banana-3` (reset ~4h 51m). Native `3840×2160` (4K) assets cannot be produced by this model. See [`docs/menu-image-mapping.md`](menu-image-mapping.md).
