@@ -83,6 +83,12 @@ export async function sendEmail(config: MailConfig, to: string, subject: string,
         console.error("Email provider rejected delivery", { provider: "gmail-api", status: response.status });
         return false;
       }
+      const accepted = await response.json().catch(() => ({})) as { id?: string; threadId?: string };
+      console.info("Email provider accepted message", {
+        provider: "gmail-api",
+        messageId: typeof accepted.id === "string" ? accepted.id : null,
+        threadId: typeof accepted.threadId === "string" ? accepted.threadId : null,
+      });
     } else if (config.provider === "resend") {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST", headers: { Authorization: "Bearer " + config.key, "Content-Type": "application/json" },
