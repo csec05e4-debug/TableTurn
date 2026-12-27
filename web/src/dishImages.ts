@@ -1,8 +1,10 @@
 // Local restaurant dish image mapping for CONFIRMED R24 imported SKUs ONLY.
 // Zero images are attached to the 22 unresolved workbook rows.
 // Note: Generated source files are 1344x756 JPEG (16:9); NOT native 4K (3840x2160).
+// BO110 (Chilli Paneer Bowl) is intentionally EXCLUDED from mapping until the client
+// confirms its Veg/Non-Veg classification; it uses the graceful /tableturn.svg fallback.
 // Remaining 5 confirmed SKUs (DE131, DE133, DE140, WR120, WR122) are pending due to
-// generator HTTP 429 RESOURCE_EXHAUSTED quota (reset ~4h51m) and use the graceful fallback.
+// generator HTTP 429 RESOURCE_EXHAUSTED quota (reset ~2026-12-28 00:49 IST) and use fallback.
 
 export interface DishImageAsset {
   src: string;
@@ -29,12 +31,6 @@ export const DISH_IMAGES_BY_SKU: Record<string, DishImageAsset> = {
   BO109: {
     src: "/images/dishes/schezwan-fried-rice-bowl-bo109.jpg",
     alt: "Schezwan Fried Rice Bowl — spicy red schezwan fried rice with diced vegetables and scallions",
-    width: 1344,
-    height: 756,
-  },
-  BO110: {
-    src: "/images/dishes/chilli-paneer-bowl-bo110.jpg",
-    alt: "Chilli Paneer Bowl — paneer cubes in chilli sauce with bell peppers over rice",
     width: 1344,
     height: 756,
   },
