@@ -3,7 +3,7 @@
 **Branch:** `release1/brd-completion`  
 **Audit date:** 2026-12-27  
 **Repository:** `https://github.com/csec05e4-debug/TableTurn.git`  
-**Latest pushed commit:** `62e9456` (uncommitted local additions: `web/src/dishImages.ts`, `web/src/release1.tsx`, 13 local `1344×756` dish JPEGs, and these 6 reports)
+**Latest pushed commit:** `b36cfb9` (PR #4 workflow run #120 reported **SUCCESS**)
 
 **Status legend:**
 - **VERIFIED COMPLETE** — Implemented and backed by executed tests/runtime checks.
@@ -48,7 +48,7 @@
 | 28 | **16 Existing Users** — Company/outlet/station/role mapping | **BLOCKED BY CLIENT** | `docs/client-blockers.md`, `docs/data-preservation-report.md` | 16 users preserved untouched; no guessed mappings applied. |
 | 29 | **Email Sender Name** — `TableTurn Team <...>` & delivery | **PARTIAL** | `src/mail.ts`, `tests/mail.test.cjs` (3/3), Render `POST /api/v1/register` `HTTP 202` | MIME sender unit-verified; live Render returned `202` with zero Gmail API errors. Final recipient inbox check pending (address redacted). |
 | 30 | **Stack, Docker, CI, Load & Backup/Restore** | **VERIFIED COMPLETE** | `Dockerfile`, `compose.yaml`, `.github/workflows/first-slice.yml`, `render.yaml`, `soak_v3.cjs` | Full 60-min soak `151/151`, `0` errors (`p50: 84ms`, `p95: 4,260ms` @ 312s spikes); 21-table `pg_dump`/restore parity; live Render deploy `dep-dcoeqit6e07s73ajchd0` with Redis `tableturn-redis`. |
-| 31 | **Dish Image Assets (18 confirmed `IMPORTED` SKUs)** | **PARTIAL** | `web/src/dishImages.ts`, `web/public/images/dishes/`, `docs/menu-image-mapping.md` | `13/18` generated (`1344×756` JPEG, **non-4K**); `5/18` (`DE131`, `DE133`, `DE140`, `WR120`, `WR122`) blocked by `HTTP 429 RESOURCE_EXHAUSTED` (reset ~4h 51m) and use `/tableturn.svg` fallback; `0` images on 22 unresolved rows. Built into `web/dist/images/dishes/`. |
+| 31 | **Dish Image Assets (18 confirmed `IMPORTED` SKUs)** | **PARTIAL** | `web/src/dishImages.ts`, `web/public/images/dishes/`, `docs/menu-image-mapping.md` | `12/18` committed & wired (`1344×756` JPEG, **non-4K**); `BO110` held untracked & excluded (`b36cfb9`) pending Veg/NV confirmation; `5/18` (`DE131`, `DE133`, `DE140`, `WR120`, `WR122`) blocked by `HTTP 429` until `~2026-12-28 00:49 IST` (fallback active); `0` images on 22 unresolved rows. |
 | 32 | **Bowlful Fit (`D-40` / `D-41` / `D-42`) & Combo Offers (`CR-001`)** | **DEFERRED BY CLIENT** | `docs/d41-and-bowlful-fit-reply.md`, `docs/optional-enhancements.md` | Kept strictly **separate from January Release 1.0**. `D-40` Kadai masala excluded; `D-41` nominations/approval tracked separately; `D-42` outside January Release 1.0. |
 
 ---

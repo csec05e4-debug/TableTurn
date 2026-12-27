@@ -23,29 +23,33 @@
 > **0 images** are attached to the **22 unresolved R24 dish rows** (`WARNING` / `ERROR` in `docs/r24-import-report.md`).
 
 > **Source conflict note on `BO110`:**  
-> Workbook `ALL_BRANDS` row 16 (`BO110`, *Chilli Paneer Bowl*) contains a `Non-Veg` source flag. The generated asset strictly depicts vegetarian paneer cubes with bell peppers and rice (no meat), and this source conflict is **held for client clarification** rather than guessed or overwritten.
+> Workbook `ALL_BRANDS` row 16 (`BO110`, *Chilli Paneer Bowl*) contains a `Non-Veg` source flag. Its local image (`chilli-paneer-bowl-bo110.jpg`, `1344×756`, `786,392` bytes) depicts vegetarian paneer cubes with no meat and is **intentionally kept untracked and excluded from `web/src/dishImages.ts` (`b36cfb9`)** until the client confirms its authoritative classification. `BO110` safely renders the centered espresso `/tableturn.svg` fallback.
 
 ---
 
-## 2. Generated Local Assets (13 of 18 Confirmed `IMPORTED` SKUs)
+## 2. Committed Local Assets (`12` of `18` Confirmed `IMPORTED` SKUs)
 
-All 13 generated files reside in `web/public/images/dishes/` and are copied to `web/dist/images/dishes/` during `npm run build`. Pixel dimensions were verified directly on disk via `System.Drawing.Image`.
+All `12` committed files are tracked in Git under `web/public/images/dishes/`, mapped in `web/src/dishImages.ts`, and copied to `web/dist/images/dishes/` during `npm run build`. Pixel dimensions were verified directly on disk via `System.Drawing.Image`.
 
 | SKU | Dish Name | Local Asset Path | Format / Verified Dimensions | Bytes | Status |
 |---|---|---|---|---:|---|
-| `BO104` | Chole Rice Bowl | `/images/dishes/chole-rice-bowl-bo104.jpg` | JPEG `1344×756` (16:9, non-4K) | `800,653` | Mapped & wired |
-| `BO106` | Veg Biryani Bowl | `/images/dishes/veg-biryani-bowl-bo106.jpg` | JPEG `1344×756` (16:9, non-4K) | `839,803` | Mapped & wired |
-| `BO109` | Schezwan Fried Rice Bowl | `/images/dishes/schezwan-fried-rice-bowl-bo109.jpg` | JPEG `1344×756` (16:9, non-4K) | `726,096` | Mapped & wired |
-| `BO110` | Chilli Paneer Bowl | `/images/dishes/chilli-paneer-bowl-bo110.jpg` | JPEG `1344×756` (16:9, non-4K) | `786,392` | Mapped & wired *(Veg/NV conflict held for client)* |
-| `BO111` | Dal Khichdi Bowl | `/images/dishes/dal-khichdi-bowl-bo111.jpg` | JPEG `1344×756` (16:9, non-4K) | `730,800` | Mapped & wired |
-| `BO112` | Curd Rice Bowl | `/images/dishes/curd-rice-bowl-bo112.jpg` | JPEG `1344×756` (16:9, non-4K) | `744,618` | Mapped & wired |
-| `BO115` | Mushroom Pepper Bowl | `/images/dishes/mushroom-pepper-bowl-bo115.jpg` | JPEG `1344×756` (16:9, non-4K) | `758,627` | Mapped & wired |
-| `DE130` | Veg Deluxe Thali | `/images/dishes/veg-deluxe-thali-de130.jpg` | JPEG `1344×756` (16:9, non-4K) | `828,819` | Mapped & wired |
-| `DE138` | Gulab Jamun (2) | `/images/dishes/gulab-jamun-de138.jpg` | JPEG `1344×756` (16:9, non-4K) | `676,460` | Mapped & wired |
-| `DE139` | Gajar Halwa | `/images/dishes/gajar-halwa-de139.jpg` | JPEG `1344×756` (16:9, non-4K) | `749,960` | Mapped & wired |
-| `WR116` | Butter Chicken Wrap | `/images/dishes/butter-chicken-wrap-wr116.jpg` | JPEG `1344×756` (16:9, non-4K) | `698,748` | Mapped & wired |
-| `WR119` | Chicken Sukka Wrap | `/images/dishes/chicken-sukka-wrap-wr119.jpg` | JPEG `1344×756` (16:9, non-4K) | `807,978` | Mapped & wired |
-| `WR124` | Kadai Chicken Wrap | `/images/dishes/kadai-chicken-wrap-wr124.jpg` | JPEG `1344×756` (16:9, non-4K) | `766,810` | Mapped & wired |
+| `BO104` | Chole Rice Bowl | `/images/dishes/chole-rice-bowl-bo104.jpg` | JPEG `1344×756` (16:9, non-4K) | `800,653` | Committed & wired |
+| `BO106` | Veg Biryani Bowl | `/images/dishes/veg-biryani-bowl-bo106.jpg` | JPEG `1344×756` (16:9, non-4K) | `839,803` | Committed & wired |
+| `BO109` | Schezwan Fried Rice Bowl | `/images/dishes/schezwan-fried-rice-bowl-bo109.jpg` | JPEG `1344×756` (16:9, non-4K) | `726,096` | Committed & wired |
+| `BO111` | Dal Khichdi Bowl | `/images/dishes/dal-khichdi-bowl-bo111.jpg` | JPEG `1344×756` (16:9, non-4K) | `730,800` | Committed & wired |
+| `BO112` | Curd Rice Bowl | `/images/dishes/curd-rice-bowl-bo112.jpg` | JPEG `1344×756` (16:9, non-4K) | `744,618` | Committed & wired |
+| `BO115` | Mushroom Pepper Bowl | `/images/dishes/mushroom-pepper-bowl-bo115.jpg` | JPEG `1344×756` (16:9, non-4K) | `758,627` | Committed & wired |
+| `DE130` | Veg Deluxe Thali | `/images/dishes/veg-deluxe-thali-de130.jpg` | JPEG `1344×756` (16:9, non-4K) | `828,819` | Committed & wired |
+| `DE138` | Gulab Jamun (2) | `/images/dishes/gulab-jamun-de138.jpg` | JPEG `1344×756` (16:9, non-4K) | `676,460` | Committed & wired |
+| `DE139` | Gajar Halwa | `/images/dishes/gajar-halwa-de139.jpg` | JPEG `1344×756` (16:9, non-4K) | `749,960` | Committed & wired |
+| `WR116` | Butter Chicken Wrap | `/images/dishes/butter-chicken-wrap-wr116.jpg` | JPEG `1344×756` (16:9, non-4K) | `698,748` | Committed & wired |
+| `WR119` | Chicken Sukka Wrap | `/images/dishes/chicken-sukka-wrap-wr119.jpg` | JPEG `1344×756` (16:9, non-4K) | `807,978` | Committed & wired |
+| `WR124` | Kadai Chicken Wrap | `/images/dishes/kadai-chicken-wrap-wr124.jpg` | JPEG `1344×756` (16:9, non-4K) | `766,810` | Committed & wired |
+
+### Held Untracked Asset (`1` of `18` Confirmed `IMPORTED` SKUs)
+| SKU | Dish Name | Local File (Untracked) | Format / Verified Dimensions | Bytes | Status |
+|---|---|---|---|---:|---|
+| `BO110` | Chilli Paneer Bowl | `web/public/images/dishes/chilli-paneer-bowl-bo110.jpg` | JPEG `1344×756` (16:9, non-4K) | `786,392` | **Excluded from Git & `dishImages.ts` (`b36cfb9`)** — fallback active pending Veg/NV confirmation |
 
 ---
 
