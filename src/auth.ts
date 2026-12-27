@@ -139,7 +139,7 @@ async function sendCode(email: string, purpose: string, data: { name?: string; p
   const result = await db.$transaction(async tx => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${purpose + ":" + email}))::text`;
     const old = await tx.emailChallenge.findUnique({ where: { email_purpose: { email, purpose } } });
-    if (old && Date.now() - old.sentAt.getTime() < cooldown) return null;
+    if (old?.codeHash && old.expiresAt > new Date() && Date.now() - old.sentAt.getTime() < cooldown) return null;
     const windowActive = old && Date.now() - old.sendWindowAt.getTime() < 15 * 60_000;
     if (windowActive && old.sendCount >= 5) return null;
     const id = old?.id || randomBytes(24).toString("hex");
@@ -177,7 +177,7 @@ router.post("/register", route(async (req, res) => {
   }
   const existingChallenge = await db.emailChallenge.findUnique({
     where: { email_purpose: { email, purpose: "register" } },
-    select: { id: true, sentAt: true, sendWindowAt: true, sendCount: true, expiresAt: true },
+    select: { id: true, sentAt: true, sendWindowAt: true, sendCount: true, expiresAt: true, codeHash: true },
   });
   const result = await sendCode(email, "register", { name, passwordHash: await hashPassword(password) });
   if ("error" in result && result.status) {
@@ -185,7 +185,7 @@ router.post("/register", route(async (req, res) => {
       const windowActive = Date.now() - existingChallenge.sendWindowAt.getTime() < 15 * 60_000;
       const inCooldown = Date.now() - existingChallenge.sentAt.getTime() < cooldown;
       const canResendLater = !windowActive || existingChallenge.sendCount < 5;
-      if (inCooldown || canResendLater) {
+      if (existingChallenge.codeHash && existingChallenge.expiresAt > new Date() && (inCooldown || canResendLater)) {
         const retryAfter = inCooldown ? Math.ceil((cooldown - (Date.now() - existingChallenge.sentAt.getTime())) / 1000) : undefined;
         res.status(429).json({
           error: "This email has a pending verification. Enter the code sent to your email or resend a new code.",
