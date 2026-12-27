@@ -53,17 +53,24 @@ All `12` committed files are tracked in Git under `web/public/images/dishes/`, m
 
 ---
 
-## 3. Pending Confirmed `IMPORTED` SKUs (5 of 18 — Fallback Active)
+## 3. Pending Confirmed `IMPORTED` SKUs (`5` of `18` — Exact Workbook Rows & Prepared Prompts)
 
-All 5 SKUs below are confirmed `IMPORTED` in `docs/r24-import-report.md` and currently render `/tableturn.svg` cleanly via `dishImageForSku(sku)`.
+Source: `docs/source/BOWLFUL_BRANDS_MENU_09DEC (1).xlsx`, sheet `ALL_BRANDS`. **Do not attempt generation before quota reset (`~2026-12-28 00:49 IST`).** All 5 currently render the centered espresso `/tableturn.svg` fallback.
 
-| SKU | Dish Name | Reason Pending | Current Runtime Behavior |
-|---|---|---|---|
-| `DE131` | Chicken Thali | `HTTP 429 RESOURCE_EXHAUSTED` (reset ~4h 51m) | Graceful fallback `/tableturn.svg` |
-| `DE133` | Chole Kulche Dabba | `HTTP 429 RESOURCE_EXHAUSTED` (reset ~4h 51m) | Graceful fallback `/tableturn.svg` |
-| `DE140` | Masala Chaas | Held after `HTTP 429 RESOURCE_EXHAUSTED` quota limit | Graceful fallback `/tableturn.svg` |
-| `WR120` | Egg Bhurji Wrap | Held after `HTTP 429 RESOURCE_EXHAUSTED` quota limit | Graceful fallback `/tableturn.svg` |
-| `WR122` | Falafel Wrap | Held after `HTTP 429 RESOURCE_EXHAUSTED` quota limit | Graceful fallback `/tableturn.svg` |
+| SKU | Sheet & Row | Brand | Dish Name | `BASE_PREP` | `PACKAGING` | `VEG/NV` | `LIVE` | Source Note / Readiness |
+|---|---|---|---|---|---|---|---|---|
+| `WR120` | `ALL_BRANDS` #20 | `WrapStreet` | Egg Bhurji Wrap | `EGG BHURJI` | `foil+bag` | `NV` | `Y` | Clean — ready after quota reset |
+| `DE131` | `ALL_BRANDS` #24 | `Desi Dabba` | Chicken Thali | `Thali assembly` | `DD-5CP` | `Non-Veg` | `Y` | Clean — ready after quota reset *(5-compartment thali; avoid inventing unconfirmed side names)* |
+| `DE133` | `ALL_BRANDS` #29 | `Desi Dabba` | Chole Kulche Dabba | `Chole` | `DD-5CP` | **`Non-Veg`** | `Y` | **Source conflict found:** `Chole` base dish flagged `Non-Veg` in workbook column `J29` — hold image until client confirms Veg vs Non-Veg (like `BO110`) |
+| `WR122` | `ALL_BRANDS` #30 | `WrapStreet` | Falafel Wrap | `Falafel` | `foil+bag` | `Veg` | `Y` | Clean — ready after quota reset |
+| `DE140` | `ALL_BRANDS` #41 | `Desi Dabba` | Masala Chaas | `Beverage` | `BTL-300` | `Veg` | **`N`** | Clean — note marked `LIVE = N` in workbook |
+
+### Prepared Source-Grounded Prompts (No Invented Ingredients or Branding)
+- **`WR120` (*Egg Bhurji Wrap* — `WrapStreet`):** Photorealistic 16:9 restaurant photograph of a freshly rolled Indian Egg Bhurji Wrap, sliced cleanly to show spiced scrambled egg filling inside a flatbread wrap on parchment paper over a dark-wood table, natural studio lighting, shallow depth of field, no text, no watermark, no logos.
+- **`DE131` (*Chicken Thali* — `Desi Dabba`):** Photorealistic 16:9 restaurant photograph of an Indian Chicken Thali served in a neat 5-compartment meal tray (spiced chicken curry centerpiece with simple accompanying thali portions and flatbread), dark-wood table, natural studio lighting, shallow depth of field, no text, no watermark, no logos.
+- **`DE133` (*Chole Kulche Dabba* — `Desi Dabba`, *hold until `VEG/NV` confirmed*):** Photorealistic 16:9 restaurant photograph of Chole Kulche Dabba featuring chickpea curry (chole) and flatbread (kulche) in a neat 5-compartment meal tray on a dark-wood table, natural studio lighting, shallow depth of field, no text, no watermark, no logos.
+- **`WR122` (*Falafel Wrap* — `WrapStreet`):** Photorealistic 16:9 restaurant photograph of a vegetarian Falafel Wrap, sliced cleanly to show golden falafel inside a flatbread wrap on parchment paper over a dark-wood table, natural studio lighting, shallow depth of field, no text, no watermark, no logos.
+- **`DE140` (*Masala Chaas* — `Desi Dabba`, `LIVE = N`):** Photorealistic 16:9 restaurant photograph of chilled Indian Masala Chaas (spiced buttermilk) in a clean transparent glass bottle/glass beside subtle whole cumin/herb accents on a dark-wood table, natural studio lighting, shallow depth of field, no text, no watermark, no logos.
 
 ---
 
