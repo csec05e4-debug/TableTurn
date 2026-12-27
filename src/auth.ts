@@ -13,7 +13,6 @@ const lifetime = 8 * 60 * 60;
 const codeLifetime = 10 * 60_000;
 const cooldown = 60_000;
 const cookieName = "tableturn_session";
-const txOptions = { maxWait: 10_000, timeout: 15_000 };
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 const route = (fn: (req: Request, res: Response) => Promise<void>): RequestHandler =>
   (req, res, next) => { void fn(req, res).catch(next); };
