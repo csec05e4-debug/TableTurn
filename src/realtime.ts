@@ -35,19 +35,25 @@ export function attachRealtime(httpServer: HttpServer): Server {
       const user = session.user;
       socket.data.user = { id: user.id, role: user.role, companyId: user.companyId, outletId: user.outletId, assignedStation: user.assignedStation };
       // Scoped rooms so tenants never receive another company's events.
+      // Unassigned legacy users join company:shared ONLY in a single-company database.
+      const singleCompany = user.companyId
+        ? false
+        : (await db.company.findMany({ select: { id: true }, take: 2 })).length <= 1;
       if (user.companyId) {
         socket.join(`company:${user.companyId}`);
-      } else {
+      } else if (singleCompany) {
         socket.join("company:shared");
       }
       if (user.outletId) socket.join(`outlet:${user.outletId}`);
       if (user.assignedStation) socket.join(`station:${user.assignedStation}`);
       if (user.role === "ADMIN" || user.role === "SHIFT_LEAD") {
-        const scope = user.companyId ? `company:${user.companyId}` : "company:shared";
-        if (user.outletId) {
-          socket.join(`shift-lead:${scope}:outlet:${user.outletId}`);
-        } else {
-          socket.join(`shift-lead:${scope}`);
+        const scope = user.companyId ? `company:${user.companyId}` : (singleCompany ? "company:shared" : null);
+        if (scope) {
+          if (user.outletId) {
+            socket.join(`shift-lead:${scope}:outlet:${user.outletId}`);
+          } else {
+            socket.join(`shift-lead:${scope}`);
+          }
         }
       }
       next();

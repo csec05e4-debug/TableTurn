@@ -1,4 +1,5 @@
 import { Router, Request, Response, RequestHandler } from "express";
+import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { assertCompanyScope, assertOutletScope, getSessionUser, requireRoles, ROLE_GROUPS } from "./permissions";
 
@@ -124,40 +125,83 @@ catalogRouter.post("/dishes", requireRoles(...ROLE_GROUPS.menuImport), route(asy
     resolvedBases.push({ baseId: base.id, partName: (link.partName || "").trim(), station });
   }
 
-  const companyId = user.companyId ?? (typeof req.body?.companyId === "string" ? req.body.companyId : null);
-  const dish = await db.dish.upsert({
+  const requestedCompanyId = typeof req.body?.companyId === "string"
+    ? (req.body.companyId.trim() || null)
+    : undefined;
+  let companyId: string | null;
+  if (user.companyId) {
+    if (requestedCompanyId !== undefined && requestedCompanyId !== user.companyId) {
+      res.status(404).json({ error: "Company not found." }); return;
+    }
+    companyId = user.companyId;
+  } else {
+    if (!user.singleCompany) {
+      res.status(404).json({ error: "Company not found." }); return;
+    }
+    if (requestedCompanyId) {
+      const company = await db.company.findUnique({ where: { id: requestedCompanyId }, select: { id: true } });
+      if (!company) { res.status(404).json({ error: "Company not found." }); return; }
+      companyId = company.id;
+    } else {
+      companyId = null;
+    }
+  }
+
+  const dishInclude = { brand: true, bases: { include: { base: true } } };
+  const dishData = {
+    name,
+    isVeg,
+    prepMinutes,
+    packagingCode,
+    timeSlot,
+    sitePricePaise,
+    zomatoPricePaise,
+    swiggyPricePaise,
+    appPricePaise,
+    appPriceConflict,
+  };
+
+  // Race-safe create/update: never use ON CONFLICT DO UPDATE across companies.
+  const existingDish = await db.dish.findUnique({
     where: { brandId_sku: { brandId: brand.id, sku } },
-    create: {
-      companyId,
-      brandId: brand.id,
-      sku,
-      name,
-      isVeg,
-      prepMinutes,
-      packagingCode,
-      timeSlot,
-      sitePricePaise,
-      zomatoPricePaise,
-      swiggyPricePaise,
-      appPricePaise,
-      appPriceConflict,
-      approved: Boolean(req.body?.approved),
-      bases: { create: resolvedBases },
-    },
-    update: {
-      name,
-      isVeg,
-      prepMinutes,
-      packagingCode,
-      timeSlot,
-      sitePricePaise,
-      zomatoPricePaise,
-      swiggyPricePaise,
-      appPricePaise,
-      appPriceConflict,
-    },
-    include: { brand: true, bases: { include: { base: true } } },
+    select: { id: true, companyId: true },
   });
+  let dish;
+  if (existingDish) {
+    if (!assertCompanyScope(user, existingDish.companyId)) {
+      res.status(404).json({ error: "Dish not found." }); return;
+    }
+    const updated = await db.dish.updateMany({
+      where: {
+        id: existingDish.id,
+        ...(user.companyId ? { companyId: user.companyId } : {}),
+      },
+      data: dishData,
+    });
+    if (updated.count === 0) {
+      res.status(404).json({ error: "Dish not found." }); return;
+    }
+    dish = await db.dish.findUnique({ where: { id: existingDish.id }, include: dishInclude });
+  } else {
+    try {
+      dish = await db.dish.create({
+        data: {
+          companyId,
+          brandId: brand.id,
+          sku,
+          ...dishData,
+          approved: Boolean(req.body?.approved),
+          bases: { create: resolvedBases },
+        },
+        include: dishInclude,
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+        res.status(404).json({ error: "Dish not found." }); return;
+      }
+      throw err;
+    }
+  }
   res.status(201).json(dish);
 }));
 
@@ -227,7 +271,10 @@ catalogRouter.get("/outlets/:id/switch-off-list", requireRoles(...ROLE_GROUPS.or
     db.outletBaseStatus.findMany({ where: { outletId: outlet.id, soldOut: true }, include: { base: true } }),
     db.brandOutletStatus.findMany({ where: { outletId: outlet.id, stopped: true }, include: { brand: true } }),
     db.dish.findMany({
-      where: { active: true },
+      where: {
+        active: true,
+        ...(outlet.companyId ? { OR: [{ companyId: outlet.companyId }, { companyId: null }] } : {}),
+      },
       include: { brand: true, bases: true, outletPrices: { where: { outletId: outlet.id } } },
     }),
   ]);

@@ -1,4 +1,5 @@
 import { Router, Request, Response, RequestHandler } from "express";
+import { Prisma } from "@prisma/client";
 import { db, txOptions } from "./db";
 import { assertCompanyScope, getSessionUser, requireRoles, ROLE_GROUPS } from "./permissions";
 
@@ -49,6 +50,9 @@ function parsePrepMinutes(raw: unknown): { minutes: number | null; warning?: str
 // R24 — Stage & validate menu workbook rows without silently fixing unresolved conflicts.
 importsRouter.post("/imports/menu", requireRoles(...ROLE_GROUPS.menuImport), route(async (req, res) => {
   const user = getSessionUser(res);
+  if (!user.companyId && !user.singleCompany) {
+    res.status(404).json({ error: "Company not found." }); return;
+  }
   const fileName = typeof req.body?.fileName === "string" ? req.body.fileName.trim().slice(0, 120) : "menu-import.xlsx";
   const dishRows: Record<string, unknown>[] = Array.isArray(req.body?.dishes) ? req.body.dishes : [];
   const baseRows: Record<string, unknown>[] = Array.isArray(req.body?.bases) ? req.body.bases : [];
@@ -180,6 +184,8 @@ importsRouter.post("/imports/:id/commit", requireRoles(...ROLE_GROUPS.menuImport
 
   let imported = 0;
   let skipped = 0;
+  let conflictSku: string | null = null;
+  let skuRaceConflict = false;
   await db.$transaction(async (tx) => {
     for (const row of batch.rows) {
       if (row.status === "IMPORTED") { skipped++; continue; }
@@ -205,40 +211,55 @@ importsRouter.post("/imports/:id/commit", requireRoles(...ROLE_GROUPS.menuImport
         const brandName = String(raw.brand ?? "").trim();
         const brand = await tx.brand.findUnique({ where: { name: brandName } });
         if (!brand) { skipped++; continue; }
+        const existingDish = await tx.dish.findUnique({
+          where: { brandId_sku: { brandId: brand.id, sku: row.sku } },
+          select: { id: true, companyId: true },
+        });
+        if (existingDish && (
+          (batch.companyId ? existingDish.companyId !== batch.companyId : !assertCompanyScope(user, existingDish.companyId))
+        )) {
+          conflictSku = row.sku;
+          throw new Error("SKU_COMPANY_CONFLICT");
+        }
         const zomato = raw.zomatoPricePaise !== undefined ? Number(raw.zomatoPricePaise) : null;
         const swiggy = raw.swiggyPricePaise !== undefined ? Number(raw.swiggyPricePaise) : null;
         const site = raw.sitePricePaise !== undefined ? Number(raw.sitePricePaise) : null;
         const appPrice = zomato !== null && swiggy !== null ? Math.max(zomato, swiggy) : (zomato ?? swiggy ?? site);
         const prep = parsePrepMinutes(raw.prepMinutes ?? raw.prepTime).minutes ?? 15;
-        await tx.dish.upsert({
-          where: { brandId_sku: { brandId: brand.id, sku: row.sku } },
-          create: {
-            companyId: batch.companyId,
-            brandId: brand.id,
-            sku: row.sku,
-            name: row.name,
-            isVeg: Boolean(raw.isVeg),
-            prepMinutes: prep,
-            packagingCode: typeof raw.packagingCode === "string" ? raw.packagingCode.trim() : null,
-            sitePricePaise: site,
-            zomatoPricePaise: zomato,
-            swiggyPricePaise: swiggy,
-            appPricePaise: appPrice,
-            appPriceConflict: zomato !== null && swiggy !== null && zomato !== swiggy,
-            approved: true,
-          },
-          update: {
-            name: row.name,
-            isVeg: Boolean(raw.isVeg),
-            prepMinutes: prep,
-            packagingCode: typeof raw.packagingCode === "string" ? raw.packagingCode.trim() : null,
-            sitePricePaise: site,
-            zomatoPricePaise: zomato,
-            swiggyPricePaise: swiggy,
-            appPricePaise: appPrice,
-            approved: true,
-          },
-        });
+        const dishFields = {
+          name: row.name,
+          isVeg: Boolean(raw.isVeg),
+          prepMinutes: prep,
+          packagingCode: typeof raw.packagingCode === "string" ? raw.packagingCode.trim() : null,
+          sitePricePaise: site,
+          zomatoPricePaise: zomato,
+          swiggyPricePaise: swiggy,
+          appPricePaise: appPrice,
+          approved: true,
+        };
+        if (existingDish) {
+          const updated = await tx.dish.updateMany({
+            where: {
+              id: existingDish.id,
+              ...(batch.companyId ? { companyId: batch.companyId } : {}),
+            },
+            data: dishFields,
+          });
+          if (updated.count === 0) {
+            conflictSku = row.sku;
+            throw new Error("SKU_COMPANY_CONFLICT");
+          }
+        } else {
+          await tx.dish.create({
+            data: {
+              companyId: batch.companyId,
+              brandId: brand.id,
+              sku: row.sku,
+              ...dishFields,
+              appPriceConflict: zomato !== null && swiggy !== null && zomato !== swiggy,
+            },
+          });
+        }
         await tx.menuImportRow.update({ where: { id: row.id }, data: { status: "IMPORTED", importedAt: new Date() } });
         imported++;
       } else {
@@ -253,7 +274,29 @@ importsRouter.post("/imports/:id/commit", requireRoles(...ROLE_GROUPS.menuImport
         committedAt: new Date(),
       },
     });
-  }, txOptions);
+  }, txOptions).catch((err) => {
+    if (err instanceof Error && err.message === "SKU_COMPANY_CONFLICT") return;
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      const target = err.meta?.target;
+      const isDishBrandSku = Array.isArray(target)
+        ? target.includes("brandId") && target.includes("sku")
+        : typeof target === "string" && target.includes("brandId") && target.includes("sku");
+      if (isDishBrandSku) {
+        skuRaceConflict = true;
+        return;
+      }
+    }
+    throw err;
+  });
+
+  if (conflictSku || skuRaceConflict) {
+    res.status(409).json({
+      error: conflictSku
+        ? `Cannot import SKU "${conflictSku}" because it is already owned by another company.`
+        : "Cannot import dish because the brand/SKU is already owned by another company.",
+    });
+    return;
+  }
 
   res.json({ batchId: batch.id, imported, skipped });
 }));

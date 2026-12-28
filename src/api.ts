@@ -125,8 +125,22 @@ protectedApi.patch("/users/:id/role", route(async (req, res) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(76412031)::text`;
     const actor = await tx.user.findUnique({ where: { id: currentUser.id }, select: { role: true, companyId: true } });
     if (actor?.role !== UserRole.ADMIN) return "forbidden";
-    const target = await tx.user.findUnique({ where: { id: req.params.id }, select: { role: true, companyId: true } });
+    const target = await tx.user.findUnique({ where: { id: req.params.id }, select: { role: true, companyId: true, outletId: true } });
     if (!target || (actor.companyId && target.companyId !== actor.companyId)) return "missing";
+    if (actor.companyId && nextCompanyId !== undefined && nextCompanyId !== actor.companyId) return "company_missing";
+    if (nextCompanyId !== undefined && nextCompanyId !== null) {
+      const company = await tx.company.findUnique({ where: { id: nextCompanyId }, select: { id: true } });
+      if (!company) return "company_missing";
+    }
+    const effectiveCompanyId = nextCompanyId !== undefined ? nextCompanyId : target.companyId;
+    const effectiveOutletId = nextOutletId !== undefined ? nextOutletId : target.outletId;
+    if (effectiveOutletId && (nextOutletId !== undefined || nextCompanyId !== undefined)) {
+      const outlet = await tx.outlet.findUnique({ where: { id: effectiveOutletId }, select: { companyId: true } });
+      if (!outlet) return "outlet_missing";
+      if (actor.companyId && outlet.companyId !== actor.companyId) return "outlet_missing";
+      if (effectiveCompanyId && outlet.companyId !== effectiveCompanyId) return "outlet_mismatch";
+      if (!effectiveCompanyId && nextCompanyId === null) return "outlet_mismatch";
+    }
     if (target.role === UserRole.ADMIN && role !== UserRole.ADMIN && await tx.user.count({ where: { role: UserRole.ADMIN } }) <= 1) return "last";
     await tx.user.update({
       where: { id: req.params.id },
@@ -141,6 +155,9 @@ protectedApi.patch("/users/:id/role", route(async (req, res) => {
   }, txOptions);
   if (result === "forbidden") { res.status(403).json({ error: "Administrator access required." }); return; }
   if (result === "missing") { res.status(404).json({ error: "Account not found." }); return; }
+  if (result === "company_missing") { res.status(404).json({ error: "Company not found." }); return; }
+  if (result === "outlet_missing") { res.status(404).json({ error: "Outlet not found." }); return; }
+  if (result === "outlet_mismatch") { res.status(400).json({ error: "Selected outlet does not belong to the target company." }); return; }
   if (result === "last") { res.status(400).json({ error: "Keep at least one administrator." }); return; }
   res.json({ ok: true });
 }));

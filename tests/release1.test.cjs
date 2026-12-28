@@ -150,6 +150,30 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       // Existing HANDOVER_LOCKED audit event must still be preserved!
       assert.ok(cancelAudit.data.auditEvents.some(e => e.action === "HANDOVER_LOCKED"));
 
+      // 1e. Cancelled orders must not trigger D-32 delay flags, reheat, late-decision overwrite, or reminder jobs.
+      const cancelledDelay = await call(`/orders/${lockOrder.data.id}/delay-status`, "GET", undefined, shiftLeadA);
+      assert.equal(cancelledDelay.status, 200);
+      assert.equal(cancelledDelay.data.cancelled, true);
+      assert.equal(cancelledDelay.data.needsReheat, false);
+      assert.equal(cancelledDelay.data.needsShiftLeadDecision, false);
+      assert.equal((await call(`/orders/${lockOrder.data.id}/reheat`, "POST", { note: "Should fail" }, shiftLeadA)).status, 409);
+      assert.equal((await call(`/orders/${lockOrder.data.id}/late-decision`, "POST", { decision: "HOLD", reason: "Should fail" }, shiftLeadA)).status, 409);
+      const stillCancelled = await db.order.findUnique({ where: { id: lockOrder.data.id }, select: { lateDecision: true } });
+      assert.equal(stillCancelled.lateDecision, "CANCELLED");
+      const { processOpsJob } = require("../dist/queue.js");
+      const skip15 = await processOpsJob({
+        data: { kind: "d32.delay.check", orderId: lockOrder.data.id, companyId: compA.id, outletId: hsr.id, thresholdMinutes: 15 },
+      });
+      const skip30 = await processOpsJob({
+        data: { kind: "d32.delay.check", orderId: lockOrder.data.id, companyId: compA.id, outletId: hsr.id, thresholdMinutes: 30 },
+      });
+      assert.deepEqual(skip15, { processed: false, skipped: "order-cancelled" });
+      assert.deepEqual(skip30, { processed: false, skipped: "order-cancelled" });
+      const reminderEvents = await db.orderAuditEvent.count({
+        where: { orderId: lockOrder.data.id, action: { in: ["D32_REMINDER_15M_SENT", "D32_REMINDER_30M_SENT"] } },
+      });
+      assert.equal(reminderEvents, 0);
+
       // 2. R5: Stations CRUD & role checks.
       assert.equal((await call("/stations", "POST", { outletId: hsr.id, name: "Veg Mini Station" }, viewerA)).status, 403);
       const st = await call("/stations", "POST", { outletId: hsr.id, name: "Veg Mini Station", code: "VM-1" }, adminA);
@@ -172,6 +196,61 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.equal(goodDish.status, 201);
       assert.equal(goodDish.data.appPricePaise, 21500);
       assert.equal(goodDish.data.appPriceConflict, true);
+
+      // 3b. Hardened POST /dishes cross-company & unassigned-user regression tests.
+      const unassignedChef = await mkUser("unassignedChef", "HEAD_CHEF", null, null);
+      assert.equal((await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-UNAUTH-1", name: "Arbitrary Company Bowl", isVeg: true, prepMinutes: 10,
+        companyId: compB.id, bases: [{ baseName: "Veg Mini" }],
+      }, unassignedChef)).status, 404);
+      assert.equal((await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-SPOOF-1", name: "Spoofed Company Bowl", isVeg: true, prepMinutes: 10,
+        companyId: compB.id, bases: [{ baseName: "Veg Mini" }],
+      }, adminA)).status, 404);
+      assert.equal((await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-TEST-1", name: "Hijacked Bowl", isVeg: true, prepMinutes: 10,
+        sitePricePaise: 100, bases: [{ baseName: "Veg Mini" }],
+      }, adminB)).status, 404);
+      const preservedDish = await db.dish.findUnique({ where: { id: goodDish.data.id } });
+      assert.equal(preservedDish.name, "Classic Veg Mini Bowl");
+      assert.equal(preservedDish.companyId, compA.id);
+      assert.equal((await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-TEST-1", name: "Classic Veg Mini Bowl", isVeg: true, prepMinutes: 12,
+        sitePricePaise: 14900, zomatoPricePaise: 19900, swiggyPricePaise: 21500, approved: true,
+        bases: [{ baseName: "Veg Mini" }],
+      }, adminA)).status, 201);
+
+      // Concurrent POST /dishes race for brand+SKU: strictly one succeeds (201) and the other is denied (404).
+      const [raceA, raceB] = await Promise.all([
+        call("/dishes", "POST", {
+          brand: "Bowlful", sku: "BO-RACE-1", name: "Company A Race Bowl", isVeg: true, prepMinutes: 10,
+          sitePricePaise: 12000, bases: [{ baseName: "Veg Mini" }],
+        }, adminA),
+        call("/dishes", "POST", {
+          brand: "Bowlful", sku: "BO-RACE-1", name: "Company B Race Bowl", isVeg: true, prepMinutes: 10,
+          sitePricePaise: 13000, bases: [{ baseName: "Veg Mini" }],
+        }, adminB),
+      ]);
+      assert.deepEqual([raceA.status, raceB.status].sort((x, y) => x - y), [201, 404]);
+      const raceWinner = await db.dish.findFirst({ where: { sku: "BO-RACE-1" } });
+      assert.ok(raceWinner);
+      assert.equal(raceWinner.companyId, raceA.status === 201 ? compA.id : compB.id);
+      assert.equal(raceWinner.name, raceA.status === 201 ? "Company A Race Bowl" : "Company B Race Bowl");
+
+      // 3c. Hardened PATCH /users/:id/role tenant & outlet ownership regression tests.
+      const staffA = await db.user.create({
+        data: { name: "Staff A", email: `staffa-${randomBytes(4).toString("hex")}@example.test`, passwordHash: pwHash, role: "ORDER_DESK", companyId: compA.id, outletId: hsr.id },
+      });
+      const platformAdmin = await mkUser("platformAdmin", "ADMIN", null, null);
+      assert.equal((await call(`/users/${staffA.id}/role`, "PATCH", { role: "ORDER_DESK", companyId: compB.id }, adminA)).status, 404);
+      assert.equal((await call(`/users/${staffA.id}/role`, "PATCH", { role: "ORDER_DESK", outletId: rivalOutlet.id }, adminA)).status, 404);
+      assert.equal((await call(`/users/${staffA.id}/role`, "PATCH", { role: "ORDER_DESK", companyId: "" }, adminA)).status, 404);
+      assert.equal((await call(`/users/${staffA.id}/role`, "PATCH", { role: "PACKER", outletId: wf.id }, adminA)).status, 200);
+      assert.equal((await call(`/users/${staffA.id}/role`, "PATCH", { role: "ORDER_DESK", companyId: "nonexistent-co-id" }, platformAdmin)).status, 404);
+      assert.equal((await call(`/users/${staffA.id}/role`, "PATCH", { role: "ORDER_DESK", companyId: compB.id, outletId: hsr.id }, platformAdmin)).status, 400);
+      assert.equal((await call(`/users/${staffA.id}/role`, "PATCH", { role: "ORDER_DESK", companyId: compB.id, outletId: rivalOutlet.id }, platformAdmin)).status, 200);
+      const reassigned = await db.user.findUnique({ where: { id: staffA.id }, select: { role: true, companyId: true, outletId: true } });
+      assert.deepEqual(reassigned, { role: "ORDER_DESK", companyId: compB.id, outletId: rivalOutlet.id });
 
       // 4. R12 & R11: Server-side pricing ignores client totals; DIRECT adds +3 min buffer; ZOMATO honors appPromisedAt.
       const beforeDirect = Date.now();
@@ -219,6 +298,25 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const afterDelay = await call(`/orders/${directOrder.data.id}/delay-status`, "GET", undefined, shiftLeadA);
       assert.ok(afterDelay.data.auditEvents.length >= 2);
 
+      // Concurrent cancel vs late-decision race: FOR UPDATE serialization prevents overwriting CANCELLED.
+      const raceOrder = await call("/orders", "POST", {
+        outletId: hsr.id, brand: "Bowlful", source: "DIRECT",
+        items: [{ name: "Race Cancel Bowl", quantity: 1, prepMinutes: 10, isVeg: true }],
+      }, orderDeskA);
+      assert.equal(raceOrder.status, 201);
+      await db.order.update({
+        where: { id: raceOrder.data.id },
+        data: { status: "PACKED", readyAt: new Date(Date.now() - 35 * 60_000), packedAt: new Date(Date.now() - 32 * 60_000) },
+      });
+      const [cancelRace, decisionRace] = await Promise.all([
+        call(`/orders/${raceOrder.data.id}/cancel`, "POST", { note: "Customer cancelled during race" }, shiftLeadA),
+        call(`/orders/${raceOrder.data.id}/late-decision`, "POST", { decision: "HOLD", reason: "Concurrent hold attempt" }, shiftLeadA),
+      ]);
+      const finalRaceOrder = await db.order.findUnique({ where: { id: raceOrder.data.id }, select: { lateDecision: true } });
+      assert.equal(cancelRace.status, 200);
+      assert.ok([200, 409].includes(decisionRace.status), `Unexpected late-decision status: ${decisionRace.status}`);
+      assert.equal(finalRaceOrder.lateDecision, "CANCELLED");
+
       // 6. R2, R8, R21, R22: Brand-day stop, guest menu sold-out propagation, and switch-off list.
       assert.equal((await call(`/public/outlets/${hsr.id}/menu`)).data.items.some(i => i.sku === "BO-TEST-1"), true);
       assert.equal((await call(`/outlets/${hsr.id}/veg-mini`, "PUT", { soldOut: true }, adminA)).status, 200);
@@ -230,6 +328,36 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.ok(swOff.data.soldOutBases.includes("Veg Mini"));
       assert.ok(swOff.data.switchOffDishes.some(d => d.sku === "BO-TEST-1"));
 
+      // 6b. Switch-off list tenant isolation: own + shared (companyId=null) allowed; other company's private dish never leaks.
+      const bowlfulBrand = await db.brand.findUnique({ where: { name: "Bowlful" } });
+      await db.dish.create({
+        data: {
+          companyId: compB.id, brandId: bowlfulBrand.id, sku: "BO-RIVAL-SW", name: "Rival Private Bowl",
+          isVeg: true, prepMinutes: 10, approved: true, bases: { create: [{ baseId: vegMini.id, partName: "Main", station: "Veg Mini Station" }] },
+        },
+      });
+      await db.dish.create({
+        data: {
+          companyId: null, brandId: bowlfulBrand.id, sku: "BO-SHARED-SW", name: "Shared Base Bowl",
+          isVeg: true, prepMinutes: 10, approved: true, bases: { create: [{ baseId: vegMini.id, partName: "Main", station: "Veg Mini Station" }] },
+        },
+      });
+      await db.outletBaseStatus.upsert({
+        where: { outletId_baseId: { outletId: rivalOutlet.id, baseId: vegMini.id } },
+        create: { outletId: rivalOutlet.id, baseId: vegMini.id, soldOut: true },
+        update: { soldOut: true },
+      });
+      const swOffA2 = await call(`/outlets/${hsr.id}/switch-off-list`, "GET", undefined, orderDeskA);
+      assert.equal(swOffA2.status, 200);
+      assert.ok(swOffA2.data.switchOffDishes.some(d => d.sku === "BO-TEST-1"));
+      assert.ok(swOffA2.data.switchOffDishes.some(d => d.sku === "BO-SHARED-SW"));
+      assert.equal(swOffA2.data.switchOffDishes.some(d => d.sku === "BO-RIVAL-SW"), false);
+      const swOffB = await call(`/outlets/${rivalOutlet.id}/switch-off-list`, "GET", undefined, adminB);
+      assert.equal(swOffB.status, 200);
+      assert.ok(swOffB.data.switchOffDishes.some(d => d.sku === "BO-RIVAL-SW"));
+      assert.ok(swOffB.data.switchOffDishes.some(d => d.sku === "BO-SHARED-SW"));
+      assert.equal(swOffB.data.switchOffDishes.some(d => d.sku === "BO-TEST-1"), false);
+
       assert.equal((await call(`/outlets/${hsr.id}/brands/Bowlful/status`, "PUT", { stopped: true, reason: "Staff shortage" }, shiftLeadA)).status, 200);
       const stoppedOrder = await call("/orders", "POST", {
         outletId: hsr.id, brand: "Bowlful", source: "DIRECT",
@@ -240,6 +368,10 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
 
       // 7. R24/R25: Menu import staging, conflict detection, and idempotent commit.
       assert.equal((await call("/imports/menu", "POST", { dishes: [] }, orderDeskA)).status, 403);
+      assert.equal((await call("/imports/menu", "POST", {
+        fileName: "unassigned-attempt.xlsx",
+        dishes: [{ sku: "BO-UNASS-1", brand: "Bowlful", name: "No Company Bowl", isVeg: true, prepMinutes: 10 }],
+      }, unassignedChef)).status, 404);
       const staged = await call("/imports/menu", "POST", {
         fileName: "test-workbook.xlsx",
         bases: [
@@ -264,14 +396,64 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.equal(commit2.status, 200);
       assert.equal(commit2.data.imported, 0);
 
-      // 8. R23: Daily summary report reconciles orders and sales (includes directOrder, appOrder, lockOrder).
+      // 7b. Hardened R25 cross-company SKU ownership check on import commit.
+      const sameCoUpdate = await call("/imports/menu", "POST", {
+        fileName: "same-company-update.xlsx",
+        dishes: [
+          { sku: "BO-VALID-1", brand: "Bowlful", name: "Valid Bowl Updated", isVeg: true, prepMinutes: 11, packagingCode: "PKG-1", sitePricePaise: 15500, zomatoPricePaise: 18500, swiggyPricePaise: 18500, bases: ["Veg Mini"] },
+        ],
+      }, adminA);
+      assert.equal(sameCoUpdate.status, 201);
+      assert.equal((await call(`/imports/${sameCoUpdate.data.id}/commit`, "POST", undefined, adminA)).status, 200);
+      const updatedValidDish = await db.dish.findFirst({ where: { sku: "BO-VALID-1" } });
+      assert.equal(updatedValidDish.name, "Valid Bowl Updated");
+      assert.equal(updatedValidDish.companyId, compA.id);
+
+      const rivalBatch = await call("/imports/menu", "POST", {
+        fileName: "rival-collision.xlsx",
+        dishes: [
+          { sku: "BO-VALID-1", brand: "Bowlful", name: "Rival Overwrite Attempt", isVeg: true, prepMinutes: 9, packagingCode: "PKG-X", sitePricePaise: 100, zomatoPricePaise: 100, swiggyPricePaise: 100, bases: ["Veg Mini"] },
+        ],
+      }, adminB);
+      assert.equal(rivalBatch.status, 201);
+      const rivalCommit = await call(`/imports/${rivalBatch.data.id}/commit`, "POST", undefined, adminB);
+      assert.equal(rivalCommit.status, 409);
+      const intactValidDish = await db.dish.findFirst({ where: { sku: "BO-VALID-1" } });
+      assert.equal(intactValidDish.name, "Valid Bowl Updated");
+      assert.equal(intactValidDish.companyId, compA.id);
+      assert.equal(intactValidDish.sitePricePaise, 15500);
+
+      // 7c. Concurrent cross-company import commit race for the same new (brandId, sku): strictly [200, 409].
+      const [impRaceBatchA, impRaceBatchB] = await Promise.all([
+        call("/imports/menu", "POST", {
+          fileName: "race-import-a.xlsx",
+          dishes: [{ sku: "BO-IMP-RACE-1", brand: "Bowlful", name: "Import Race A", isVeg: true, prepMinutes: 10, packagingCode: "PKG-A", sitePricePaise: 14000, zomatoPricePaise: 17000, swiggyPricePaise: 17000, bases: ["Veg Mini"] }],
+        }, adminA),
+        call("/imports/menu", "POST", {
+          fileName: "race-import-b.xlsx",
+          dishes: [{ sku: "BO-IMP-RACE-1", brand: "Bowlful", name: "Import Race B", isVeg: true, prepMinutes: 10, packagingCode: "PKG-B", sitePricePaise: 15000, zomatoPricePaise: 18000, swiggyPricePaise: 18000, bases: ["Veg Mini"] }],
+        }, adminB),
+      ]);
+      assert.equal(impRaceBatchA.status, 201);
+      assert.equal(impRaceBatchB.status, 201);
+      const [impCommitA, impCommitB] = await Promise.all([
+        call(`/imports/${impRaceBatchA.data.id}/commit`, "POST", undefined, adminA),
+        call(`/imports/${impRaceBatchB.data.id}/commit`, "POST", undefined, adminB),
+      ]);
+      assert.deepEqual([impCommitA.status, impCommitB.status].sort((x, y) => x - y), [200, 409]);
+      const impWinner = await db.dish.findFirst({ where: { sku: "BO-IMP-RACE-1" } });
+      assert.ok(impWinner);
+      assert.equal(impWinner.companyId, impCommitA.status === 200 ? compA.id : compB.id);
+      assert.equal(impWinner.name, impCommitA.status === 200 ? "Import Race A" : "Import Race B");
+
+      // 8. R23: Daily summary report reconciles orders and sales (includes directOrder, appOrder, lockOrder, raceOrder).
       const today = new Date().toISOString().slice(0, 10);
       const rep = await call(`/reports/day?outletId=${hsr.id}&date=${today}`, "GET", undefined, shiftLeadA);
       assert.equal(rep.status, 200);
-      assert.equal(rep.data.totalOrders, 3);
+      assert.equal(rep.data.totalOrders, 4);
       assert.equal(rep.data.totalSalesPaise, 29800 + 21500);
-      assert.equal(rep.data.byBrand.Bowlful.orders, 3);
-      assert.equal(rep.data.bySource.DIRECT, 2);
+      assert.equal(rep.data.byBrand.Bowlful.orders, 4);
+      assert.equal(rep.data.bySource.DIRECT, 3);
       assert.equal(rep.data.bySource.ZOMATO, 1);
     } finally {
       child.kill();

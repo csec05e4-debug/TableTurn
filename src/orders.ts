@@ -667,16 +667,18 @@ ordersRouter.get("/orders/:id/delay-status", route(async (req, res) => {
     res.status(404).json({ error: "Order not found." }); return;
   }
   const refTime = order.readyAt ?? order.packedAt;
-  const elapsedMinutes = (order.status !== OrderStatus.HANDED_OVER && refTime)
+  const isCancelled = order.lateDecision === "CANCELLED";
+  const elapsedMinutes = (!isCancelled && order.status !== OrderStatus.HANDED_OVER && refTime)
     ? Math.max(0, Math.floor((Date.now() - refTime.getTime()) / 60_000))
     : 0;
   res.json({
     orderId: order.id,
     orderNumber: order.orderNumber,
     status: order.status,
+    cancelled: isCancelled,
     elapsedMinutesSinceReady: elapsedMinutes,
-    needsReheat: order.status !== OrderStatus.HANDED_OVER && elapsedMinutes >= 15,
-    needsShiftLeadDecision: order.status !== OrderStatus.HANDED_OVER && elapsedMinutes >= 30,
+    needsReheat: !isCancelled && order.status !== OrderStatus.HANDED_OVER && elapsedMinutes >= 15,
+    needsShiftLeadDecision: !isCancelled && order.status !== OrderStatus.HANDED_OVER && elapsedMinutes >= 30,
     reheatMarkedAt: order.reheatMarkedAt,
     lateDecision: order.lateDecision,
     lateDecisionBy: order.lateDecisionBy,
@@ -688,21 +690,25 @@ ordersRouter.get("/orders/:id/delay-status", route(async (req, res) => {
 
 ordersRouter.post("/orders/:id/reheat", requireRoles(...ROLE_GROUPS.packing), route(async (req, res) => {
   const user = getSessionUser(res);
-  const order = await db.order.findUnique({ where: { id: req.params.id }, include: { outlet: true } });
-  if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
-    res.status(404).json({ error: "Order not found." }); return;
-  }
-  if (order.status === OrderStatus.HANDED_OVER) {
-    res.status(400).json({ error: "Order has already been handed over." }); return;
-  }
-  const refTime = order.readyAt ?? order.packedAt;
-  const elapsedMinutes = refTime ? Math.floor((Date.now() - refTime.getTime()) / 60_000) : 0;
-  if (elapsedMinutes < 15) {
-    res.status(400).json({ error: `Re-heat check applies at 15+ minutes waiting (${elapsedMinutes} min elapsed).` }); return;
-  }
   const note = typeof req.body?.note === "string" ? req.body.note.trim().slice(0, 200) : null;
   const now = new Date();
-  const updated = await db.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${req.params.id} FOR UPDATE`;
+    const order = await tx.order.findUnique({ where: { id: req.params.id }, include: { outlet: true } });
+    if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+      return { kind: "missing" as const };
+    }
+    if (order.status === OrderStatus.HANDED_OVER) {
+      return { kind: "handed-over" as const };
+    }
+    if (order.lateDecision === "CANCELLED") {
+      return { kind: "cancelled" as const };
+    }
+    const refTime = order.readyAt ?? order.packedAt;
+    const elapsedMinutes = refTime ? Math.floor((now.getTime() - refTime.getTime()) / 60_000) : 0;
+    if (elapsedMinutes < 15) {
+      return { kind: "too-early" as const, elapsedMinutes };
+    }
     const o = await tx.order.update({ where: { id: order.id }, data: { reheatMarkedAt: now } });
     await tx.orderAuditEvent.create({
       data: {
@@ -714,10 +720,20 @@ ordersRouter.post("/orders/:id/reheat", requireRoles(...ROLE_GROUPS.packing), ro
         metadata: { elapsedMinutes },
       },
     });
-    return o;
+    return {
+      kind: "ok" as const,
+      companyId: order.companyId ?? order.outlet.companyId,
+      orderId: o.id,
+      reheatMarkedAt: o.reheatMarkedAt,
+      elapsedMinutes,
+    };
   }, txOptions);
-  emitOrderEvent("d32:reheat", order.companyId ?? order.outlet.companyId, { orderId: order.id, reheatMarkedAt: updated.reheatMarkedAt });
-  res.json({ orderId: updated.id, reheatMarkedAt: updated.reheatMarkedAt, elapsedMinutes });
+  if (outcome.kind === "missing") { res.status(404).json({ error: "Order not found." }); return; }
+  if (outcome.kind === "handed-over") { res.status(400).json({ error: "Order has already been handed over." }); return; }
+  if (outcome.kind === "cancelled") { res.status(409).json({ error: "Cannot mark a cancelled order for re-heat." }); return; }
+  if (outcome.kind === "too-early") { res.status(400).json({ error: `Re-heat check applies at 15+ minutes waiting (${outcome.elapsedMinutes} min elapsed).` }); return; }
+  emitOrderEvent("d32:reheat", outcome.companyId, { orderId: outcome.orderId, reheatMarkedAt: outcome.reheatMarkedAt });
+  res.json({ orderId: outcome.orderId, reheatMarkedAt: outcome.reheatMarkedAt, elapsedMinutes: outcome.elapsedMinutes });
 }));
 
 ordersRouter.post("/orders/:id/late-decision", requireRoles(...ROLE_GROUPS.shiftLeadOnly), route(async (req, res) => {
@@ -727,21 +743,25 @@ ordersRouter.post("/orders/:id/late-decision", requireRoles(...ROLE_GROUPS.shift
   if (!ALLOWED_LATE_DECISIONS.includes(decision) || reason.length < 3) {
     res.status(400).json({ error: `Provide a valid decision (${ALLOWED_LATE_DECISIONS.join(", ")}) and reason.` }); return;
   }
-  const order = await db.order.findUnique({ where: { id: req.params.id }, include: { outlet: true } });
-  if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
-    res.status(404).json({ error: "Order not found." }); return;
-  }
-  if (order.status === OrderStatus.HANDED_OVER) {
-    res.status(400).json({ error: "Order has already been handed over." }); return;
-  }
-  const refTime = order.readyAt ?? order.packedAt;
-  const elapsedMinutes = refTime ? Math.floor((Date.now() - refTime.getTime()) / 60_000) : 0;
-  if (elapsedMinutes < 30) {
-    res.status(400).json({ error: `Shift Lead late-rider decision applies at 30+ minutes waiting (${elapsedMinutes} min elapsed).` }); return;
-  }
   const now = new Date();
   const actorName = user.name || user.email;
-  const event = await db.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${req.params.id} FOR UPDATE`;
+    const order = await tx.order.findUnique({ where: { id: req.params.id }, include: { outlet: true } });
+    if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+      return { kind: "missing" as const };
+    }
+    if (order.status === OrderStatus.HANDED_OVER) {
+      return { kind: "handed-over" as const };
+    }
+    if (order.lateDecision === "CANCELLED") {
+      return { kind: "cancelled" as const };
+    }
+    const refTime = order.readyAt ?? order.packedAt;
+    const elapsedMinutes = refTime ? Math.floor((now.getTime() - refTime.getTime()) / 60_000) : 0;
+    if (elapsedMinutes < 30) {
+      return { kind: "too-early" as const, elapsedMinutes };
+    }
     await tx.order.update({
       where: { id: order.id },
       data: {
@@ -751,7 +771,7 @@ ordersRouter.post("/orders/:id/late-decision", requireRoles(...ROLE_GROUPS.shift
         lateDecisionReason: reason,
       },
     });
-    return tx.orderAuditEvent.create({
+    const event = await tx.orderAuditEvent.create({
       data: {
         orderId: order.id,
         action: "D32_LATE_DECISION",
@@ -761,7 +781,17 @@ ordersRouter.post("/orders/:id/late-decision", requireRoles(...ROLE_GROUPS.shift
         metadata: { decision, elapsedMinutes },
       },
     });
+    return {
+      kind: "ok" as const,
+      companyId: order.companyId ?? order.outlet.companyId,
+      orderId: order.id,
+      auditEventId: event.id,
+    };
   }, txOptions);
-  emitOrderEvent("d32:decision", order.companyId ?? order.outlet.companyId, { orderId: order.id, decision, actorName });
-  res.json({ orderId: order.id, decision, decidedBy: actorName, decidedAt: now, reason, auditEventId: event.id });
+  if (outcome.kind === "missing") { res.status(404).json({ error: "Order not found." }); return; }
+  if (outcome.kind === "handed-over") { res.status(400).json({ error: "Order has already been handed over." }); return; }
+  if (outcome.kind === "cancelled") { res.status(409).json({ error: "Cannot record a late-rider decision on a cancelled order." }); return; }
+  if (outcome.kind === "too-early") { res.status(400).json({ error: `Shift Lead late-rider decision applies at 30+ minutes waiting (${outcome.elapsedMinutes} min elapsed).` }); return; }
+  emitOrderEvent("d32:decision", outcome.companyId, { orderId: outcome.orderId, decision, actorName });
+  res.json({ orderId: outcome.orderId, decision, decidedBy: actorName, decidedAt: now, reason, auditEventId: outcome.auditEventId });
 }));

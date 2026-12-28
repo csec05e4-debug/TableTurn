@@ -91,6 +91,9 @@ export async function processOpsJob(job: Job<OpsJobData>): Promise<{ processed: 
     if (order.handedOverAt || order.status === OrderStatus.HANDED_OVER) {
       return { processed: false as const, skipped: "already-handed-over" };
     }
+    if (order.lateDecision === "CANCELLED") {
+      return { processed: false as const, skipped: "order-cancelled" };
+    }
     if (!ELIGIBLE_D32_STATUSES.includes(order.status) || !order.readyAt) {
       return { processed: false as const, skipped: "order-not-eligible" };
     }
@@ -283,6 +286,10 @@ export async function reconcileMissedD32Reminders(): Promise<{ scanned: number; 
     for (const order of orders) {
       if (!order.readyAt) continue;
       const sent = new Set(order.auditEvents.map((e) => e.action));
+      if (order.lateDecision === "CANCELLED") {
+        skipped++;
+        continue;
+      }
       const skip15 = sent.has(REMINDER_ACTION_15M) || Boolean(order.reheatMarkedAt);
       const skip30 = sent.has(REMINDER_ACTION_30M) || Boolean(order.lateDecision);
       if (skip15 && skip30) {
