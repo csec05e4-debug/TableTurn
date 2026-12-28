@@ -4,7 +4,7 @@ Prepared 21 December 2026 from the change requests quoted in the master requirem
 
 ## Bowlful Fit
 
-**Recommendation** Defer operational launch on 1 January 2027. Consider a separately approved, limited design and data-validation phase first. The existing shared base link supports reuse conceptually, but the current schema has no dishes, recipe quantities, versions or nutrition. A fourth brand alone does not deliver a safe guest experience.
+**Recommendation** Defer operational launch on 1 January 2027. Consider a separately approved, limited design and data-validation phase first. The existing shared base link supports reuse conceptually, and the current schema includes dishes (`db.dish`), but still has no recipe quantities, versions or nutrition. A fourth brand alone does not deliver a safe guest experience.
 
 ### Proposed changes
 

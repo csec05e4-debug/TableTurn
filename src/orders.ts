@@ -430,29 +430,29 @@ ordersRouter.post("/orders/:id/pack-item", requireRoles(...ROLE_GROUPS.packing),
     res.status(400).json({ error: "Confirm the order number, brand label, and item before packing." }); return;
   }
 
-  const order = await db.order.findUnique({ where: { id: req.params.id }, include: orderInclude });
-  if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
-    res.status(404).json({ error: "Order not found." }); return;
-  }
-  if (order.lateDecision === "CANCELLED") {
-    res.status(409).json({ error: "Cannot pack items for a cancelled order." }); return;
-  }
-  if (order.status !== OrderStatus.READY_TO_PACK) {
-    res.status(400).json({ error: "Order must be ready to pack before verifying items." }); return;
-  }
-  if (orderNumber.toUpperCase() !== order.orderNumber.toUpperCase()) {
-    res.status(400).json({ error: `Wrong order number. Expected ${order.orderNumber}.` }); return;
-  }
-  if (brandName !== order.brand.name) {
-    res.status(400).json({ error: `Wrong brand label. This order belongs to ${order.brand.name}.` }); return;
-  }
-  const item = order.items.find(i => i.id === itemId);
-  if (!item) {
-    res.status(400).json({ error: "Selected item does not belong to this order." }); return;
-  }
-
   const packer = user.name || user.email || "Operator";
-  const updated = await db.$transaction(async (tx) => {
+  const outcome = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Order" WHERE "id" = ${req.params.id} FOR UPDATE`;
+    const order = await tx.order.findUnique({ where: { id: req.params.id }, include: orderInclude });
+    if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
+      return { kind: "missing" as const };
+    }
+    if (order.lateDecision === "CANCELLED") {
+      return { kind: "cancelled" as const };
+    }
+    if (order.status !== OrderStatus.READY_TO_PACK) {
+      return { kind: "not-ready" as const };
+    }
+    if (orderNumber.toUpperCase() !== order.orderNumber.toUpperCase()) {
+      return { kind: "wrong-order" as const, expected: order.orderNumber };
+    }
+    if (brandName !== order.brand.name) {
+      return { kind: "wrong-brand" as const, expected: order.brand.name };
+    }
+    const item = order.items.find(i => i.id === itemId);
+    if (!item) {
+      return { kind: "wrong-item" as const };
+    }
     if (!item.packed) {
       await tx.orderItem.update({ where: { id: item.id }, data: { packed: true, packedAt: new Date() } });
     }
@@ -463,10 +463,18 @@ ordersRouter.post("/orders/:id/pack-item", requireRoles(...ROLE_GROUPS.packing),
         data: { status: OrderStatus.PACKED, packedAt: new Date(), packedBy: packer },
       });
     }
-    return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
+    const updated = await tx.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
+    return { kind: "ok" as const, companyId: order.companyId ?? order.outlet.companyId, updated };
   }, txOptions);
-  emitOrderEvent("order:updated", order.companyId ?? order.outlet.companyId, { orderId: updated.id, status: updated.status, outletId: updated.outletId });
-  res.json(serializeOrder(updated));
+
+  if (outcome.kind === "missing") { res.status(404).json({ error: "Order not found." }); return; }
+  if (outcome.kind === "cancelled") { res.status(409).json({ error: "Cannot pack items for a cancelled order." }); return; }
+  if (outcome.kind === "not-ready") { res.status(400).json({ error: "Order must be ready to pack before verifying items." }); return; }
+  if (outcome.kind === "wrong-order") { res.status(400).json({ error: `Wrong order number. Expected ${outcome.expected}.` }); return; }
+  if (outcome.kind === "wrong-brand") { res.status(400).json({ error: `Wrong brand label. This order belongs to ${outcome.expected}.` }); return; }
+  if (outcome.kind === "wrong-item") { res.status(400).json({ error: "Selected item does not belong to this order." }); return; }
+  emitOrderEvent("order:updated", outcome.companyId, { orderId: outcome.updated.id, status: outcome.updated.status, outletId: outcome.updated.outletId });
+  res.json(serializeOrder(outcome.updated));
 }));
 
 ordersRouter.post("/orders/:id/handover", requireRoles(...ROLE_GROUPS.handover), route(async (req, res) => {

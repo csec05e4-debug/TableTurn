@@ -192,6 +192,29 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.equal((await call(`/orders/${s2Wrap.data.id}/cancel`, "POST", { note: "Repeat cancel" }, shiftLead)).status, 409);
       assert.equal((await call(`/orders/${s2Wrap.data.id}/reheat`, "POST", { note: "After cancel" }, packer)).status, 409);
       assert.equal((await call(`/orders/${s2Wrap.data.id}/late-decision`, "POST", { decision: "HOLD", reason: "After cancel" }, shiftLead)).status, 409);
+
+      // Concurrent cancel vs pack-item race: FOR UPDATE serialization keeps CANCELLED intact.
+      await db.outletBaseStatus.upsert({
+        where: { outletId_baseId: { outletId: hsr.id, baseId: vegMini.id } },
+        create: { outletId: hsr.id, baseId: vegMini.id, soldOut: false },
+        update: { soldOut: false },
+      });
+      const packRaceOrder = await call("/orders", "POST", {
+        outletId: hsr.id, brand: "WrapStreet", source: "DIRECT",
+        items: [{ name: "Pack Race Wrap", quantity: 1, prepMinutes: 8, isVeg: true, baseName: "Veg Mini" }],
+      }, orderDesk);
+      assert.equal(packRaceOrder.status, 201);
+      await db.order.update({ where: { id: packRaceOrder.data.id }, data: { status: "READY_TO_PACK", readyAt: new Date() } });
+      const [cancelPackRace, packRace] = await Promise.all([
+        call(`/orders/${packRaceOrder.data.id}/cancel`, "POST", { note: "Concurrent pack cancel" }, shiftLead),
+        call(`/orders/${packRaceOrder.data.id}/pack-item`, "POST", {
+          itemId: packRaceOrder.data.items[0].id, orderNumber: packRaceOrder.data.orderNumber, brandName: "WrapStreet",
+        }, packer),
+      ]);
+      const finalPackRace = await db.order.findUnique({ where: { id: packRaceOrder.data.id }, select: { status: true, lateDecision: true } });
+      assert.equal(cancelPackRace.status, 200);
+      assert.ok([200, 409].includes(packRace.status), `Unexpected pack-item race status: ${packRace.status}`);
+      assert.equal(finalPackRace.lateDecision, "CANCELLED");
     } finally {
       child.kill();
       await db.$disconnect();

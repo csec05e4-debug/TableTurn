@@ -11,7 +11,7 @@
 - Initial validation: **41 VALID**, **9 WARNING**, **14 ERROR**
 - Commit #1: **41 imported**, **23 skipped**
 - Commit #2 (same batch re-commit): **0 imported**, **64 skipped** (idempotent)
-- Re-import batch #2 (full workbook re-staged & re-committed): dishes **18 → 18**, bases **24 → 24** (**0 duplicates created**)
+- Re-import batch #2 (full workbook re-staged & re-committed): dishes **18 → 18**, bases **24 → 24** (`23` imported `BASE_PREPS` rows + `1` seeded `Veg Mini`; `Kadai masala` row 16 remains `WARNING` and skipped per `D-40`) (**0 duplicates created**)
 
 ## Workbook Notes Sheet (verbatim)
 
