@@ -183,12 +183,13 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
       where: { id: item.dishId },
       include: { outletPrices: { where: { outletId: outlet.id } } },
     });
-    if (dish && dish.brandId === brand.id) {
-      const unitPaise = (source === OrderSource.ZOMATO || source === OrderSource.SWIGGY)
-        ? (dish.outletPrices[0]?.appPricePaise ?? dish.appPricePaise ?? dish.sitePricePaise ?? 0)
-        : (dish.outletPrices[0]?.sitePricePaise ?? dish.sitePricePaise ?? dish.appPricePaise ?? 0);
-      subtotalPaise += Math.max(0, unitPaise) * item.quantity;
+    if (!dish || !dish.active || dish.brandId !== brand.id || (dish.companyId && !assertCompanyScope(user, dish.companyId))) {
+      res.status(404).json({ error: "Dish not found." }); return;
     }
+    const unitPaise = (source === OrderSource.ZOMATO || source === OrderSource.SWIGGY)
+      ? (dish.outletPrices[0]?.appPricePaise ?? dish.appPricePaise ?? dish.sitePricePaise ?? 0)
+      : (dish.outletPrices[0]?.sitePricePaise ?? dish.sitePricePaise ?? dish.appPricePaise ?? 0);
+    subtotalPaise += Math.max(0, unitPaise) * item.quantity;
   }
   const taxPaise = 0;
   const totalPaise = subtotalPaise + taxPaise;
@@ -307,6 +308,9 @@ ordersRouter.post("/orders/:id/status", requireRoles(...ROLE_GROUPS.kitchen), ro
   if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
     res.status(404).json({ error: "Order not found." }); return;
   }
+  if (order.lateDecision === "CANCELLED") {
+    res.status(409).json({ error: "Cannot change status of a cancelled order." }); return;
+  }
   const allowed: Record<OrderStatus, OrderStatus[]> = {
     NEW: [OrderStatus.IN_KITCHEN],
     IN_KITCHEN: [OrderStatus.READY_TO_PACK],
@@ -364,6 +368,9 @@ ordersRouter.post("/kitchen/tickets/:id/ready", requireRoles(...ROLE_GROUPS.kitc
     if (!ticket || !assertCompanyScope(user, ticket.order.companyId ?? ticket.order.outlet.companyId) || !assertOutletScope(user, ticket.order.outletId)) {
       return { missing: true as const };
     }
+    if (ticket.order.lateDecision === "CANCELLED") {
+      return { cancelled: true as const };
+    }
     if (!ticket.ready) {
       await tx.stationTicket.update({
         where: { id: ticket.id },
@@ -394,6 +401,7 @@ ordersRouter.post("/kitchen/tickets/:id/ready", requireRoles(...ROLE_GROUPS.kitc
     };
   }, txOptions);
   if (result.missing) { res.status(404).json({ error: "Station ticket not found." }); return; }
+  if ("cancelled" in result && result.cancelled) { res.status(409).json({ error: "Cannot mark a ticket ready for a cancelled order." }); return; }
   emitOrderEvent("ticket:updated", result.companyId, { ticketId: result.ticketId, orderId: result.orderId, orderStatus: result.orderStatus });
   let remindersScheduled: boolean | undefined;
   let remindersReason: string | undefined;
@@ -425,6 +433,9 @@ ordersRouter.post("/orders/:id/pack-item", requireRoles(...ROLE_GROUPS.packing),
   const order = await db.order.findUnique({ where: { id: req.params.id }, include: orderInclude });
   if (!order || !assertCompanyScope(user, order.companyId ?? order.outlet.companyId) || !assertOutletScope(user, order.outletId)) {
     res.status(404).json({ error: "Order not found." }); return;
+  }
+  if (order.lateDecision === "CANCELLED") {
+    res.status(409).json({ error: "Cannot pack items for a cancelled order." }); return;
   }
   if (order.status !== OrderStatus.READY_TO_PACK) {
     res.status(400).json({ error: "Order must be ready to pack before verifying items." }); return;
@@ -471,6 +482,7 @@ ordersRouter.post("/orders/:id/handover", requireRoles(...ROLE_GROUPS.handover),
       return { kind: "missing" as const };
     }
     if (order.status === OrderStatus.HANDED_OVER) return { kind: "already" as const };
+    if (order.lateDecision === "CANCELLED") return { kind: "cancelled" as const };
     if (order.status !== OrderStatus.PACKED) return { kind: "not-packed" as const };
     if (order.handoverLocked) return { kind: "locked" as const };
 
@@ -531,6 +543,7 @@ ordersRouter.post("/orders/:id/handover", requireRoles(...ROLE_GROUPS.handover),
 
   if (outcome.kind === "missing") { res.status(404).json({ error: "Order not found." }); return; }
   if (outcome.kind === "already") { res.status(409).json({ error: "This order has already been handed over." }); return; }
+  if (outcome.kind === "cancelled") { res.status(409).json({ error: "Cannot hand over a cancelled order." }); return; }
   if (outcome.kind === "not-packed") { res.status(400).json({ error: "Order must be fully packed before rider handover." }); return; }
   if (outcome.kind === "locked" || outcome.kind === "just-locked") {
     if (outcome.kind === "just-locked") {

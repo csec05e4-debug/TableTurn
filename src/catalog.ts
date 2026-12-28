@@ -45,7 +45,10 @@ catalogRouter.put("/outlets/:id/brands/:brandName/status", requireRoles(...ROLE_
 catalogRouter.get("/stations", requireRoles(...ROLE_GROUPS.kitchen), route(async (req, res) => {
   const user = getSessionUser(res);
   if (!user.companyId && !user.singleCompany) { res.json([]); return; }
-  const outletId = typeof req.query.outletId === "string" ? req.query.outletId.trim() : undefined;
+  const outletId = typeof req.query.outletId === "string" && req.query.outletId.trim() ? req.query.outletId.trim() : undefined;
+  if (outletId && !assertOutletScope(user, outletId)) {
+    res.status(404).json({ error: "Outlet not found." }); return;
+  }
   const stations = await db.station.findMany({
     where: {
       ...(user.companyId ? { companyId: user.companyId } : {}),
@@ -94,6 +97,11 @@ catalogRouter.post("/dishes", requireRoles(...ROLE_GROUPS.menuImport), route(asy
 
   if (!brandName || !sku || sku.length > 32 || !name || name.length > 100 || !Number.isInteger(prepMinutes) || prepMinutes < 1 || prepMinutes > 120) {
     res.status(400).json({ error: "Provide valid brand, SKU, dish name, and prepMinutes (1–120)." }); return;
+  }
+  for (const [label, val] of [["sitePricePaise", sitePricePaise], ["zomatoPricePaise", zomatoPricePaise], ["swiggyPricePaise", swiggyPricePaise]] as const) {
+    if (val !== null && (!Number.isInteger(val) || val < 0)) {
+      res.status(400).json({ error: `${label} must be a non-negative integer in paise.` }); return;
+    }
   }
   const brand = await db.brand.findUnique({ where: { name: brandName } });
   if (!brand) { res.status(400).json({ error: "Select a valid brand." }); return; }

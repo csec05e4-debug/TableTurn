@@ -149,6 +149,10 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.equal(cancelEv.actorRole, "SHIFT_LEAD");
       // Existing HANDOVER_LOCKED audit event must still be preserved!
       assert.ok(cancelAudit.data.auditEvents.some(e => e.action === "HANDOVER_LOCKED"));
+      // Cancelled orders must also reject /status, /pack-item, and /handover transitions with 409.
+      assert.equal((await call(`/orders/${lockOrder.data.id}/status`, "POST", { status: "READY_TO_PACK" }, shiftLeadA)).status, 409);
+      assert.equal((await call(`/orders/${lockOrder.data.id}/pack-item`, "POST", { itemId: lockOrder.data.items[0].id, orderNumber: lockOrder.data.orderNumber, brandName: "Bowlful" }, shiftLeadA)).status, 409);
+      assert.equal((await call(`/orders/${lockOrder.data.id}/handover`, "POST", { code: lockOrder.data.handoverCode }, shiftLeadA)).status, 409);
 
       // 1e. Cancelled orders must not trigger D-32 delay flags, reheat, late-decision overwrite, or reminder jobs.
       const cancelledDelay = await call(`/orders/${lockOrder.data.id}/delay-status`, "GET", undefined, shiftLeadA);
@@ -179,6 +183,11 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const st = await call("/stations", "POST", { outletId: hsr.id, name: "Veg Mini Station", code: "VM-1" }, adminA);
       assert.equal(st.status, 201);
       assert.equal((await call(`/stations?outletId=${hsr.id}`, "GET", undefined, shiftLeadA)).status, 200);
+      assert.equal((await call(`/stations?outletId=${wf.id}`, "GET", undefined, shiftLeadA)).status, 404);
+      assert.equal((await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-NEGPRICE", name: "Negative Price Bowl", isVeg: true, prepMinutes: 10,
+        sitePricePaise: -100, bases: [{ baseName: "Veg Mini" }],
+      }, adminA)).status, 400);
 
       // 3. R4/R6/R7: Dish creation validates veg against all bases & applies higher app price rule.
       const badVeg = await call("/dishes", "POST", {
@@ -196,6 +205,16 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.equal(goodDish.status, 201);
       assert.equal(goodDish.data.appPricePaise, 21500);
       assert.equal(goodDish.data.appPriceConflict, true);
+      // Cross-company dishId in POST /orders must return 404 (not silently price at 0).
+      const rivalDish = await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-RIVAL-ORD", name: "Rival Order Bowl", isVeg: true, prepMinutes: 10,
+        sitePricePaise: 15000, bases: [{ baseName: "Veg Mini" }],
+      }, adminB);
+      assert.equal(rivalDish.status, 201);
+      assert.equal((await call("/orders", "POST", {
+        outletId: hsr.id, brand: "Bowlful", source: "DIRECT",
+        items: [{ dishId: rivalDish.data.id, name: "Rival Order Bowl", quantity: 1, prepMinutes: 10, isVeg: true }],
+      }, orderDeskA)).status, 404);
 
       // 3b. Hardened POST /dishes cross-company & unassigned-user regression tests.
       const unassignedChef = await mkUser("unassignedChef", "HEAD_CHEF", null, null);
