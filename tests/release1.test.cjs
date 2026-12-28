@@ -189,6 +189,23 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
         sitePricePaise: -100, bases: [{ baseName: "Veg Mini" }],
       }, adminA)).status, 400);
 
+      // 3d. R6 on existing-dish update: cannot flip a non-veg-linked dish to veg by omitting bases; updating bases syncs links.
+      const nvDish = await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-R6-UPD", name: "Chicken Bowl R6", isVeg: false, prepMinutes: 12,
+        sitePricePaise: 18000, bases: [{ baseName: "Chicken Gravy Test" }],
+      }, adminA);
+      assert.equal(nvDish.status, 201);
+      assert.equal((await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-R6-UPD", name: "Chicken Bowl R6", isVeg: true, prepMinutes: 12,
+        sitePricePaise: 18000,
+      }, adminA)).status, 400);
+      const replacedVeg = await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-R6-UPD", name: "Veg Bowl R6", isVeg: true, prepMinutes: 12,
+        sitePricePaise: 16000, bases: [{ baseName: "Veg Mini" }],
+      }, adminA);
+      assert.equal(replacedVeg.status, 201);
+      assert.deepEqual(replacedVeg.data.bases.map(b => b.base.name), ["Veg Mini"]);
+
       // 3. R4/R6/R7: Dish creation validates veg against all bases & applies higher app price rule.
       const badVeg = await call("/dishes", "POST", {
         brand: "Bowlful", sku: "BO-BADVEG", name: "Fake Veg Bowl", isVeg: true, prepMinutes: 15,

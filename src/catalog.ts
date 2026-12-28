@@ -170,26 +170,46 @@ catalogRouter.post("/dishes", requireRoles(...ROLE_GROUPS.menuImport), route(asy
   };
 
   // Race-safe create/update: never use ON CONFLICT DO UPDATE across companies.
+  const basesProvided = Array.isArray(req.body?.bases);
   const existingDish = await db.dish.findUnique({
     where: { brandId_sku: { brandId: brand.id, sku } },
-    select: { id: true, companyId: true },
+    select: { id: true, companyId: true, bases: { include: { base: { select: { name: true, isVeg: true } } } } },
   });
   let dish;
   if (existingDish) {
     if (!assertCompanyScope(user, existingDish.companyId)) {
       res.status(404).json({ error: "Dish not found." }); return;
     }
-    const updated = await db.dish.updateMany({
-      where: {
-        id: existingDish.id,
-        ...(user.companyId ? { companyId: user.companyId } : {}),
-      },
-      data: dishData,
+    if (!basesProvided && isVeg) {
+      const nonVegBase = existingDish.bases.find(b => !b.base.isVeg);
+      if (nonVegBase) {
+        res.status(400).json({ error: `Dish cannot be marked vegetarian because base "${nonVegBase.base.name}" is non-vegetarian.` });
+        return;
+      }
+    }
+    const updateOutcome = await db.$transaction(async (tx) => {
+      const updated = await tx.dish.updateMany({
+        where: {
+          id: existingDish.id,
+          ...(user.companyId ? { companyId: user.companyId } : {}),
+        },
+        data: dishData,
+      });
+      if (updated.count === 0) return null;
+      if (basesProvided) {
+        await tx.dishBase.deleteMany({ where: { dishId: existingDish.id } });
+        if (resolvedBases.length > 0) {
+          await tx.dishBase.createMany({
+            data: resolvedBases.map(b => ({ dishId: existingDish.id, ...b })),
+          });
+        }
+      }
+      return tx.dish.findUnique({ where: { id: existingDish.id }, include: dishInclude });
     });
-    if (updated.count === 0) {
+    if (!updateOutcome) {
       res.status(404).json({ error: "Dish not found." }); return;
     }
-    dish = await db.dish.findUnique({ where: { id: existingDish.id }, include: dishInclude });
+    dish = updateOutcome;
   } else {
     try {
       dish = await db.dish.create({
