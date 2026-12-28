@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-28  
 **Branch:** `release1/brd-completion` (PR #4 open/draft)  
-**Latest Verified Code Commit (before this doc):** `f9b69597ac1f70e6e1ec5799f6782f2bbefdfd6c`  
+**Latest Verified Code Commit:** `de9aaa3ad8330e1671c83574e80386b5f85fdf77` (`de9aaa3`)  
 **Privacy:** Zero personal/test emails, passwords, hashes, tokens, or secrets.
 
 ---
@@ -16,7 +16,7 @@
 | Database | PostgreSQL + Prisma (`6.19.0`) | **PASS** | `prisma/schema.prisma`, `9` migrations, `21` tables preserved in local `tableturn` |
 | Queue / Cache | Redis + BullMQ (`bullmq`, `ioredis`) | **PASS** | `src/queue.ts`, `verify_d32_recovery.cjs`, Render `tableturn-redis` live |
 | Realtime | Socket.io (`4.8.4`) | **PASS** | `src/realtime.ts`, room-isolated tenant events verified |
-| Containers / CI / Hosting | Docker, GitHub Actions, Render | **PASS** | `docker build -t tableturn-r1-check .` (`45s`, exit `0`), PR #4 CI, live Render `dep-dcoeqit6e07s73ajchd0` |
+| Containers / CI / Hosting | Docker, GitHub Actions, Render | **PASS** *(local Docker + live Render; run #127 check pending UI)* | `docker build -t tableturn-r1-check .` (`45s`, exit `0`), PR #4 CI, live Render `dep-dcoeqit6e07s73ajchd0` |
 
 ---
 
