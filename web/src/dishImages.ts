@@ -1,10 +1,8 @@
 // Local restaurant dish image mapping for CONFIRMED R24 imported SKUs ONLY.
 // Zero images are attached to the 22 unresolved workbook rows.
 // Note: Generated source files are 1344x756 JPEG (16:9); NOT native 4K (3840x2160).
-// BO110 (Chilli Paneer Bowl) is intentionally EXCLUDED from mapping until the client
-// confirms its Veg/Non-Veg classification; it uses the graceful /tableturn.svg fallback.
-// Remaining 5 confirmed SKUs (DE131, DE133, DE140, WR120, WR122) are pending due to
-// generator HTTP 429 RESOURCE_EXHAUSTED quota (reset ~2026-12-28 00:49 IST) and use fallback.
+// 15 of 18 confirmed IMPORTED SKUs are mapped and committed (BO110 & DE133 held
+// pending client Veg/Non-Veg confirmation; DE140 conditional because LIVE=N).
 
 export interface DishImageAsset {
   src: string;
@@ -58,6 +56,12 @@ export const DISH_IMAGES_BY_SKU: Record<string, DishImageAsset> = {
     width: 1344,
     height: 756,
   },
+  DE131: {
+    src: "/images/dishes/chicken-thali-de131.jpg",
+    alt: "Chicken Thali — 5-compartment meal tray with spiced chicken curry, rice, flatbread, dal, and raita",
+    width: 1344,
+    height: 756,
+  },
   DE138: {
     src: "/images/dishes/gulab-jamun-de138.jpg",
     alt: "Gulab Jamun (2) — two golden gulab jamun in saffron-cardamom syrup",
@@ -79,6 +83,18 @@ export const DISH_IMAGES_BY_SKU: Record<string, DishImageAsset> = {
   WR119: {
     src: "/images/dishes/chicken-sukka-wrap-wr119.jpg",
     alt: "Chicken Sukka Wrap — sliced wrap with dry-roasted spiced chicken sukka",
+    width: 1344,
+    height: 756,
+  },
+  WR120: {
+    src: "/images/dishes/egg-bhurji-wrap-wr120.jpg",
+    alt: "Egg Bhurji Wrap — sliced flatbread wrap filled with spiced scrambled egg",
+    width: 1344,
+    height: 756,
+  },
+  WR122: {
+    src: "/images/dishes/falafel-wrap-wr122.jpg",
+    alt: "Falafel Wrap — halved vegetarian flatbread wrap filled with golden falafel",
     width: 1344,
     height: 756,
   },

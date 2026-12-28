@@ -27,9 +27,9 @@
 
 ---
 
-## 2. Committed Local Assets (`12` of `18` Confirmed `IMPORTED` SKUs)
+## 2. Committed Local Assets (`15` of `18` Confirmed `IMPORTED` SKUs)
 
-All `12` committed files are tracked in Git under `web/public/images/dishes/`, mapped in `web/src/dishImages.ts`, and copied to `web/dist/images/dishes/` during `npm run build`. Pixel dimensions were verified directly on disk via `System.Drawing.Image`.
+All `15` committed files are tracked in Git under `web/public/images/dishes/`, mapped in `web/src/dishImages.ts`, and copied to `web/dist/images/dishes/` during `npm run build`. Pixel dimensions were verified directly on disk via `System.Drawing.Image`.
 
 | SKU | Dish Name | Local Asset Path | Format / Verified Dimensions | Bytes | Status |
 |---|---|---|---|---:|---|
@@ -40,10 +40,13 @@ All `12` committed files are tracked in Git under `web/public/images/dishes/`, m
 | `BO112` | Curd Rice Bowl | `/images/dishes/curd-rice-bowl-bo112.jpg` | JPEG `1344×756` (16:9, non-4K) | `744,618` | Committed & wired |
 | `BO115` | Mushroom Pepper Bowl | `/images/dishes/mushroom-pepper-bowl-bo115.jpg` | JPEG `1344×756` (16:9, non-4K) | `758,627` | Committed & wired |
 | `DE130` | Veg Deluxe Thali | `/images/dishes/veg-deluxe-thali-de130.jpg` | JPEG `1344×756` (16:9, non-4K) | `828,819` | Committed & wired |
+| `DE131` | Chicken Thali | `/images/dishes/chicken-thali-de131.jpg` | JPEG `1344×756` (16:9, non-4K) | `865,926` | Committed & wired |
 | `DE138` | Gulab Jamun (2) | `/images/dishes/gulab-jamun-de138.jpg` | JPEG `1344×756` (16:9, non-4K) | `676,460` | Committed & wired |
 | `DE139` | Gajar Halwa | `/images/dishes/gajar-halwa-de139.jpg` | JPEG `1344×756` (16:9, non-4K) | `749,960` | Committed & wired |
 | `WR116` | Butter Chicken Wrap | `/images/dishes/butter-chicken-wrap-wr116.jpg` | JPEG `1344×756` (16:9, non-4K) | `698,748` | Committed & wired |
 | `WR119` | Chicken Sukka Wrap | `/images/dishes/chicken-sukka-wrap-wr119.jpg` | JPEG `1344×756` (16:9, non-4K) | `807,978` | Committed & wired |
+| `WR120` | Egg Bhurji Wrap | `/images/dishes/egg-bhurji-wrap-wr120.jpg` | JPEG `1344×756` (16:9, non-4K) | `750,735` | Committed & wired |
+| `WR122` | Falafel Wrap | `/images/dishes/falafel-wrap-wr122.jpg` | JPEG `1344×756` (16:9, non-4K) | `795,601` | Committed & wired |
 | `WR124` | Kadai Chicken Wrap | `/images/dishes/kadai-chicken-wrap-wr124.jpg` | JPEG `1344×756` (16:9, non-4K) | `766,810` | Committed & wired |
 
 ### Systemic Workbook `VEG/NV` & `LIVE` Audit Across Committed `12` SKUs (`ALL_BRANDS`)
@@ -79,11 +82,11 @@ Source: `docs/source/BOWLFUL_BRANDS_MENU_09DEC (1).xlsx`, sheet `ALL_BRANDS`. **
 
 | SKU | Sheet & Row | Brand | Dish Name | `BASE_PREP` | `PACKAGING` | `VEG/NV` | `LIVE` | Source Note / Readiness |
 |---|---|---|---|---|---|---|---|---|
-| `WR120` | `ALL_BRANDS` #20 | `WrapStreet` | Egg Bhurji Wrap | `EGG BHURJI` | `foil+bag` | `NV` | `Y` | Clean — ready after quota reset |
-| `DE131` | `ALL_BRANDS` #24 | `Desi Dabba` | Chicken Thali | `Thali assembly` | `DD-5CP` | `Non-Veg` | `Y` | Clean — ready after quota reset *(5-compartment thali; avoid inventing unconfirmed side names)* |
-| `DE133` | `ALL_BRANDS` #29 | `Desi Dabba` | Chole Kulche Dabba | `Chole` | `DD-5CP` | **`Non-Veg`** | `Y` | **Source conflict found:** `Chole` base dish flagged `Non-Veg` in workbook column `J29` — hold image until client confirms Veg vs Non-Veg (like `BO110`) |
-| `WR122` | `ALL_BRANDS` #30 | `WrapStreet` | Falafel Wrap | `Falafel` | `foil+bag` | `Veg` | `Y` | Clean — ready after quota reset |
-| `DE140` | `ALL_BRANDS` #41 | `Desi Dabba` | Masala Chaas | `Beverage` | `BTL-300` | `Veg` | **`N`** | Clean — note marked `LIVE = N` in workbook |
+| `WR120` | `ALL_BRANDS` #20 | `WrapStreet` | Egg Bhurji Wrap | `EGG BHURJI` | `foil+bag` | `NV` | `Y` | **COMPLETED & WIRED (`1344×756`, `750,735` bytes)** |
+| `DE131` | `ALL_BRANDS` #24 | `Desi Dabba` | Chicken Thali | `Thali assembly` | `DD-5CP` | `Non-Veg` | `Y` | **COMPLETED & WIRED (`1344×756`, `865,926` bytes)** |
+| `DE133` | `ALL_BRANDS` #29 | `Desi Dabba` | Chole Kulche Dabba | `Chole` | `DD-5CP` | **`Non-Veg`** | `Y` | **Source conflict:** `Chole` base dish flagged `Non-Veg` in column `J29` — hold image pending client confirmation |
+| `WR122` | `ALL_BRANDS` #30 | `WrapStreet` | Falafel Wrap | `Falafel` | `foil+bag` | `Veg` | `Y` | **COMPLETED & WIRED (`1344×756`, `795,601` bytes)** |
+| `DE140` | `ALL_BRANDS` #41 | `Desi Dabba` | Masala Chaas | `Beverage` | `BTL-300` | `Veg` | **`N`** | **Conditional only:** marked `LIVE = N` in workbook |
 
 ### Image-Generation Readiness After Quota Reset (`~2026-12-28 00:49 IST`)
 - **Ready to generate (`3` SKUs — `LIVE = Y`, no source flag conflict):**
