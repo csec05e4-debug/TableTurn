@@ -85,3 +85,17 @@ Single Point of Contact — LogicVeda Team 14 (TableTurn)
 3. **Final validation due dates** between **30 December 2026** and **6 January 2027** — only 4 working days: **`31 Dec`, `4 Jan`, `5 Jan`, and `6 Jan` (assuming `2–3 Jan` are weekend days and `1 Jan` is a New Year's holiday).**
 4. **Original Bowlful Fit assessment document** (absent from repository) to confirm verbatim **10 less-oil base names** and **five original assumptions**.
 5. **Whether `21 person-days` was intended as a reduced-scope cap** (deferring items from `docs/change-impact.md`) or a misquoted midpoint of `18–28 person-days`.
+
+## Latest Client Response - 29 December 2026
+
+Ananya Rao replied that Bowlful Fit is **not accepted** and remains outside January 2027. This status supersedes earlier team reply drafts:
+
+- **10 proposed less-oil bases:** Aloo Tikki, Butter Chicken Gravy, Chicken Biryani, Chole, Egg Bhurji, Egg Curry, Makhani Gravy, Paneer Tikka, Rajma, Veg Biryani.
+- **Recipe verification:** None of the 10 has been recipe-checked. Ananya has not yet given YES/NO decisions. Do not create less-oil variants or publish nutrition values.
+- **Other bases:** The remaining workbook bases are not in the proposed 10-base list; do not claim they are unaffected without recipe-level comparison and client confirmation. Kadai masala remains excluded under D-40.
+- **Team 14 effort:** The 14 person-day figure applies to Team 14 work only and replaces the earlier 21 person-day Team 14 figure in the log. It is not a verified whole-change total.
+- **Whole-change effort:** Provider, nutritionist and publication-approval effort must be included separately. Do not present a final combined total or assign personal names until the provider and nutritionist are nominated and overlap with Team 14 nutrition-review work is reconciled.
+- **Client actions:** Ananya to nominate the provider, nutritionist and publication approver by 30 December 2026; publication approval is due by 6 January 2027.
+- **Release date:** 15 February 2027 remains an earliest-achievable planning date only, not a committed date. A committed date requires a confirmed owner/capacity plan and all prerequisite dates. Any missed dependency requires a revised release baseline.
+
+**Decision:** Bowlful Fit remains unaccepted, unimplemented and outside January Release 1.0. This change request must not block or be merged into the Release 1.0 delivery scope.
