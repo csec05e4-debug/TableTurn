@@ -93,6 +93,7 @@ happyHourRouter.get("/happy-hour/rules", requireRoles(...ROLE_GROUPS.reports), r
   const rules = await db.happyHourRule.findMany({
     where: {
       ...(user.companyId ? { companyId: user.companyId } : {}),
+      ...(user.outletId ? { OR: [{ outletId: null }, { outletId: user.outletId }] } : {}),
     },
     orderBy: [{ createdAt: "desc" }],
   });
@@ -129,6 +130,9 @@ happyHourRouter.post("/happy-hour/rules", requireRoles("ADMIN"), route(async (re
       startMinute < 0 || startMinute >= endMinute || endMinute > 1440 ||
       !daysOfWeek.length || !isValidTimezone(timezone)) {
     res.status(400).json({ error: "Provide valid name, discountType/value, start/end minutes (0-1440), daysOfWeek, and timezone." }); return;
+  }
+  if (user.outletId && outletId !== user.outletId) {
+    res.status(404).json({ error: "Outlet not found." }); return;
   }
   if (outletId) {
     const outlet = await db.outlet.findUnique({ where: { id: outletId } });
@@ -168,7 +172,8 @@ happyHourRouter.post("/happy-hour/rules", requireRoles("ADMIN"), route(async (re
 happyHourRouter.patch("/happy-hour/rules/:id", requireRoles("ADMIN"), route(async (req, res) => {
   const user = getSessionUser(res);
   const existing = await db.happyHourRule.findUnique({ where: { id: req.params.id } });
-  if (!existing || !assertCompanyScope(user, existing.companyId)) {
+  if (!existing || !assertCompanyScope(user, existing.companyId) ||
+      (user.outletId && existing.outletId !== user.outletId)) {
     res.status(404).json({ error: "Happy Hour rule not found." }); return;
   }
   if (typeof req.body?.active !== "boolean") {
