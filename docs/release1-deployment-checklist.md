@@ -1,7 +1,7 @@
 # TableTurn Release 1.0 — Deployment & Go-Live Checklist
 
 **Branch:** `release1/brd-completion` · PR #4 is the source of truth for the current head SHA and required checks.  
-**Latest verified engineering code head before this documentation refresh:** `2a2bb85` · CI runs **#236** (`push`) & **#237** (`pull_request`) both **`success`**. The documentation refresh triggers a new CI run.  
+**Latest verified engineering code head:** `bfc6a2ffbf840751f3df5f041048f15d346ee076` (`bfc6a2f`) · CI runs **#244** (`push`) & **#245** (`pull_request`) both **`success`**.  
 **PR #4:** Open Draft (`release1/brd-completion` → `main`) — **do NOT merge or deploy until all gates below pass.**
 
 ---
