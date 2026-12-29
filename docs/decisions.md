@@ -103,3 +103,73 @@ See [scope and decisions](scope-and-decisions.md) for supplied rules and source 
 | **Bowlful Fit** | **Outside January release** (pending separate approval) | Preserved outside January |
 | **Combo Offers (`CR-001`)** | **PENDING CLIENT APPROVAL** (disabled) | Preserved outside January |
 | **Written Design Document approval for Week 2 multi-tenant work** | **NOT VERIFIED — implementation held** | Requires exact approved Design Document copy/version + written authorization in `docs/source/` |
+
+---
+
+## D-41 — Bowlful Fit nominations, effort, validation and release boundary (29 December 2026)
+
+**Status: OPEN — Bowlful Fit NOT ACCEPTED; OUTSIDE JANUARY 2027 RELEASE 1.0.** This entry records the latest client request and Team 14's current planning position. It does not authorize implementation or publication.
+
+### D-40 final ten-base assessment list
+
+Team 14 confirmed the following as the final ten-base list on 26 December 2026; no additional bases are to be added. Team 14 recommends YES for inclusion in the assessment list, for Ananya's individual YES/NO decision. **None has been checked against a complete recipe.** The workbook does not contain complete ingredient quantities or oil amounts; the reasons are assessment rationales only.
+
+| Base | Team 14 assessment recommendation | Reason for review | Recipe checked |
+|---|---|---|---|
+| Aloo tikki | YES | Fried preparation; review oil absorbed during frying. | NO |
+| Butter chicken gravy | YES | Review butter/oil quantities while preserving gravy quality. | NO |
+| Chicken biryani | YES | Review oil/ghee used in rice and chicken preparation. | NO |
+| Chole | YES | Review oil used in tempering and masala preparation. | NO |
+| Egg bhurji | YES | Review oil used during tawa preparation. | NO |
+| Egg curry | YES | Review oil used in gravy and tempering. | NO |
+| Makhani gravy | YES | Review butter, cream and oil quantities while preserving gravy quality. | NO |
+| Paneer tikka | YES | Review oil in marinade and surface brushing/grilling. | NO |
+| Rajma | YES | Review oil used in masala and tempering. | NO |
+| Veg biryani | YES | Review oil/ghee used in rice and vegetable preparation. | NO |
+
+Kadai masala remains excluded. The six previously identified exclusions remain Beverage, Curd rice, Dal khichdi, Dessert, Fries and Thali assembly. Ananya's YES/NO decisions and written preparation approval remain outstanding. No recipe variant or nutrition value may be created or published.
+
+### Whole-change effort and owners
+
+**Single gross planning baseline: 33 person-days.** Calculation: Team 14 estimate at its documented upper end (28 person-days) + provider assumption (2) + qualified nutrition reviewer assumption (2) + client publication approval assumption (1). No overlap is deducted between nutrition-review work included in the Team 14 estimate and the separately assumed reviewer days. This is a conservative gross planning baseline, not measured actual effort or a calendar-duration commitment. The earlier 21-person-day figure is withdrawn.
+
+| Work | Effort used in baseline | Owner | Date/status |
+|---|---:|---|---|
+| Scope, recipe assessment and nutrition method | 3 | Team 14 product/recipe workstream + kitchen input | After D-40 decisions; date depends on kitchen availability |
+| Versioned data model and migration | 6 | Team 14 backend workstream | After scope/data contract approval; capacity date unconfirmed |
+| Validation, calculation and APIs | 5 | Team 14 backend workstream | After approved method; capacity date unconfirmed |
+| Guest and brand UI | 5 | Team 14 frontend workstream | After approved data contract; capacity date unconfirmed |
+| Data verification and regression tests | 6 | Team 14 QA workstream + qualified nutrition reviewer | After implementation and source data |
+| Release and rollback checks | 3 | Team 14 delivery workstream | After QA and written approval |
+| Nutrition data supply | 2 assumed | Provider nominated by Ananya | Nomination due 30 Dec 2026; 2 Jan 2027 input target subject to nominee confirmation |
+| Qualified nutrition review | 2 assumed | Nutritionist/reviewer nominated by Ananya | Nomination due 30 Dec 2026; 5 Jan 2027 review target subject to complete inputs |
+| Publication approval | 1 assumed | Ananya Rao | 6 Jan 2027, after successful validation |
+| **Total** | **33 person-days** | Team 14 + client nominees + Ananya | Gross planning baseline only |
+
+Individual Team 14 staffing assignments and capacity are not confirmed in the repository; owners are therefore recorded by accountable workstream, not invented personal names. Provider and reviewer effort/dates remain assumptions until nominees accept them.
+
+**Main risks:** late/unavailable nominees; incomplete kitchen recipe, ingredient, oil, serving-size or yield information; taste/texture/quality changes; inaccurate nutrition due to substitutions, yield or oil retention; reviewer-effort overlap; regression to shared bases or the three existing brands; team capacity and client-approval delays; publishing unverified nutrition or less-oil claims.
+
+### Client and Team 14 actions
+
+| Action | Owner | Date/status |
+|---|---|---|
+| Nominate nutrition data provider | Ananya Rao | 30 Dec 2026 |
+| Nominate qualified nutritionist/reviewer | Ananya Rao | 30 Dec 2026 |
+| Nominate publication approver | Ananya Rao | 30 Dec 2026 |
+| Supply approved nutrition/serving-size source data | Nominated provider | 2 Jan 2027 target; nominee confirmation required |
+| Complete qualified nutrition review | Nominated reviewer | 5 Jan 2027 target; complete inputs required |
+| Team 14 completeness/mapping/technical validation | Team 14 QA/backend workstreams | 6 Jan 2027 target; conditional, capacity not confirmed |
+| Written publication approval | Ananya Rao | 6 Jan 2027, after successful validation |
+| Team 14 implementation completion | Team 14 workstreams | 11 Jan 2027 planning target |
+| Team 14 full regression/validation | Team 14 QA workstream | 25 Jan 2027 planning target |
+| Validation recovery/re-test if required | Team 14 QA workstream | 27 Jan 2027 planning target |
+| Earliest current planning date | Team 14 | 15 Feb 2027 forecast only; NOT committed |
+
+**Release decision:** Team 14 cannot responsibly commit to a fixed Bowlful Fit release date on 29 December 2026. 15 February 2027 is the earliest current planning forecast only, not a committed or client-approved date. A commitment requires the D-40 YES/NO decisions and preparation approval, all D-41 nominations, complete kitchen/recipe data, accepted nominee effort and availability, confirmed Team 14 capacity, successful QA/regression and Ananya's written publication approval.
+
+**Slippage rule:** if any prerequisite, owner availability, validation or approval misses its agreed date, Bowlful Fit remains on hold and unpublished. Team 14 must reassess effort/critical path, issue a revised baseline for written agreement, and must not silently retain the old date or publish unverified values.
+
+### Scope control
+
+Bowlful Fit remains outside January Release 1.0, unaccepted, unimplemented and unpublished. No Bowlful Fit code, recipe variants, nutrition values, database changes, migrations, seed changes or deployment are authorized. Combo Offers (CR-001) remain separately deferred. Release 1.0 clarification items remain a separate client response track.
