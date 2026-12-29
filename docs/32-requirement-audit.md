@@ -1,9 +1,9 @@
 # TableTurn 32-Requirement Release 1.0 Audit
 
 **Branch:** `release1/brd-completion`  
-**Audit date:** 2026-12-29  
+**Audit date:** 2026-12-29 (21:58 IST verification)  
 **Repository:** `https://github.com/csec05e4-debug/TableTurn.git`  
-**Latest verified PR #4 head:** `bfc6a2f` (`bfc6a2ffbf840751f3df5f041048f15d346ee076`) — GitHub Actions runs **#244** (`push`) & **#245** (`pull_request`) both **SUCCESS** (`verify` job green across all steps).
+**Latest verified branch head at audit:** `17e9d21f5c6c0ac4e55acff87aa4e135eb2a8579` (`17e9d21`) — GitHub Actions runs **#273** (`push`) & **#274** (`pull_request`) both **SUCCESS** (`verify` job green across all steps, including Docker build). A subsequent documentation-only readiness update is recorded in commit `47a51e1`; its CI is expected to run separately.
 
 **Status legend:**
 - **VERIFIED COMPLETE** — Implemented and backed by executed tests/runtime checks.
@@ -47,7 +47,7 @@
 | 27 | **Order Cancellation** — Mandatory note, RBAC, audit trail | **FIXED AND VERIFIED** | `src/orders.ts` (`POST /orders/:id/cancel`), `tests/release1.test.cjs` | `note >= 3` chars, `SHIFT_LEAD`/`ADMIN`, tenant `404`, no `DELETE /orders/:id`. |
 | 28 | **16 Existing Users** — Company/outlet/station/role mapping | **BLOCKED BY CLIENT** | `docs/client-blockers.md`, `docs/data-preservation-report.md` | 16 users preserved untouched; no guessed mappings applied. |
 | 29 | **Email Sender Name** — `TableTurn Team <...>` & delivery | **PARTIAL** | `src/mail.ts`, `tests/mail.test.cjs` (3/3), Render `POST /api/v1/register` `HTTP 202` | MIME sender unit-verified; live Render returned `202` with zero Gmail API errors. Final recipient inbox check pending (address redacted). |
-| 30 | **Stack, Docker, CI, Load & Backup/Restore** | **VERIFIED COMPLETE** | `Dockerfile`, `compose.yaml`, `.github/workflows/first-slice.yml`, `render.yaml`, `soak_v3.cjs` | Full 60-min soak `151/151`, `0` errors (`p50: 84ms`, `p95: 4,260ms` @ 312s spikes); 21-table `pg_dump`/restore parity; live Render deploy `dep-dcoeqit6e07s73ajchd0` with Redis `tableturn-redis`. |
+| 30 | **Stack, Docker, CI, Load & Backup/Restore** | **VERIFIED COMPLETE** | `Dockerfile`, `compose.yaml`, `.github/workflows/first-slice.yml`, `render.yaml`, `soak_v3.cjs` | Full 60-min soak `151/151`, `0` errors (`p50: 84ms`, `p95: 4,260ms` @ 312s spikes); 21-table `pg_dump`/restore parity; previously live Render staging deployment with Redis `tableturn-redis`; current live deployment is still commit `4940432` and the latest branch head has not yet been verified live. |
 | 31 | **Dish Image Assets (18 confirmed `IMPORTED` SKUs)** | **PARTIAL** | `web/src/dishImages.ts`, `web/public/images/dishes/`, `docs/menu-image-mapping.md` | `15/18` committed & wired (`1344×756` JPEG, **non-4K** — includes `WR120`, `DE131`, `WR122`); `BO110` & `DE133` held pending Veg/NV confirmation; `DE140` conditional (`LIVE=N`); `0` images on 22 unresolved rows. |
 | 32 | **Bowlful Fit (`D-40` / `D-41` / `D-42`) & Combo Offers (`CR-001`)** | **DEFERRED BY CLIENT** | `docs/d41-and-bowlful-fit-reply.md`, `docs/optional-enhancements.md` | Kept strictly **separate from January Release 1.0**. `D-40` Kadai masala excluded; `D-41` nominations/approval tracked separately; `D-42` outside January Release 1.0. |
 
