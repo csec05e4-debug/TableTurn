@@ -189,6 +189,15 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
         sitePricePaise: -100, bases: [{ baseName: "Veg Mini" }],
       }, adminA)).status, 400);
 
+      // API boolean fields must be actual JSON booleans; strings like "false" must never approve or reclassify a dish.
+      assert.equal((await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-BOOL-VEG", name: "Invalid Veg Flag", isVeg: "false", prepMinutes: 10,
+      }, adminA)).status, 400);
+      assert.equal((await call("/dishes", "POST", {
+        brand: "Bowlful", sku: "BO-BOOL-APPROVE", name: "Invalid Approval Flag", isVeg: false, approved: "false", prepMinutes: 10,
+      }, adminA)).status, 400);
+      assert.equal(await db.dish.count({ where: { sku: { in: ["BO-BOOL-VEG", "BO-BOOL-APPROVE"] } } }), 0);
+
       // 3d. R6 on existing-dish update: cannot flip a non-veg-linked dish to veg by omitting bases; updating bases syncs links.
       const nvDish = await call("/dishes", "POST", {
         brand: "Bowlful", sku: "BO-R6-UPD", name: "Chicken Bowl R6", isVeg: false, prepMinutes: 12,
