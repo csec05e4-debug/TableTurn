@@ -47,6 +47,8 @@ function parsePrepMinutes(raw: unknown): { minutes: number | null; warning?: str
   return { minutes: null };
 }
 
+const MAX_IMPORT_ROWS = 1000;
+
 // R24 — Stage & validate menu workbook rows without silently fixing unresolved conflicts.
 importsRouter.post("/imports/menu", requireRoles(...ROLE_GROUPS.menuImport), route(async (req, res) => {
   const user = getSessionUser(res);
@@ -59,6 +61,9 @@ importsRouter.post("/imports/menu", requireRoles(...ROLE_GROUPS.menuImport), rou
 
   if (!dishRows.length && !baseRows.length) {
     res.status(400).json({ error: "Provide dishes and/or bases arrays to stage for validation." }); return;
+  }
+  if (dishRows.length > MAX_IMPORT_ROWS || baseRows.length > MAX_IMPORT_ROWS) {
+    res.status(400).json({ error: `Import batch exceeds maximum of ${MAX_IMPORT_ROWS} rows per sheet.` }); return;
   }
 
   // Track duplicate SKUs inside the uploaded batch (e.g., BO102, BO103, BO114, WR125).
