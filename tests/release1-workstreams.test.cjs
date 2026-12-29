@@ -5,13 +5,6 @@ const { spawn } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
 const { PrismaClient } = require("@prisma/client");
 
-const test = require("node:test");
-const assert = require("node:assert/strict");
-const net = require("node:net");
-const { spawn } = require("node:child_process");
-const { randomBytes } = require("node:crypto");
-const { PrismaClient } = require("@prisma/client");
-
 // Unit tests for report API date validation (always run, no DB required).
 test("Report API accepts real calendar dates and rejects impossible dates", () => {
   const { isValidReportDate } = require("../dist/reports.js");
