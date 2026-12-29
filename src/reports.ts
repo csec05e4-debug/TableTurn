@@ -14,30 +14,41 @@ export function isValidReportDate(value: unknown): value is string {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
-function resolveDayBounds(dateStr: string, tz: string): { start: Date; end: Date } {
-  if (tz === "UTC") {
-    return {
-      start: new Date(`${dateStr}T00:00:00.000Z`),
-      end: new Date(`${dateStr}T23:59:59.999Z`),
-    };
-  }
-  // Compute UTC offset for the target IANA timezone at midday on dateStr (handles fixed-offset zones like Asia/Kolkata +05:30 cleanly).
-  const probe = new Date(`${dateStr}T12:00:00.000Z`);
-  const parts = new Intl.DateTimeFormat("en-US", {
+function localMidnightUtc(dateStr: string, tz: string): Date {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const targetLocalAsUtc = Date.UTC(year, month - 1, day, 0, 0, 0);
+  const formatter = new Intl.DateTimeFormat("en-CA", {
     timeZone: tz,
-    timeZoneName: "shortOffset",
-  }).formatToParts(probe);
-  const raw = parts.find(p => p.type === "timeZoneName")?.value ?? "GMT";
-  const m = raw.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
-  if (!m) {
-    return { start: new Date(`${dateStr}T00:00:00.000Z`), end: new Date(`${dateStr}T23:59:59.999Z`) };
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+  let guess = targetLocalAsUtc;
+  // Iteratively correct the UTC instant until its displayed wall-clock fields equal local midnight.
+  for (let i = 0; i < 4; i++) {
+    const parts = formatter.formatToParts(new Date(guess));
+    const field = (type: string) => Number(parts.find(p => p.type === type)?.value ?? 0);
+    const representedLocalAsUtc = Date.UTC(
+      field("year"), field("month") - 1, field("day"),
+      field("hour"), field("minute"), field("second"),
+    );
+    const correction = targetLocalAsUtc - representedLocalAsUtc;
+    if (correction === 0) break;
+    guess += correction;
   }
-  const sign = m[1] === "-" ? -1 : 1;
-  const offsetMs = sign * (Number(m[2]) * 60 + Number(m[3] ?? 0)) * 60_000;
-  const utcMidnight = Date.parse(`${dateStr}T00:00:00.000Z`);
-  const start = new Date(utcMidnight - offsetMs);
-  const end = new Date(start.getTime() + 86_400_000 - 1);
-  return { start, end };
+  return new Date(guess);
+}
+
+export function resolveDayBounds(dateStr: string, tz: string): { start: Date; end: Date } {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  const nextDate = new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10);
+  const start = localMidnightUtc(dateStr, tz);
+  const nextStart = localMidnightUtc(nextDate, tz);
+  return { start, end: new Date(nextStart.getTime() - 1) };
 }
 
 async function computeDaySummary(params: {
