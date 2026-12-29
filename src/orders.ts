@@ -153,7 +153,10 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
     const name = typeof item?.name === "string" ? item.name.trim() : "";
     const quantity = Number(item?.quantity ?? 1);
     const prepMinutes = Number(item?.prepMinutes ?? 15);
-    const isVeg = typeof item?.isVeg === "boolean" ? item.isVeg : true;
+    if (item?.isVeg !== undefined && typeof item.isVeg !== "boolean") {
+      res.status(400).json({ error: "Each item's isVeg value must be a boolean." }); return;
+    }
+    const isVeg = item?.isVeg === undefined ? true : item.isVeg;
     const baseName = typeof item?.baseName === "string" && item.baseName.trim() ? item.baseName.trim() : null;
     if (!name || name.length > 100 || !Number.isInteger(quantity) || quantity < 1 || quantity > 50 ||
         !Number.isInteger(prepMinutes) || prepMinutes < 1 || prepMinutes > 120) {
@@ -255,9 +258,16 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
 
   const maxPrep = Math.max(...parsedItems.map(i => i.prepMinutes));
   let appPromisedAt: Date | null = null;
-  if ((source === OrderSource.ZOMATO || source === OrderSource.SWIGGY) && typeof req.body?.appPromisedAt === "string") {
+  if ((source === OrderSource.ZOMATO || source === OrderSource.SWIGGY) &&
+      req.body?.appPromisedAt !== undefined && req.body?.appPromisedAt !== null && req.body?.appPromisedAt !== "") {
+    if (typeof req.body.appPromisedAt !== "string") {
+      res.status(400).json({ error: "appPromisedAt must be a valid date-time string." }); return;
+    }
     const parsed = new Date(req.body.appPromisedAt);
-    if (!Number.isNaN(parsed.getTime())) appPromisedAt = parsed;
+    if (Number.isNaN(parsed.getTime())) {
+      res.status(400).json({ error: "appPromisedAt must be a valid date-time string." }); return;
+    }
+    appPromisedAt = parsed;
   }
   // R11: Own-site/direct/phone orders add +3 minutes buffer; delivery-app orders use appPromisedAt when supplied.
   const bufferMinutes = (source === OrderSource.DIRECT || source === OrderSource.PHONE) ? 3 : 0;
