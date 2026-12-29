@@ -1,8 +1,8 @@
 # TableTurn Release 1.0 — Consolidated Client Clarifications (Forward-Ready)
 
 **Prepared for:** Gowthami Nimmagalla (LogicVeda Team 14) → Ananya Rao (Bowlful Kitchens Pvt. Ltd.)  
-**Date:** 2026-12-28  
-**Branch:** `release1/brd-completion` (HEAD `86d9194`)  
+**Date:** 2026-12-29  
+**Branch:** `release1/brd-completion` (engineering code head verified before this documentation refresh: `2a2bb85`; see PR #4 for current head)  
 **Source Workbook:** `docs/source/BOWLFUL_BRANDS_MENU_09DEC (1).xlsx` — sheet `ALL_BRANDS` (`40` rows, SHA-256 `9B035EF851D77695EDDC985A7BA3FCA1B678E6C1DB1107ECEFE44FB7CF3FE971`)  
 **Privacy note:** **Zero personal/test email addresses, passwords, hashes, tokens, or secrets.** Local developer test accounts are excluded and never treated as client staff.
 
@@ -17,12 +17,12 @@
 
 ---
 
-## 1. Workbook-Wide `VEG/NV` & `LIVE` Confirmation (`12` Committed + `6` Pending/Held Image SKUs)
+## 1. Workbook-Wide `VEG/NV` & `LIVE` Confirmation (`15` Committed + `3` Pending/Held Image SKUs)
 
 **Why confirmation is needed:** BRD `R6` requires every dish's Veg/Non-Veg classification to match all linked bases, and `R8` controls which approved dishes appear on live guest menus. Multiple vegetarian-named dishes carry `Non-Veg`/`NV` flags in column `J` of `ALL_BRANDS`, and several rows carry `LIVE = N` in column `K`.  
 **What is blocked:** Live guest-menu publication, vegetarian validation, and image activation for held SKUs (`BO110`, `DE133`, `DE140`).
 
-### 1A. `12` Committed Image SKUs (`ALL_BRANDS` — exact original cell values)
+### 1A. `15` Committed Image SKUs (`ALL_BRANDS` — exact original cell values)
 
 | Row | SKU | Brand | Dish | `BASE_PREP` | Site / App (₹) | `PREP_TIME` | `PACKAGING` | Orig `VEG/NV` | Orig `LIVE` | Confirmation Needed |
 |---:|---|---|---|---|---|---|---|---|---|---|
@@ -33,13 +33,16 @@
 | 14 | `BO115` | Bowlful | Mushroom Pepper Bowl | `PEPPER MASALA` | `219` / `229` | `15 mins` | `BWL750` | `veg` | **`N`** | Confirm whether `LIVE = N` should remain hidden |
 | 15 | `BO106` | Bowlful | Veg Biryani Bowl | `Veg biryani` | `219` / `230` | `12 min` | `BWL-750` | **`NV`** | **`N`** | Confirm `Veg` vs `Non-Veg` + confirm `LIVE = N` |
 | 18 | `WR119` | WrapStreet | Chicken Sukka Wrap | `Chicken sukka` | `209` / `219` | `12` | `WS-BOX` | `Non-Veg` | `Y` | Clean (no conflict) |
+| 20 | `WR120` | WrapStreet | Egg Bhurji Wrap | `EGG BHURJI` | `149` / `149` | `12` | `foil+bag` | `NV` | `Y` | Clean (`NV` matches egg) |
 | 22 | `BO109` | Bowlful | Schezwan Fried Rice Bowl | `Schezwan sauce` | `209` / `209` | `12 min` | `BWL750` | **`NV`** | `Y` | Confirm `Veg` vs `Non-Veg` (fried rice flagged `NV`) |
+| 24 | `DE131` | Desi Dabba | Chicken Thali | `Thali assembly` | `319` / `329` | `18` | `DD-5CP` | `Non-Veg` | `Y` | Clean (no conflict) |
 | 25 | `WR116` | WrapStreet | Butter Chicken Wrap | `Butter chicken gravy` | `199` / `209` | `12` | `foil+bag` | `Non-Veg` | **`N`** | Confirm whether `LIVE = N` should remain hidden |
 | 26 | `DE139` | Desi Dabba | Gajar Halwa | `Dessert` | `109` / `119` | `12 min` | `DD-3CP` | **`NV`** | **`N`** | Confirm `Veg` vs `Non-Veg` (dessert flagged `NV`) + `LIVE = N` |
 | 28 | `BO112` | Bowlful | Curd Rice Bowl | `Curd rice` | `139` / `149` | `12m` | `bowl 750ml` | `Veg` | `Y` | Clean (no conflict) |
+| 30 | `WR122` | WrapStreet | Falafel Wrap | `Falafel` | `179` / `189` | `12m` | `foil+bag` | `Veg` | `Y` | Clean (no conflict) |
 | 38 | `BO111` | Bowlful | Dal Khichdi Bowl | `DAL KHICHDI` | `169` / `179` | `12m` | `BWL-750` | `veg` | `Y` | Clean (no conflict) |
 
-### 1B. `6` Pending / Held Image SKUs (`ALL_BRANDS` — exact original cell values)
+### 1B. `3` Pending / Held Image SKUs (`ALL_BRANDS` — exact original cell values)
 
 | Row | SKU | Brand | Dish | `BASE_PREP` | Site / App (₹) | `PREP_TIME` | `PACKAGING` | Orig `VEG/NV` | Orig `LIVE` | Confirmation / Action Needed |
 |---:|---|---|---|---|---|---|---|---|---|---|
@@ -47,7 +50,6 @@
 | 20 | `WR120` | WrapStreet | Egg Bhurji Wrap | `EGG BHURJI` | `149` / `149` | `12` | `foil+bag` | `NV` | `Y` | Clean (`NV` matches egg) — image pending quota reset |
 | 24 | `DE131` | Desi Dabba | Chicken Thali | `Thali assembly` | `319` / `329` | `18` | `DD-5CP` | `Non-Veg` | `Y` | Clean — image pending quota reset |
 | 29 | `DE133` | Desi Dabba | Chole Kulche Dabba | `Chole` | `189` / `198` | `12m` | `DD-5CP` | **`Non-Veg`** | `Y` | **Image held.** Confirm `Veg` vs `Non-Veg` (`Chole` flagged `Non-Veg`) |
-| 30 | `WR122` | WrapStreet | Falafel Wrap | `Falafel` | `179` / `189` | `12m` | `foil+bag` | `Veg` | `Y` | Clean — image pending quota reset |
 | 41 | `DE140` | Desi Dabba | Masala Chaas | `Beverage` | `59` / `69` | `12m` | `BTL-300` | `Veg` | **`N`** | **Conditional asset only:** confirm whether `DE140` should be live on guest menu |
 
 ---
@@ -104,7 +106,7 @@
 
 ## 4. Technical / Internal Tasks *(NOT Client Questions)*
 
-- Generate `3` clean pending images (`WR120`, `DE131`, `WR122`) after quota reset **`~2026-12-28 00:49 IST`**.
+- `15/18` imported dish SKUs now have committed `1344×756` images; the remaining held/conditional assets are `BO110`, `DE133`, and `DE140` pending the client decisions in §1B.
 - Optional native 4K (`3840×2160`) photography replacement (current `12` committed JPEGs are `1344×756`, non-4K).
 - Recipient-side manual inbox check confirming `From: TableTurn Team <...>` and OTP delivery on registration & forgot-password.
 - Confirm GitHub Actions run status on PR #4 in GitHub UI.
