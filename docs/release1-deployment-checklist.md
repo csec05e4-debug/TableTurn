@@ -1,13 +1,13 @@
 # TableTurn Release 1.0 — Deployment & Go-Live Checklist
 
 **Branch:** `release1/brd-completion` · PR #4 is the source of truth for the current head SHA and required checks.  
-**Latest verified engineering code head:** `bfc6a2ffbf840751f3df5f041048f15d346ee076` (`bfc6a2f`) · CI runs **#244** (`push`) & **#245** (`pull_request`) both **`success`**.  
+**Latest verified engineering code head:** `3a074331f5b2cab4d5a8f4a0bca9851f7d311fd3` (`3a07433`) · CI runs **#255** (`push`) & **#256** (`pull_request`) both **`success`**.  
 **PR #4:** Open Draft (`release1/brd-completion` → `main`) — **do NOT merge or deploy until all gates below pass.**
 
 ---
 
 ## Gate 1 — Client Acceptance & Approvals (Required Before Production)
-- [ ] Re-check current PR #4 head and green checks after this documentation-only refresh; the SHA above is the verified code head before the docs commit.
+- [ ] Re-check current PR #4 head and green checks before any merge; current head and checks are recorded above.
 - [ ] All `22` unresolved R24 menu rows and systemic `VEG/NV` / `LIVE` conflicts signed off (`docs/release1-client-acceptance-pack.md` §1 & §6).
 - [ ] Official Bowlful Kitchens staff roster supplied (`docs/release1-client-acceptance-pack.md` §2). *Do not promote local dev accounts.*
 - [ ] Written rules received for `src/reports.ts`: (a) cancelled-order counting and (b) **IST (`+05:30`) vs UTC** day boundaries.
