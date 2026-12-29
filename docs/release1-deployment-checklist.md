@@ -26,7 +26,8 @@
   - Take a fresh UTF-8 `pg_dump` backup and upgrade to a persistent plan **before `2027-01-21`** (target: on or before `2027-01-14`).
   - Verify backup restoration against a **disposable** PostgreSQL database (never production or `/tableturn`).
 - [ ] **Render Web Service (`tableturn-staging`, `srv-dci0ue49v7es73a78i8g`):**
-  - Confirm whether existing `ENABLE_ORDER_WORKFLOWS=true` on staging should remain `true` for UAT or be turned off.
+  - Render service snapshot: branch `release1/brd-completion`, auto-deploy enabled, Free plan; last verified live deploy is commit `4940432` (`dep-dcp9b85g1s2s73bpqhsg`).
+  - The `ENABLE_ORDER_WORKFLOWS` variable key exists, but the safe environment listing exposes names only, not values. Verify `/api/v1/health` reports `orderWorkflowsEnabled: false`; keep workflows disabled until written client authorization. Do not assume the variable is unset.
   - Note: Free tier spins down with `SIGTERM` after ~15 min idle — upgrade to an always-on plan before live operations.
 - [ ] **Render Redis (`tableturn-redis`, `red-dcoepmdckfvc738g73vg`):**
   - Free tier has `persistenceMode: off`. Optional: upgrade to persistent plan for disk-backed BullMQ queues (`reconcileMissedD32Reminders()` already provides PostgreSQL recovery on restart).
