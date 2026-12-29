@@ -107,6 +107,7 @@ protectedApi.post("/logout", logout);
 protectedApi.get("/users", route(async (_req, res) => {
   const user = getSessionUser(res);
   if (user.role !== UserRole.ADMIN) { res.status(403).json({ error: "Administrator access required." }); return; }
+  if (!user.companyId && !user.singleCompany) { res.status(404).json({ error: "Company not found." }); return; }
   res.json(await db.user.findMany({
     where: user.companyId ? { companyId: user.companyId } : undefined,
     select: { id: true, name: true, email: true, role: true, companyId: true, outletId: true, assignedStation: true },
@@ -116,6 +117,7 @@ protectedApi.get("/users", route(async (_req, res) => {
 protectedApi.patch("/users/:id/role", route(async (req, res) => {
   const currentUser = getSessionUser(res);
   if (currentUser.role !== UserRole.ADMIN) { res.status(403).json({ error: "Administrator access required." }); return; }
+  if (!currentUser.companyId && !currentUser.singleCompany) { res.status(404).json({ error: "Company not found." }); return; }
   if (req.params.id === currentUser.id) { res.status(400).json({ error: "You cannot change your own role." }); return; }
   const role = req.body?.role;
   if (!Object.values(UserRole).includes(role)) { res.status(400).json({ error: "Select a valid role." }); return; }
@@ -126,6 +128,7 @@ protectedApi.patch("/users/:id/role", route(async (req, res) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(76412031)::text`;
     const actor = await tx.user.findUnique({ where: { id: currentUser.id }, select: { role: true, companyId: true } });
     if (actor?.role !== UserRole.ADMIN) return "forbidden";
+    if (!actor.companyId && await tx.company.count() > 1) return "forbidden";
     const target = await tx.user.findUnique({ where: { id: req.params.id }, select: { role: true, companyId: true, outletId: true } });
     if (!target || (actor.companyId && target.companyId !== actor.companyId)) return "missing";
     if (actor.companyId && nextCompanyId !== undefined && nextCompanyId !== actor.companyId) return "company_missing";
