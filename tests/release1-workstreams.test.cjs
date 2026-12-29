@@ -205,6 +205,13 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const adj = await call(`/reports/closed-days/${snap.id}/adjustments`, "POST", {
         reason: "Corrected cash rounding", deltaSalesPaise: -50, note: "Verified receipt",
       }, adminA);
+
+      // Outlet-scoped administrators cannot adjust another outlet's closed snapshot.
+      const wfClose = await call("/reports/day/close", "POST", { date: today, outletId: wf.id, tz: "UTC" }, adminA);
+      assert.equal(wfClose.status, 201);
+      assert.equal((await call(`/reports/closed-days/${wfClose.data.id}/adjustments`, "POST", {
+        reason: "Cross-outlet adjustment", deltaSalesPaise: 100,
+      }, outletAdmin)).status, 404);
       assert.equal(adj.status, 201);
       const afterClose = await call(`/reports/day?date=${today}&outletId=${hsr.id}`, "GET", undefined, adminA);
       assert.equal(afterClose.data.closedSnapshot.totalSalesPaise, 22000, "Original snapshot must remain immutable");
