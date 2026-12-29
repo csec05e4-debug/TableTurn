@@ -207,9 +207,9 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       });
       assert.equal(malformedRes.status, 400);
 
-      // 3. Auth per-IP rate limit (30/15m: 3 prior mkUser logins + 27 invalid = 30 max) & DB-backed EmailChallenge persistence across restart.
+      // 3. Auth per-IP rate limit (30/15m: 5 prior mkUser logins + 25 invalid = 30 max) & DB-backed EmailChallenge persistence across restart.
       const limitEmail = `rl-${randomBytes(4).toString("hex")}@example.test`;
-      for (let i = 0; i < 27; i++) {
+      for (let i = 0; i < 25; i++) {
         const res = await call(srv.base, "/login", "POST", { email: limitEmail, password: "wrong-password-123" });
         assert.equal(res.status, 401, `Expected 401 on attempt ${i + 1}, got ${res.status}`);
       }
