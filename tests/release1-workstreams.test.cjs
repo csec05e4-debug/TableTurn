@@ -133,6 +133,7 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const adminA = await mkUser("wsadminA", "ADMIN", compA.id);
       const viewerA = await mkUser("wsviewA", "VIEWER", compA.id);
       const adminB = await mkUser("wsadminB", "ADMIN", compB.id);
+      const outletAdmin = await mkUser("wsOutletAdmin", "ADMIN", compA.id, hsr.id);
 
       // ── Workstream 3: App-provided 4-digit handover code ──
       const badCode = await call("/orders", "POST", {
@@ -219,6 +220,23 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.equal(rule.status, 201);
       assert.equal(rule.data.active, false, "Happy Hour rule must default to inactive");
       assert.equal((await call(`/happy-hour/rules/${rule.data.id}`, "PATCH", { active: true }, adminB)).status, 404);
+
+      // Outlet-scoped admins cannot create company-wide or another outlet's Happy Hour rules.
+      assert.equal((await call("/happy-hour/rules", "POST", {
+        name: "Cross-outlet", discountType: "PERCENT", discountValue: 10, startMinute: 900, endMinute: 1080, outletId: wf.id,
+      }, outletAdmin)).status, 404);
+      assert.equal((await call("/happy-hour/rules", "POST", {
+        name: "Company-wide from outlet", discountType: "PERCENT", discountValue: 10, startMinute: 900, endMinute: 1080,
+      }, outletAdmin)).status, 404);
+      const scopedRule = await call("/happy-hour/rules", "POST", {
+        name: "HSR only", discountType: "PERCENT", discountValue: 5, startMinute: 900, endMinute: 1080, outletId: hsr.id,
+      }, outletAdmin);
+      assert.equal(scopedRule.status, 201);
+      assert.equal((await call(`/happy-hour/rules/${rule.data.id}`, "PATCH", { active: true }, outletAdmin)).status, 404);
+      assert.equal((await call(`/happy-hour/rules/${scopedRule.data.id}`, "PATCH", { active: true }, outletAdmin)).status, 200);
+      const scopedRules = await call("/happy-hour/rules", "GET", undefined, outletAdmin);
+      assert.equal(scopedRules.status, 200);
+      assert.ok(scopedRules.data.rules.every(r => r.outletId === null || r.outletId === hsr.id));
     } finally {
       srv.child.kill();
       await db.$disconnect();
