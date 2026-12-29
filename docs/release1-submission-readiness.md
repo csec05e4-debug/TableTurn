@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-29 (21:58 IST verification)  
 **Branch:** `release1/brd-completion` (PR #4 open/draft; no review submissions or inline threads)  
-**Latest Verified Branch Commit:** `17e9d21f5c6c0ac4e55acff87aa4e135eb2a8579` (`17e9d21`) · GitHub Actions **#273 (push)** and **#274 (pull_request)** both completed **SUCCESS**; all 18 verification steps, including Docker build, passed.  
+**Latest Verified Branch Commit:** `bed5538c7bba8e640c75854039d099b62224fd60` (`bed5538`) · GitHub Actions **#277 (push)** completed **SUCCESS**; all 18 verification steps, including Docker build, passed. PR CI **#274** also passed on the immediately preceding head.  
 **Privacy:** Zero personal/test emails, passwords, hashes, tokens, or secrets.
 
 ---
@@ -77,3 +77,11 @@ Full 32-row table: [`docs/32-requirement-audit.md`](32-requirement-audit.md).
 - Render service `tableturn-staging` is configured for auto-deploy on commits from `release1/brd-completion`, but the latest listed live deployment is still commit `4940432` (`dep-dcp9b85g1s2s73bpqhsg`). Do not claim the latest branch head is live until a new deploy reaches `live` and `/api/v1/health` is checked.
 - `ENABLE_ORDER_WORKFLOWS` key is present but its value is not exposed by the safe environment listing. Keep the order workflow safety gate intact; do not enable it without written client authorization.
 - External blockers remain as listed in `docs/client-blockers.md`: corrected R24 workbook, signed 16-user mapping, operational/client UAT and sign-off, recipient-side OTP inbox proof, thermal printer physical test, image acceptance/source decisions, and staging health/feature-flag verification.
+
+
+## 9. Latest Verification (29 Dec 2026)
+
+- Latest push CI **#277** completed successfully; all steps passed, including PostgreSQL/Redis initialization, Prisma generation, TypeScript check, production build, mail/queue tests, migrations, repeatable seed, E2E, Dinner-Rush automation, security integration, weekly workstreams, Release 1.0 tests, Docker build and cleanup.
+- Current technical implementation supersedes the read-only gap audit made at `214c93b`: station-scoped Socket.io/client sync, outlet-wide transactional sold-out locking and BullMQ menu-import stage/commit processing are now present in the branch. No numeric daily-limit behavior has been invented; it remains outside the confirmed business rules.
+- Ananya's 29 Dec 2:49 pm reply says she will answer the separate Release 1.0 items in a separate list. That actual row-level/staff/report/UAT/image decision list is not present in the saved correspondence inspected for this update.
+- PR #4 remains open/draft/unmerged. Render's latest listed live deployment remains commit `4940432`; the latest branch head is not verified live. No manual deployment, merge, migration, or workflow enablement was performed.
