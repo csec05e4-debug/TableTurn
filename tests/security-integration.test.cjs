@@ -138,6 +138,7 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
 
       const compA = await db.company.findFirst({ where: { name: "Bowlful Kitchens Pvt. Ltd." } });
       const hsr = await db.outlet.findFirst({ where: { companyId: compA.id, name: "HSR" } });
+      const hsrSecond = await db.outlet.create({ data: { name: "Socket Outlet B", companyId: compA.id } });
       const compB = await db.company.create({ data: { name: "Socket Rival Co" } });
       await db.outlet.create({ data: { name: "Rival Outlet", companyId: compB.id } });
       await db.brandOutletStatus.deleteMany({ where: { outletId: hsr.id } });
@@ -148,9 +149,9 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
         update: { soldOut: false },
       });
 
-      const mkUser = async (tag, role, companyId, outletId) => {
+      const mkUser = async (tag, role, companyId, outletId, assignedStation = null) => {
         const email = `sec-${tag.toLowerCase()}-${randomBytes(4).toString("hex")}@example.test`;
-        await db.user.create({ data: { name: tag, email, passwordHash: pwHash, role, companyId, outletId } });
+        await db.user.create({ data: { name: tag, email, passwordHash: pwHash, role, companyId, outletId, ...(assignedStation ? { assignedStation } : {}) } });
         const login = await call(srv.base, "/auth/login", "POST", { email, password: pw });
         assert.equal(login.status, 200);
         return { email, cookie: login.cookie };
@@ -159,18 +160,24 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const adminA = await mkUser("adminA", "ADMIN", compA.id, null);
       const adminB = await mkUser("adminB", "ADMIN", compB.id, null);
       const unassigned = await mkUser("unassigned", "OPERATOR", null, null);
+      const stationA = await mkUser("stationA", "STATION", compA.id, hsr.id, "Main Kitchen Station");
+      const stationB = await mkUser("stationB", "STATION", compA.id, hsrSecond.id, "Main Kitchen Station");
 
-      // 1. Two-company Socket.io real-time isolation.
+      // 1. Company and outlet Socket.io real-time isolation.
       const sockA = await connectSocketIO(port, adminA.cookie);
       const sockB = await connectSocketIO(port, adminB.cookie);
       const sockU = await connectSocketIO(port, unassigned.cookie);
-      sockets.push(sockA, sockB, sockU);
+      const sockStationA = await connectSocketIO(port, stationA.cookie);
+      const sockStationB = await connectSocketIO(port, stationB.cookie);
+      sockets.push(sockA, sockB, sockU, sockStationA, sockStationB);
 
       // Wait briefly for sync:ready on all 3 sockets.
       await new Promise(r => setTimeout(r, 300));
       assert.ok(sockA.events.some(e => e.name === "sync:ready"), "Company A should receive sync:ready");
       assert.ok(sockB.events.some(e => e.name === "sync:ready"), "Company B should receive sync:ready");
       assert.ok(sockU.events.some(e => e.name === "sync:ready"), "Unassigned should receive sync:ready");
+      assert.ok(sockStationA.events.some(e => e.name === "sync:ready"), "Outlet A station should receive sync:ready");
+      assert.ok(sockStationB.events.some(e => e.name === "sync:ready"), "Outlet B station should receive sync:ready");
 
       // Create an order in Company A and advance its status to trigger order:updated emission.
       const ord = await call(srv.base, "/orders", "POST", {
@@ -182,6 +189,8 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
 
       await new Promise(r => setTimeout(r, 400));
       assert.ok(sockA.events.some(e => e.name === "order:updated" && e.payload?.orderId === ord.data.id), "Company A MUST receive its own order:updated event");
+      assert.ok(sockStationA.events.some(e => e.name === "order:updated" && e.payload?.orderId === ord.data.id), "Outlet A station MUST receive its own order event");
+      assert.equal(sockStationB.events.some(e => e.name === "order:updated" && e.payload?.orderId === ord.data.id), false, "Outlet B station MUST NOT receive Outlet A order events");
       assert.equal(sockB.events.some(e => e.name === "order:updated"), false, "Company B MUST NOT receive Company A order:updated events");
       assert.equal(sockU.events.some(e => e.name === "order:updated"), false, "Unassigned user in 2-company DB MUST NOT receive Company A order:updated events");
 
