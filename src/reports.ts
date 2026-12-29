@@ -8,6 +8,12 @@ export const reportsRouter = Router();
 const route = (fn: (req: Request, res: Response) => Promise<void>): RequestHandler =>
   (req, res, next) => { void fn(req, res).catch(next); };
 
+export function isValidReportDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 function resolveDayBounds(dateStr: string, tz: string): { start: Date; end: Date } {
   if (tz === "UTC") {
     return {
@@ -95,9 +101,10 @@ async function computeDaySummary(params: {
 reportsRouter.get("/reports/day", requireRoles(...ROLE_GROUPS.reports), route(async (req, res) => {
   const user = getSessionUser(res);
   const outletId = typeof req.query.outletId === "string" ? req.query.outletId.trim() : "";
-  const dateStr = typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
-    ? req.query.date
-    : new Date().toISOString().slice(0, 10);
+  const dateStr = req.query.date === undefined ? new Date().toISOString().slice(0, 10) : req.query.date;
+  if (!isValidReportDate(dateStr)) {
+    res.status(400).json({ error: "Date must be a real calendar date in YYYY-MM-DD format." }); return;
+  }
   const tzRaw = typeof req.query.tz === "string" && req.query.tz.trim() ? req.query.tz.trim() : "UTC";
   if (!isValidTimezone(tzRaw)) {
     res.status(400).json({ error: "Invalid timezone identifier." }); return;
@@ -147,9 +154,10 @@ reportsRouter.post("/reports/day/close", requireRoles("ADMIN", "SHIFT_LEAD"), ro
     res.status(400).json({ error: "Company scope required to close a business day." }); return;
   }
   const outletId = typeof req.body?.outletId === "string" && req.body.outletId.trim() ? req.body.outletId.trim() : null;
-  const dateStr = typeof req.body?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.body.date)
-    ? req.body.date
-    : new Date().toISOString().slice(0, 10);
+  const dateStr = req.body?.date === undefined ? new Date().toISOString().slice(0, 10) : req.body.date;
+  if (!isValidReportDate(dateStr)) {
+    res.status(400).json({ error: "Date must be a real calendar date in YYYY-MM-DD format." }); return;
+  }
   const tzRaw = typeof req.body?.tz === "string" && req.body.tz.trim() ? req.body.tz.trim() : "UTC";
   if (!isValidTimezone(tzRaw)) {
     res.status(400).json({ error: "Invalid timezone identifier." }); return;
