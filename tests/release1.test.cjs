@@ -492,6 +492,8 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.equal(impWinner.name, impCommitA.status === 200 ? "Import Race A" : "Import Race B");
 
       // 8. R23: Daily summary report reconciles orders and sales (includes directOrder, appOrder, lockOrder, raceOrder).
+      assert.equal((await call(`/reports/day?outletId=${hsr.id}&date=2026-02-31`, "GET", undefined, shiftLeadA)).status, 400);
+      assert.equal((await call("/reports/day/close", "POST", { outletId: hsr.id, date: "2026-02-31" }, adminA)).status, 400);
       const today = new Date().toISOString().slice(0, 10);
       const rep = await call(`/reports/day?outletId=${hsr.id}&date=${today}`, "GET", undefined, shiftLeadA);
       assert.equal(rep.status, 200);
