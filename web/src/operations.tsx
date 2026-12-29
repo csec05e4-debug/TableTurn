@@ -50,6 +50,7 @@ export type OrderDto = {
   handoverCode?: string;
   handoverAttempts: number;
   handoverLocked: boolean;
+  lateDecision?: string | null;
   promisedAt: string;
   readyAt: string | null;
   packedAt: string | null;
@@ -265,10 +266,13 @@ export function OrdersPage({ outlets, brands, api, onOpenPage }: {
 
     {error && <p className="error" role="alert">{error}</p>}
 
-    <section className="panel">
+    <section className="panel print-slips-panel">
       <div className="panel-head">
         <div><h2>Shared kitchen station queue</h2><p className="muted">Shared dishes cook together at one station, sorted by promised ready time.</p></div>
-        <span className="count">{tickets.length} open</span>
+        <div className="actions">
+          <span className="count">{tickets.length} open</span>
+          {tickets.length > 0 && <button className="secondary print-hide" onClick={() => { document.body.classList.add("printing-slips"); window.print(); setTimeout(() => document.body.classList.remove("printing-slips"), 500); }}>Print slips</button>}
+        </div>
       </div>
       {tickets.length ? <div className="ops-list">{tickets.map(t => (
         <div className="ops-row" key={t.id}>
@@ -281,7 +285,7 @@ export function OrdersPage({ outlets, brands, api, onOpenPage }: {
             <span>{t.quantity}× {t.dishName} · Base: {t.baseName}</span>
           </div>
           <PromiseBadge state={t.promiseState} promisedAt={t.promisedAt} remainingMinutes={t.remainingMinutes}/>
-          <button className="secondary" disabled={busyId === t.id} onClick={() => void markReady(t.id)}>
+          <button className="secondary print-hide" disabled={busyId === t.id} onClick={() => void markReady(t.id)}>
             {busyId === t.id ? "Updating…" : "Mark ready"}
           </button>
         </div>
@@ -301,13 +305,14 @@ export function OrdersPage({ outlets, brands, api, onOpenPage }: {
               <strong>{o.orderNumber}</strong>
               <span className={"brand-pill " + brandClass(o.brand.name)}>{o.brand.name}</span>
               <span className="ops-status">{statusLabel(o.status)}</span>
-              {o.handoverLocked && <span className="promise-badge overdue">Handover locked</span>}
+              {o.lateDecision === "CANCELLED" && <span className="promise-badge overdue">Cancelled</span>}
+              {o.handoverLocked && o.lateDecision !== "CANCELLED" && <span className="promise-badge overdue">Handover locked</span>}
             </div>
             <span>{o.outlet.name} · {o.source}{o.appOrderNo ? " #" + o.appOrderNo : ""} · {o.items.map(i => `${i.quantity}× ${i.name}`).join(", ")} · Code {o.handoverCodeMasked}</span>
           </div>
           <PromiseBadge state={o.promiseState} promisedAt={o.promisedAt} remainingMinutes={o.remainingMinutes}/>
-          {o.status === "READY_TO_PACK" && <button className="primary" onClick={() => onOpenPage("Packing")}>Pack</button>}
-          {o.status === "PACKED" && <button className="primary" onClick={() => onOpenPage("Handover")}>Handover</button>}
+          {o.lateDecision !== "CANCELLED" && o.status === "READY_TO_PACK" && <button className="primary" onClick={() => onOpenPage("Packing")}>Pack</button>}
+          {o.lateDecision !== "CANCELLED" && o.status === "PACKED" && <button className="primary" onClick={() => onOpenPage("Handover")}>Handover</button>}
         </div>
       ))}</div> : <p className="empty">No orders match the selected filters.</p>}
     </section>
@@ -353,8 +358,8 @@ export function PackingPage({ api }: { api: ApiFn }) {
     } catch (err) { setError(msg(err)); } finally { setBusyKey(null); }
   }
 
-  const readyOrders = orders.filter(o => o.status === "READY_TO_PACK");
-  const packedOrders = orders.filter(o => o.status === "PACKED");
+  const readyOrders = orders.filter(o => o.status === "READY_TO_PACK" && o.lateDecision !== "CANCELLED");
+  const packedOrders = orders.filter(o => o.status === "PACKED" && o.lateDecision !== "CANCELLED");
 
   return <div className="ops-stack">
     {error && <p className="error" role="alert">{error}</p>}
@@ -457,7 +462,7 @@ export function HandoverPage({ api }: { api: ApiFn }) {
     } catch (err) { setError(msg(err)); await load(); } finally { setBusyId(null); }
   }
 
-  const packed = orders.filter(o => o.status === "PACKED");
+  const packed = orders.filter(o => o.status === "PACKED" && o.lateDecision !== "CANCELLED");
   const done = orders.filter(o => o.status === "HANDED_OVER");
 
   return <div className="ops-stack">

@@ -760,8 +760,11 @@ dialog .actions { justify-content: flex-end; }
   }
 }
 
-/* Print Bag Labels */
+/* Print Bag Labels & Station Slips */
 @media print {
   .sidebar, .topbar, .page-heading, .print-hide, .pack-grid, .panel:first-child { display: none !important; }
+  body.printing-slips .panel:not(.print-slips-panel) { display: none !important; }
+  body.printing-slips .print-slips-panel { display: block !important; box-shadow: none !important; border: 1px solid #111 !important; }
+  body.printing-slips .ops-row { break-inside: avoid; border-bottom: 1px dashed #333; padding: 10px 0; }
   .content { padding: 0; }
 }
