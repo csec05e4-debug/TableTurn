@@ -226,7 +226,6 @@ protectedApi.get("/outlets/:id", route(async (req, res) => {
 }));
 protectedApi.post("/outlets", route(async (req, res) => {
   const user = getSessionUser(res);
-  if (user.role !== UserRole.ADMIN) { res.status(403).json({ error: "Administrator access required." }); return; }
   const name = nameValue(req.body?.name);
   const companyId = req.body?.companyId;
   if (typeof companyId === "string" && !assertCompanyScope(user, companyId)) {
