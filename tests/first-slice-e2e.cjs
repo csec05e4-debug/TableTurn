@@ -178,7 +178,7 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     assert.equal(messages.length, 5);
     const { hashPassword } = require("../dist/password.js");
     const adminEmail = "admin-" + randomBytes(8).toString("hex") + "@example.test";
-    await db.user.create({ data: { email: adminEmail, name: "Test Administrator", role: "ADMIN", passwordHash: await hashPassword(password) } });
+    await db.user.create({ data: { email: adminEmail, name: "Test Administrator", role: "ADMIN", companyId: company.data.id, passwordHash: await hashPassword(password) } });
     const admin = await call("/login", "POST", { email: adminEmail, password });
     assert.equal(admin.status, 200);
     const users = await call("/users", "GET", undefined, admin.cookie);
