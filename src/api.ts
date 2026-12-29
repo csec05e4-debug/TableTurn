@@ -247,7 +247,7 @@ protectedApi.get("/veg-mini", route(async (_req, res) => {
     brands: ["Bowlful", "WrapStreet", "Desi Dabba"].filter(name => names.has(name)),
   });
 }));
-protectedApi.put("/outlets/:id/veg-mini", requireRoles(...ROLE_GROUPS.leadership), route(async (req, res) => {
+protectedApi.put("/outlets/:id/veg-mini", requireRoles(UserRole.ADMIN, UserRole.HEAD_CHEF, UserRole.SHIFT_LEAD, UserRole.OPERATOR), route(async (req, res) => {
   const user = getSessionUser(res);
   if (typeof req.body?.soldOut !== "boolean") { res.status(400).json({ error: "soldOut must be a boolean." }); return; }
   const [outlet, base] = await Promise.all([
@@ -265,7 +265,7 @@ protectedApi.put("/outlets/:id/veg-mini", requireRoles(...ROLE_GROUPS.leadership
   });
   res.json({ outletId: outlet.id, soldOut: status.soldOut });
 }));
-protectedApi.put("/outlets/:id/bases/:baseId/status", requireRoles(...ROLE_GROUPS.leadership), route(async (req, res) => {
+protectedApi.put("/outlets/:id/bases/:baseId/status", requireRoles(UserRole.ADMIN, UserRole.HEAD_CHEF, UserRole.SHIFT_LEAD, UserRole.OPERATOR), route(async (req, res) => {
   const user = getSessionUser(res);
   if (typeof req.body?.soldOut !== "boolean") { res.status(400).json({ error: "soldOut must be a boolean." }); return; }
   const [outlet, base] = await Promise.all([
