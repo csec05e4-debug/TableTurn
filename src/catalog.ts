@@ -86,7 +86,8 @@ catalogRouter.post("/dishes", requireRoles(...ROLE_GROUPS.menuImport), route(asy
   const brandName = typeof req.body?.brand === "string" ? req.body.brand.trim() : "";
   const sku = typeof req.body?.sku === "string" ? req.body.sku.trim().toUpperCase() : "";
   const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
-  const isVeg = Boolean(req.body?.isVeg);
+  const isVeg = req.body?.isVeg;
+  const approved = req.body?.approved ?? false;
   const prepMinutes = Number(req.body?.prepMinutes ?? 15);
   const packagingCode = typeof req.body?.packagingCode === "string" && req.body.packagingCode.trim() ? req.body.packagingCode.trim() : null;
   const timeSlot = typeof req.body?.timeSlot === "string" && req.body.timeSlot.trim() ? req.body.timeSlot.trim() : null;
@@ -95,6 +96,9 @@ catalogRouter.post("/dishes", requireRoles(...ROLE_GROUPS.menuImport), route(asy
   const swiggyPricePaise = req.body?.swiggyPricePaise !== undefined && req.body?.swiggyPricePaise !== null ? Number(req.body.swiggyPricePaise) : null;
   const baseLinks: { baseName: string; partName?: string; station?: string }[] = Array.isArray(req.body?.bases) ? req.body.bases : [];
 
+  if (typeof isVeg !== "boolean" || typeof approved !== "boolean") {
+    res.status(400).json({ error: "isVeg and approved must be boolean values." }); return;
+  }
   if (!brandName || !sku || sku.length > 32 || !name || name.length > 100 || !Number.isInteger(prepMinutes) || prepMinutes < 1 || prepMinutes > 120) {
     res.status(400).json({ error: "Provide valid brand, SKU, dish name, and prepMinutes (1–120)." }); return;
   }
@@ -218,7 +222,7 @@ catalogRouter.post("/dishes", requireRoles(...ROLE_GROUPS.menuImport), route(asy
           brandId: brand.id,
           sku,
           ...dishData,
-          approved: Boolean(req.body?.approved),
+          approved,
           bases: { create: resolvedBases },
         },
         include: dishInclude,
