@@ -140,10 +140,20 @@ happyHourRouter.post("/happy-hour/rules", requireRoles("ADMIN"), route(async (re
       res.status(404).json({ error: "Outlet not found." }); return;
     }
   }
+  if (brandId) {
+    const brand = await db.brand.findUnique({ where: { id: brandId }, select: { id: true } });
+    if (!brand) { res.status(404).json({ error: "Brand not found." }); return; }
+  }
   if (dishId) {
-    const dish = await db.dish.findUnique({ where: { id: dishId }, select: { id: true, companyId: true } });
+    const dish = await db.dish.findUnique({
+      where: { id: dishId },
+      select: { id: true, companyId: true, brandId: true },
+    });
     if (!dish || (dish.companyId && !assertCompanyScope(user, dish.companyId))) {
       res.status(404).json({ error: "Dish not found." }); return;
+    }
+    if (brandId && dish.brandId !== brandId) {
+      res.status(400).json({ error: "The selected dish does not belong to the selected brand." }); return;
     }
   }
 
