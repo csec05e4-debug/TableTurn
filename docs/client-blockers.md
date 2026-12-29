@@ -1,7 +1,7 @@
 # TableTurn Client Blockers & Pending Decisions
 
 **Branch:** `release1/brd-completion`  
-**Audit date:** 2026-12-27  
+**Audit date:** 2026-12-29  
 **Policy:** Zero client data, prices, SKU resolutions, staff assignments, dates, or approvals are invented or guessed.
 
 ---
@@ -75,4 +75,4 @@ Full 64-row details: [`docs/r24-import-report.md`](r24-import-report.md).
 1. **Live OTP inbox receipt confirmation:** `POST /api/v1/register` on Render staging returned `HTTP 202` with zero Gmail API errors in Render logs for the authorized test mailbox *(address redacted from client docs)*. Final recipient-side inbox confirmation (including rendered `From: TableTurn Team <...>`) requires checking the recipient inbox. *(Auth/OTP code was intentionally left untouched in this task.)*
 2. **Staging `ENABLE_ORDER_WORKFLOWS` activation:** Currently unset on Render staging (`https://tableturn-staging-8nf4.onrender.com`) so `/api/v1/orders` and `/api/v1/kitchen/tickets` return `404` per the safety gate until client approves switching live workflows on.
 3. **Production/staging DB migration approval:** Migration `20261226220000_release1_foundation` is verified locally and on disposable DBs; apply to Render staging only with explicit deployment/migration sign-off.
-4. **Remaining 5 dish images & native 4K upgrade:** `13` of `18` confirmed SKUs are generated and verified at `1344×756` JPEG (non-4K). The remaining `5` (`DE131`, `DE133`, `DE140`, `WR120`, `WR122`) are blocked by `HTTP 429 RESOURCE_EXHAUSTED` quota on `gemini-nano-banana-3` (reset ~4h 51m). Native `3840×2160` (4K) assets cannot be produced by this model. See [`docs/menu-image-mapping.md`](menu-image-mapping.md).
+4. **Remaining 5 dish images & native 4K upgrade:** `15` of `18` confirmed SKUs are generated and verified at `1344×756` JPEG (non-4K). The remaining `5` (`DE131`, `DE133`, `DE140`, `WR120`, `WR122`) are blocked by `HTTP 429 RESOURCE_EXHAUSTED` quota on `gemini-nano-banana-3` (reset ~4h 51m). Native `3840×2160` (4K) assets cannot be produced by this model. See [`docs/menu-image-mapping.md`](menu-image-mapping.md).
