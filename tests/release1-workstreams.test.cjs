@@ -140,7 +140,7 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.equal((await call(`/orders/${appOrd.data.id}/pack-item`, "POST", {
         itemId: appOrd.data.items[0].id, orderNumber: appOrd.data.orderNumber, brandName: "Bowlful",
       }, adminA)).status, 200);
-      assert.equal((await call(`/orders/${appOrd.data.id}/handover`, "POST", { code: "0000" }, adminA)).status, 400);
+      assert.equal((await call(`/orders/${appOrd.data.id}/handover`, "POST", { code: "0000" }, adminA)).status, 403);
       assert.equal((await call(`/orders/${appOrd.data.id}/handover`, "POST", { code: "4827" }, adminA)).status, 200);
 
       // Add a Whitefield order and cancel it for group/cancelled accounting.
