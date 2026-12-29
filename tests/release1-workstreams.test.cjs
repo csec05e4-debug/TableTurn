@@ -152,6 +152,12 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const adminB = await mkUser("wsadminB", "ADMIN", compB.id);
       const outletAdmin = await mkUser("wsOutletAdmin", "ADMIN", compA.id, hsr.id);
 
+      // Outlet creation is an administrator-only company-management action.
+      assert.equal((await call("/outlets", "POST", { name: "Unauthorized Outlet", companyId: compA.id }, viewerA)).status, 403);
+      const createdOutlet = await call("/outlets", "POST", { name: "WS Admin Created Outlet", companyId: compA.id }, adminA);
+      assert.equal(createdOutlet.status, 201);
+      assert.equal(createdOutlet.data.companyId, compA.id);
+
       // ── Workstream 3: App-provided 4-digit handover code ──
       const badCode = await call("/orders", "POST", {
         outletId: hsr.id, brand: "Bowlful", source: "ZOMATO", appOrderNo: `ZBAD-${randomBytes(2).toString("hex")}`,
