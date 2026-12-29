@@ -1,12 +1,13 @@
 # TableTurn Release 1.0 — Deployment & Go-Live Checklist
 
-**Branch / Latest Verified Commit:** `release1/brd-completion` @ `d0841538f8837b553f8d6c58f405c0d309d53201`  
-**CI Status:** Runs **#145** (`push`) & **#146** (`pull_request`) both **`success`**  
+**Branch:** `release1/brd-completion` · PR #4 is the source of truth for the current head SHA and required checks.  
+**Latest verified engineering code head before this documentation refresh:** `2a2bb85` · CI runs **#236** (`push`) & **#237** (`pull_request`) both **`success`**. The documentation refresh triggers a new CI run.  
 **PR #4:** Open Draft (`release1/brd-completion` → `main`) — **do NOT merge or deploy until all gates below pass.**
 
 ---
 
 ## Gate 1 — Client Acceptance & Approvals (Required Before Production)
+- [ ] Re-check current PR #4 head and green checks after this documentation-only refresh; the SHA above is the verified code head before the docs commit.
 - [ ] All `22` unresolved R24 menu rows and systemic `VEG/NV` / `LIVE` conflicts signed off (`docs/release1-client-acceptance-pack.md` §1 & §6).
 - [ ] Official Bowlful Kitchens staff roster supplied (`docs/release1-client-acceptance-pack.md` §2). *Do not promote local dev accounts.*
 - [ ] Written rules received for `src/reports.ts`: (a) cancelled-order counting and (b) **IST (`+05:30`) vs UTC** day boundaries.
@@ -18,6 +19,8 @@
 ---
 
 ## Gate 2 — Infrastructure & Backup Pre-Checks
+
+> Render resource details below are the last recorded project snapshot, not a live status check. Verify current Dashboard state before backup, upgrade, environment, or deployment actions.
 - [ ] **Render PostgreSQL (`tableturn-db`, `dpg-dclajl40916s73de4fcg-a`):**
   - Free-tier database **expires `2027-01-21T16:48:20Z`**.
   - Take a fresh UTF-8 `pg_dump` backup and upgrade to a persistent plan **before `2027-01-21`** (target: on or before `2027-01-14`).
