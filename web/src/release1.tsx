@@ -236,27 +236,49 @@ export function ImportsPage({ api }: { api: ApiFn }) {
   </section>;
 }
 
+type ClosedDayAdjustmentDto = {
+  id: string; reason: string; deltaOrders: number; deltaCancelledOrders: number;
+  deltaSalesPaise: number; deltaLateOrders: number; note: string | null; adjustedBy: string; adjustedAt: string;
+};
+type ClosedDaySnapshotDto = {
+  id: string; businessDate: string; timezone: string; totalOrders: number; cancelledOrders: number;
+  totalSalesPaise: number; lateOrders: number; closedBy: string; closedAt: string;
+  adjustments: ClosedDayAdjustmentDto[];
+};
 type DayReport = {
-  date: string; outletId: string | null; totalOrders: number; totalSalesPaise: number; lateOrders: number;
-  avgPrepSeconds: number | null; avgReadyToHandoverSeconds: number | null;
+  date: string; timezone: string; outletId: string | null; totalOrders: number; cancelledOrders: number;
+  totalSalesPaise: number; lateOrders: number; avgPrepSeconds: number | null; avgReadyToHandoverSeconds: number | null;
   bySource: Record<string, number>;
-  byBrand: Record<string, { orders: number; salesPaise: number; lateOrders: number }>;
+  byBrand: Record<string, { orders: number; salesPaise: number; lateOrders: number; cancelledOrders: number }>;
+  closedSnapshot: ClosedDaySnapshotDto | null;
 };
 export function ReportsPage({ outlets, api }: { outlets: OutletRef[]; api: ApiFn }) {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [outletId, setOutletId] = useState("");
+  const [tz, setTz] = useState("UTC");
   const [report, setReport] = useState<DayReport | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
 
   async function load() {
     try {
-      const qs = new URLSearchParams({ date });
+      const qs = new URLSearchParams({ date, tz });
       if (outletId) qs.set("outletId", outletId);
       setReport(await api<DayReport>(`/reports/day?${qs.toString()}`));
       setError("");
     } catch (e) { setError(errText(e)); }
   }
-  useEffect(() => { void load(); }, [date, outletId]);
+  useEffect(() => { void load(); }, [date, outletId, tz]);
+
+  async function closeDay() {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api("/reports/day/close", "POST", { date, tz, ...(outletId ? { outletId } : {}) });
+      setNotice(`Business day ${date} closed and locked as an immutable snapshot.`);
+      await load();
+    } catch (e) { setError(errText(e)); } finally { setBusy(false); }
+  }
 
   const maxBrandSales = report
     ? Math.max(1, ...Object.values(report.byBrand).map(s => s.salesPaise))
@@ -264,25 +286,46 @@ export function ReportsPage({ outlets, api }: { outlets: OutletRef[]; api: ApiFn
 
   return <section className="panel">
     <div className="panel-head" style={{ flexWrap: "wrap" }}>
-      <div><h2>Daily summary report</h2><p className="muted">Orders, sales, late count, prep time, and ready-to-handover averages.</p></div>
+      <div><h2>Daily summary report</h2><p className="muted">Outlet or group summary, orders, sales, late/cancelled counts, and immutable day closing.</p></div>
       <div className="actions" style={{ flexWrap: "wrap" }}>
         <input type="date" value={date} onChange={e => setDate(e.target.value)} aria-label="Report date" style={{ width: "auto" }} />
+        <select value={tz} onChange={e => setTz(e.target.value)} aria-label="Business timezone" style={{ width: "auto" }}>
+          <option value="UTC">UTC</option>
+          <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+        </select>
         <select value={outletId} onChange={e => setOutletId(e.target.value)} aria-label="Filter outlet" style={{ width: "auto", minWidth: 180 }}>
-          <option value="">All accessible outlets</option>
+          <option value="">Combined group (all outlets)</option>
           {outlets.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select>
+        {report && !report.closedSnapshot && (
+          <button className="secondary" disabled={busy} onClick={() => void closeDay()}>
+            {busy ? "Closing…" : "Close day"}
+          </button>
+        )}
       </div>
     </div>
     <div className="panel-body-pad">
       {error && <p className="error" role="alert">{error}</p>}
+      {notice && <p className="success-notice" role="status">{notice}</p>}
+      {report?.closedSnapshot && (
+        <p className="success-notice" role="status">
+          Closed snapshot locked by {report.closedSnapshot.closedBy} on {new Date(report.closedSnapshot.closedAt).toLocaleString()} ({report.closedSnapshot.timezone}).
+          {report.closedSnapshot.adjustments.length > 0 ? ` · ${report.closedSnapshot.adjustments.length} audited adjustment(s).` : ""}
+        </p>
+      )}
       {!report && !error && <div className="metrics"><div className="cm-skeleton" /><div className="cm-skeleton" /><div className="cm-skeleton" /></div>}
       {report && <>
         <div className="metrics" style={{ marginTop: 0 }}>
           <div className="metric"><span className="metric-icon">#</span><span className="metric-value">{report.totalOrders}</span><span className="metric-label">Orders</span></div>
           <div className="metric"><span className="metric-icon">₹</span><span className="metric-value">{formatRs(report.totalSalesPaise)}</span><span className="metric-label">Sales</span></div>
           <div className="metric"><span className="metric-icon">!</span><span className="metric-value">{report.lateOrders}</span><span className="metric-label">Late orders</span></div>
+          <div className="metric"><span className="metric-icon">×</span><span className="metric-value">{report.cancelledOrders}</span><span className="metric-label">Cancelled</span></div>
         </div>
-        <p className="field-hint">Avg prep: {report.avgPrepSeconds === null ? "—" : `${report.avgPrepSeconds}s`} · Avg ready-to-handover: {report.avgReadyToHandoverSeconds === null ? "—" : `${report.avgReadyToHandoverSeconds}s`}</p>
+        <p className="field-hint">
+          Avg prep: {report.avgPrepSeconds === null ? "—" : `${report.avgPrepSeconds}s`}
+          {" · "}Avg ready-to-handover: {report.avgReadyToHandoverSeconds === null ? "—" : `${report.avgReadyToHandoverSeconds}s`}
+          {" · "}Sources: {Object.keys(report.bySource).length ? Object.entries(report.bySource).map(([k, v]) => `${k}: ${v}`).join(" · ") : "—"}
+        </p>
       </>}
     </div>
     {report && <>
@@ -293,7 +336,7 @@ export function ReportsPage({ outlets, api }: { outlets: OutletRef[]; api: ApiFn
         <div className="cm-chart-row" key={b}>
           <div className="cm-chart-meta">
             <strong>{b}</strong>
-            <span className="muted">{stats.orders} orders · {formatRs(stats.salesPaise)} · {stats.lateOrders} late</span>
+            <span className="muted">{stats.orders} orders · {formatRs(stats.salesPaise)} · {stats.lateOrders} late · {stats.cancelledOrders} cancelled</span>
           </div>
           <div className="cm-bar-track" aria-hidden="true">
             <div className="cm-bar-fill" style={{ width: `${Math.max(4, Math.round((stats.salesPaise / maxBrandSales) * 100))}%` }} />

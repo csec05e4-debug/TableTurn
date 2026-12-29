@@ -6,6 +6,7 @@ import { ordersRouter } from "./orders";
 import { catalogRouter } from "./catalog";
 import { importsRouter } from "./imports";
 import { reportsRouter } from "./reports";
+import { happyHourRouter } from "./happyHour";
 import { assertCompanyScope, assertOutletScope, getSessionUser } from "./permissions";
 
 export const api = Router();
@@ -286,6 +287,7 @@ protectedApi.put("/outlets/:id/bases/:baseId/status", route(async (req, res) => 
 protectedApi.use(catalogRouter);
 protectedApi.use(importsRouter);
 protectedApi.use(reportsRouter);
+protectedApi.use(happyHourRouter);
 
 // Order creation and kitchen workflows are outside the approved First Slice.
 // Keep the implementation intact, but do not expose its routes until the client approves them.

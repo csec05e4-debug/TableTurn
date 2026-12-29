@@ -1,72 +1,259 @@
 import { Router, Request, Response, RequestHandler } from "express";
+import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { assertCompanyScope, assertOutletScope, getSessionUser, requireRoles, ROLE_GROUPS } from "./permissions";
+import { isValidTimezone } from "./happyHour";
 
 export const reportsRouter = Router();
 const route = (fn: (req: Request, res: Response) => Promise<void>): RequestHandler =>
   (req, res, next) => { void fn(req, res).catch(next); };
 
-// R23 — Daily summary report by kitchen/outlet and brand: sales, order source, late orders, avg prep & ready-to-handover time.
-reportsRouter.get("/reports/day", requireRoles(...ROLE_GROUPS.reports), route(async (req, res) => {
-  const user = getSessionUser(res);
-  const outletId = typeof req.query.outletId === "string" ? req.query.outletId.trim() : "";
-  const dateStr = typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
-    ? req.query.date
-    : new Date().toISOString().slice(0, 10);
-
-  if (outletId) {
-    const outlet = await db.outlet.findUnique({ where: { id: outletId } });
-    if (!outlet || !assertCompanyScope(user, outlet.companyId) || !assertOutletScope(user, outlet.id)) {
-      res.status(404).json({ error: "Outlet not found." }); return;
-    }
+function resolveDayBounds(dateStr: string, tz: string): { start: Date; end: Date } {
+  if (tz === "UTC") {
+    return {
+      start: new Date(`${dateStr}T00:00:00.000Z`),
+      end: new Date(`${dateStr}T23:59:59.999Z`),
+    };
   }
-
-  if (!user.companyId && !user.singleCompany) {
-    res.json({ date: dateStr, outletId: null, totalOrders: 0, totalSalesPaise: 0, lateOrders: 0, avgPrepSeconds: null, avgReadyToHandoverSeconds: null, bySource: {}, byBrand: {} });
-    return;
+  // Compute UTC offset for the target IANA timezone at midday on dateStr (handles fixed-offset zones like Asia/Kolkata +05:30 cleanly).
+  const probe = new Date(`${dateStr}T12:00:00.000Z`);
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    timeZoneName: "shortOffset",
+  }).formatToParts(probe);
+  const raw = parts.find(p => p.type === "timeZoneName")?.value ?? "GMT";
+  const m = raw.match(/GMT([+-])(\d{1,2})(?::(\d{2}))?/);
+  if (!m) {
+    return { start: new Date(`${dateStr}T00:00:00.000Z`), end: new Date(`${dateStr}T23:59:59.999Z`) };
   }
-  const start = new Date(`${dateStr}T00:00:00.000Z`);
-  const end = new Date(`${dateStr}T23:59:59.999Z`);
+  const sign = m[1] === "-" ? -1 : 1;
+  const offsetMs = sign * (Number(m[2]) * 60 + Number(m[3] ?? 0)) * 60_000;
+  const utcMidnight = Date.parse(`${dateStr}T00:00:00.000Z`);
+  const start = new Date(utcMidnight - offsetMs);
+  const end = new Date(start.getTime() + 86_400_000 - 1);
+  return { start, end };
+}
+
+async function computeDaySummary(params: {
+  companyId: string | null;
+  outletId: string | null;
+  dateStr: string;
+  timezone: string;
+}) {
+  const { start, end } = resolveDayBounds(params.dateStr, params.timezone);
   const orders = await db.order.findMany({
     where: {
       createdAt: { gte: start, lte: end },
-      ...(user.companyId ? { companyId: user.companyId } : {}),
-      ...(outletId ? { outletId } : user.outletId ? { outletId: user.outletId } : {}),
+      ...(params.companyId ? { companyId: params.companyId } : {}),
+      ...(params.outletId ? { outletId: params.outletId } : {}),
     },
     include: { brand: true, outlet: true },
   });
 
-  const byBrand: Record<string, { orders: number; salesPaise: number; lateOrders: number }> = {};
+  const byBrand: Record<string, { orders: number; salesPaise: number; lateOrders: number; cancelledOrders: number }> = {};
   const bySource: Record<string, number> = {};
   let totalSalesPaise = 0;
   let lateOrders = 0;
+  let cancelledOrders = 0;
   const prepDurationsSec: number[] = [];
   const handoverDurationsSec: number[] = [];
 
   for (const o of orders) {
+    const isCancelled = o.lateDecision === "CANCELLED";
+    if (isCancelled) cancelledOrders++;
     totalSalesPaise += o.totalPaise;
     const isLate = (o.readyAt ? o.readyAt > o.promisedAt : Date.now() > o.promisedAt.getTime());
     if (isLate) lateOrders++;
     bySource[o.source] = (bySource[o.source] || 0) + 1;
-    if (!byBrand[o.brand.name]) byBrand[o.brand.name] = { orders: 0, salesPaise: 0, lateOrders: 0 };
+    if (!byBrand[o.brand.name]) byBrand[o.brand.name] = { orders: 0, salesPaise: 0, lateOrders: 0, cancelledOrders: 0 };
     byBrand[o.brand.name].orders++;
     byBrand[o.brand.name].salesPaise += o.totalPaise;
     if (isLate) byBrand[o.brand.name].lateOrders++;
+    if (isCancelled) byBrand[o.brand.name].cancelledOrders++;
     if (o.readyAt) prepDurationsSec.push(Math.max(0, Math.round((o.readyAt.getTime() - o.createdAt.getTime()) / 1000)));
     if (typeof o.readyToHandoverSec === "number") handoverDurationsSec.push(o.readyToHandoverSec);
   }
 
   const avg = (arr: number[]) => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
-
-  res.json({
-    date: dateStr,
-    outletId: outletId || null,
+  return {
+    date: params.dateStr,
+    timezone: params.timezone,
+    outletId: params.outletId,
     totalOrders: orders.length,
+    cancelledOrders,
     totalSalesPaise,
     lateOrders,
     avgPrepSeconds: avg(prepDurationsSec),
     avgReadyToHandoverSeconds: avg(handoverDurationsSec),
     bySource,
     byBrand,
+  };
+}
+
+// R23 — Daily summary report by outlet or combined company group.
+// Supports configurable `tz` (defaults to UTC until client confirms final business timezone).
+reportsRouter.get("/reports/day", requireRoles(...ROLE_GROUPS.reports), route(async (req, res) => {
+  const user = getSessionUser(res);
+  const outletId = typeof req.query.outletId === "string" ? req.query.outletId.trim() : "";
+  const dateStr = typeof req.query.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
+    ? req.query.date
+    : new Date().toISOString().slice(0, 10);
+  const tzRaw = typeof req.query.tz === "string" && req.query.tz.trim() ? req.query.tz.trim() : "UTC";
+  if (!isValidTimezone(tzRaw)) {
+    res.status(400).json({ error: "Invalid timezone identifier." }); return;
+  }
+
+  let effectiveOutletId: string | null = outletId || user.outletId || null;
+  if (outletId) {
+    const outlet = await db.outlet.findUnique({ where: { id: outletId } });
+    if (!outlet || !assertCompanyScope(user, outlet.companyId) || !assertOutletScope(user, outlet.id)) {
+      res.status(404).json({ error: "Outlet not found." }); return;
+    }
+    effectiveOutletId = outlet.id;
+  }
+
+  if (!user.companyId && !user.singleCompany) {
+    res.json({
+      date: dateStr, timezone: tzRaw, outletId: null, totalOrders: 0, cancelledOrders: 0,
+      totalSalesPaise: 0, lateOrders: 0, avgPrepSeconds: null, avgReadyToHandoverSeconds: null,
+      bySource: {}, byBrand: {}, closedSnapshot: null,
+    });
+    return;
+  }
+
+  const summary = await computeDaySummary({
+    companyId: user.companyId,
+    outletId: effectiveOutletId,
+    dateStr,
+    timezone: tzRaw,
   });
+  const scopeKey = user.companyId
+    ? `${user.companyId}:${effectiveOutletId ?? "GROUP"}:${dateStr}`
+    : null;
+  const closedSnapshot = scopeKey
+    ? await db.closedDaySnapshot.findUnique({
+        where: { scopeKey },
+        include: { adjustments: { orderBy: { adjustedAt: "asc" } } },
+      })
+    : null;
+
+  res.json({ ...summary, closedSnapshot });
+}));
+
+// Workstream 2 — Authorized immutable day-closing snapshot (duplicate/concurrent close returns 409).
+reportsRouter.post("/reports/day/close", requireRoles("ADMIN", "SHIFT_LEAD"), route(async (req, res) => {
+  const user = getSessionUser(res);
+  if (!user.companyId) {
+    res.status(400).json({ error: "Company scope required to close a business day." }); return;
+  }
+  const outletId = typeof req.body?.outletId === "string" && req.body.outletId.trim() ? req.body.outletId.trim() : null;
+  const dateStr = typeof req.body?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(req.body.date)
+    ? req.body.date
+    : new Date().toISOString().slice(0, 10);
+  const tzRaw = typeof req.body?.tz === "string" && req.body.tz.trim() ? req.body.tz.trim() : "UTC";
+  if (!isValidTimezone(tzRaw)) {
+    res.status(400).json({ error: "Invalid timezone identifier." }); return;
+  }
+
+  if (outletId) {
+    const outlet = await db.outlet.findUnique({ where: { id: outletId } });
+    if (!outlet || !assertCompanyScope(user, outlet.companyId) || !assertOutletScope(user, outlet.id)) {
+      res.status(404).json({ error: "Outlet not found." }); return;
+    }
+  } else if (user.outletId) {
+    res.status(403).json({ error: "Outlet-scoped users cannot close the combined company group day." }); return;
+  }
+
+  const scopeKey = `${user.companyId}:${outletId ?? "GROUP"}:${dateStr}`;
+  const summary = await computeDaySummary({
+    companyId: user.companyId,
+    outletId,
+    dateStr,
+    timezone: tzRaw,
+  });
+
+  try {
+    const snapshot = await db.closedDaySnapshot.create({
+      data: {
+        scopeKey,
+        companyId: user.companyId,
+        outletId,
+        businessDate: dateStr,
+        timezone: tzRaw,
+        totalOrders: summary.totalOrders,
+        cancelledOrders: summary.cancelledOrders,
+        totalSalesPaise: summary.totalSalesPaise,
+        lateOrders: summary.lateOrders,
+        avgPrepSeconds: summary.avgPrepSeconds,
+        avgReadyToHandoverSeconds: summary.avgReadyToHandoverSeconds,
+        bySource: summary.bySource as Prisma.InputJsonValue,
+        byBrand: summary.byBrand as Prisma.InputJsonValue,
+        closedBy: user.name || user.email,
+      },
+      include: { adjustments: true },
+    });
+    res.status(201).json(snapshot);
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+      res.status(409).json({ error: `Business day ${dateStr} is already closed for this scope.` });
+      return;
+    }
+    throw err;
+  }
+}));
+
+reportsRouter.get("/reports/closed-days", requireRoles(...ROLE_GROUPS.reports), route(async (req, res) => {
+  const user = getSessionUser(res);
+  if (!user.companyId) { res.json([]); return; }
+  const snapshots = await db.closedDaySnapshot.findMany({
+    where: {
+      companyId: user.companyId,
+      ...(user.outletId ? { outletId: user.outletId } : {}),
+    },
+    include: { adjustments: { orderBy: { adjustedAt: "asc" } } },
+    orderBy: [{ businessDate: "desc" }, { closedAt: "desc" }],
+    take: 90,
+  });
+  res.json(snapshots);
+}));
+
+// Never mutates the original ClosedDaySnapshot — records a separate audited adjustment.
+reportsRouter.post("/reports/closed-days/:id/adjustments", requireRoles("ADMIN"), route(async (req, res) => {
+  const user = getSessionUser(res);
+  const snapshot = await db.closedDaySnapshot.findUnique({ where: { id: req.params.id } });
+  if (!snapshot || !assertCompanyScope(user, snapshot.companyId)) {
+    res.status(404).json({ error: "Closed-day snapshot not found." }); return;
+  }
+  const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 240) : "";
+  if (reason.length < 3) {
+    res.status(400).json({ error: "Provide an adjustment reason (at least 3 characters)." }); return;
+  }
+  const intOrZero = (v: unknown) => {
+    if (v === undefined || v === null || v === "") return 0;
+    const n = Number(v);
+    return Number.isInteger(n) ? n : NaN;
+  };
+  const deltaOrders = intOrZero(req.body?.deltaOrders);
+  const deltaCancelledOrders = intOrZero(req.body?.deltaCancelledOrders);
+  const deltaSalesPaise = intOrZero(req.body?.deltaSalesPaise);
+  const deltaLateOrders = intOrZero(req.body?.deltaLateOrders);
+  if ([deltaOrders, deltaCancelledOrders, deltaSalesPaise, deltaLateOrders].some(Number.isNaN)) {
+    res.status(400).json({ error: "Adjustment deltas must be integers." }); return;
+  }
+  const note = typeof req.body?.note === "string" && req.body.note.trim() ? req.body.note.trim().slice(0, 500) : null;
+
+  const adjustment = await db.closedDayAdjustment.create({
+    data: {
+      snapshotId: snapshot.id,
+      companyId: snapshot.companyId,
+      reason,
+      deltaOrders,
+      deltaCancelledOrders,
+      deltaSalesPaise,
+      deltaLateOrders,
+      note,
+      adjustedBy: user.name || user.email,
+    },
+  });
+  res.status(201).json(adjustment);
 }));

@@ -44,4 +44,5 @@ jobs:
       - run: node --test tests/uat-dinner-rush.test.cjs
       - run: node --test tests/security-integration.test.cjs
       - run: node --test tests/weekly-tasks.test.cjs
+      - run: node --test tests/release1-workstreams.test.cjs
       - run: docker build -t tableturn-check .

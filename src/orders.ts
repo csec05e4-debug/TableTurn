@@ -5,6 +5,7 @@ import { db, txOptions } from "./db";
 import { assertCompanyScope, assertOutletScope, getSessionUser, requireRoles, ROLE_GROUPS } from "./permissions";
 import { emitOrderEvent } from "./realtime";
 import { enqueueOpsJob, scheduleD32Reminders } from "./queue";
+import { evaluateHappyHourDiscount } from "./happyHour";
 
 export const ordersRouter = Router();
 
@@ -132,6 +133,16 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
   }
   const appOrderNo = appOrderNoRaw ? appOrderNoRaw.slice(0, 64) : null;
 
+  // Workstream 3: Support optional app-provided 4-digit handover code on Zomato/Swiggy orders.
+  let appProvidedCode: string | null = null;
+  if ((source === OrderSource.ZOMATO || source === OrderSource.SWIGGY) && req.body?.handoverCode !== undefined && req.body?.handoverCode !== null && req.body?.handoverCode !== "") {
+    const rawCode = typeof req.body.handoverCode === "string" ? req.body.handoverCode.trim() : "";
+    if (!/^\d{4}$/.test(rawCode)) {
+      res.status(400).json({ error: "App-provided handover code must be exactly 4 digits." }); return;
+    }
+    appProvidedCode = rawCode;
+  }
+
   if (!rawItems.length || rawItems.length > 25) {
     res.status(400).json({ error: "Add between 1 and 25 items to the order." }); return;
   }
@@ -178,6 +189,7 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
   // R12: Compute authoritative server-side totals from catalog dishes (never trust client totals or prices)
   // and collect all linked shared bases for transactional outlet-wide sold-out validation.
   let subtotalPaise = 0;
+  const pricedItems: { dishId: string | null; linePaise: number }[] = [];
   const requestedBaseIds = new Set<string>();
   const itemBaseIdByIndex = new Map<number, string>();
   const explicitBaseNames = [...new Set(parsedItems.map(i => i.baseName).filter((n): n is string => Boolean(n)))];
@@ -215,14 +227,33 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
     const unitPaise = (source === OrderSource.ZOMATO || source === OrderSource.SWIGGY)
       ? (dish.outletPrices[0]?.appPricePaise ?? dish.appPricePaise ?? dish.sitePricePaise ?? 0)
       : (dish.outletPrices[0]?.sitePricePaise ?? dish.sitePricePaise ?? dish.appPricePaise ?? 0);
-    subtotalPaise += Math.max(0, unitPaise) * item.quantity;
+    const linePaise = Math.max(0, unitPaise) * item.quantity;
+    subtotalPaise += linePaise;
+    pricedItems.push({ dishId: item.dishId, linePaise });
+  }
+  const now = new Date();
+  let discountPaise = 0;
+  let happyHourRuleId: string | null = null;
+  let happyHourName: string | null = null;
+  if (process.env.ENABLE_HAPPY_HOUR === "true" && subtotalPaise > 0) {
+    const activeRules = await db.happyHourRule.findMany({
+      where: { companyId: outlet.companyId, active: true },
+    });
+    const hh = evaluateHappyHourDiscount(activeRules, {
+      at: now,
+      outletId: outlet.id,
+      brandId: brand.id,
+      items: pricedItems,
+    });
+    discountPaise = hh.discountPaise;
+    happyHourRuleId = hh.ruleId;
+    happyHourName = hh.ruleName;
   }
   const taxPaise = 0;
-  const totalPaise = subtotalPaise + taxPaise;
+  const totalPaise = Math.max(0, subtotalPaise - discountPaise) + taxPaise;
   const sortedBaseIds = [...requestedBaseIds].sort();
 
   const maxPrep = Math.max(...parsedItems.map(i => i.prepMinutes));
-  const now = new Date();
   let appPromisedAt: Date | null = null;
   if ((source === OrderSource.ZOMATO || source === OrderSource.SWIGGY) && typeof req.body?.appPromisedAt === "string") {
     const parsed = new Date(req.body.appPromisedAt);
@@ -231,7 +262,7 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
   // R11: Own-site/direct/phone orders add +3 minutes buffer; delivery-app orders use appPromisedAt when supplied.
   const bufferMinutes = (source === OrderSource.DIRECT || source === OrderSource.PHONE) ? 3 : 0;
   const promisedAt = appPromisedAt ?? new Date(now.getTime() + (maxPrep + bufferMinutes) * 60_000);
-  const handoverCode = randomInt(0, 10_000).toString().padStart(4, "0");
+  const handoverCode = appProvidedCode ?? randomInt(0, 10_000).toString().padStart(4, "0");
   const handoverCodeMasked = "••" + handoverCode.slice(2);
   const orderNumber = `TT-${now.getFullYear().toString().slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${randomBytes(3).toString("hex").toUpperCase()}`;
   const createdBy = user.name || user.email || null;
@@ -277,8 +308,11 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
           brandId: brand.id,
           status: OrderStatus.IN_KITCHEN,
           subtotalPaise,
+          discountPaise,
           taxPaise,
           totalPaise,
+          happyHourRuleId,
+          happyHourName,
           handoverCodeHash: hashHandoverCode(placeholderId, handoverCode),
           handoverCodeMasked,
           appPromisedAt,

@@ -150,8 +150,11 @@ model Order {
   brandId            String
   status             OrderStatus       @default(IN_KITCHEN)
   subtotalPaise      Int               @default(0)
+  discountPaise      Int               @default(0)
   taxPaise           Int               @default(0)
   totalPaise         Int               @default(0)
+  happyHourRuleId    String?
+  happyHourName      String?
   handoverCodeHash   String
   handoverCodeMasked String
   handoverAttempts   Int               @default(0)
@@ -352,4 +355,67 @@ model MenuImportRow {
 
   @@unique([batchId, sheetName, rowNumber])
   @@index([batchId, status])
+}
+
+model ClosedDaySnapshot {
+  id                        String                @id @default(cuid())
+  scopeKey                  String                @unique
+  companyId                 String
+  outletId                  String?
+  businessDate              String
+  timezone                  String                @default("UTC")
+  totalOrders               Int                   @default(0)
+  cancelledOrders           Int                   @default(0)
+  totalSalesPaise           Int                   @default(0)
+  lateOrders                Int                   @default(0)
+  avgPrepSeconds            Int?
+  avgReadyToHandoverSeconds Int?
+  bySource                  Json
+  byBrand                   Json
+  closedBy                  String
+  closedAt                  DateTime              @default(now())
+  adjustments               ClosedDayAdjustment[]
+
+  @@index([companyId, businessDate])
+  @@index([outletId, businessDate])
+}
+
+model ClosedDayAdjustment {
+  id                   String            @id @default(cuid())
+  snapshotId           String
+  companyId            String
+  reason               String
+  deltaOrders          Int               @default(0)
+  deltaCancelledOrders Int               @default(0)
+  deltaSalesPaise      Int               @default(0)
+  deltaLateOrders      Int               @default(0)
+  note                 String?
+  adjustedBy           String
+  adjustedAt           DateTime          @default(now())
+  snapshot             ClosedDaySnapshot @relation(fields: [snapshotId], references: [id], onDelete: Restrict)
+
+  @@index([snapshotId])
+  @@index([companyId])
+}
+
+model HappyHourRule {
+  id            String   @id @default(cuid())
+  companyId     String
+  outletId      String?
+  brandId       String?
+  dishId        String?
+  name          String
+  discountType  String
+  discountValue Int
+  startMinute   Int
+  endMinute     Int
+  daysOfWeek    Int[]    @default([0, 1, 2, 3, 4, 5, 6])
+  timezone      String   @default("UTC")
+  active        Boolean  @default(false)
+  createdBy     String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([companyId, active])
+  @@index([outletId, brandId, dishId])
 }
