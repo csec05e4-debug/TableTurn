@@ -47,8 +47,6 @@
 | Row | SKU | Brand | Dish | `BASE_PREP` | Site / App (₹) | `PREP_TIME` | `PACKAGING` | Orig `VEG/NV` | Orig `LIVE` | Confirmation / Action Needed |
 |---:|---|---|---|---|---|---|---|---|---|---|
 | 16 | `BO110` | Bowlful | Chilli Paneer Bowl | `Chilli paneer` | `229` / `240` | `15 mins` | `BWL750` | **`Non-Veg`** | **`N`** | **Image held untracked.** Confirm `Veg` vs `Non-Veg` + `LIVE = N` |
-| 20 | `WR120` | WrapStreet | Egg Bhurji Wrap | `EGG BHURJI` | `149` / `149` | `12` | `foil+bag` | `NV` | `Y` | Clean (`NV` matches egg) — image pending quota reset |
-| 24 | `DE131` | Desi Dabba | Chicken Thali | `Thali assembly` | `319` / `329` | `18` | `DD-5CP` | `Non-Veg` | `Y` | Clean — image pending quota reset |
 | 29 | `DE133` | Desi Dabba | Chole Kulche Dabba | `Chole` | `189` / `198` | `12m` | `DD-5CP` | **`Non-Veg`** | `Y` | **Image held.** Confirm `Veg` vs `Non-Veg` (`Chole` flagged `Non-Veg`) |
 | 41 | `DE140` | Desi Dabba | Masala Chaas | `Beverage` | `59` / `69` | `12m` | `BTL-300` | `Veg` | **`N`** | **Conditional asset only:** confirm whether `DE140` should be live on guest menu |
 
@@ -107,7 +105,7 @@
 ## 4. Technical / Internal Tasks *(NOT Client Questions)*
 
 - `15/18` imported dish SKUs now have committed `1344×756` images; the remaining held/conditional assets are `BO110`, `DE133`, and `DE140` pending the client decisions in §1B.
-- Optional native 4K (`3840×2160`) photography replacement (current `12` committed JPEGs are `1344×756`, non-4K).
+- Optional native 4K (`3840×2160`) photography replacement (current `15` committed JPEGs are `1344×756`, non-4K).
 - Recipient-side manual inbox check confirming `From: TableTurn Team <...>` and OTP delivery on registration & forgot-password.
 - Confirm GitHub Actions run status on PR #4 in GitHub UI.
 
