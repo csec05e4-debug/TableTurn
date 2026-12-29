@@ -17,6 +17,18 @@ test("Report API accepts real calendar dates and rejects impossible dates", () =
   assert.equal(isValidReportDate(null), false);
 });
 
+test("Menu import rejects string-valued vegetarian flags instead of coercing them", () => {
+  const { buildStagedImportRows } = require("../dist/importProcessor.js");
+  const result = buildStagedImportRows(
+    [{ sku: "BOOL-1", brand: "Bowlful", name: "Ambiguous Veg Dish", isVeg: "false", prepMinutes: 10, sitePricePaise: 1000, zomatoPricePaise: 1000, swiggyPricePaise: 1000, packagingCode: "PKG", bases: [] }],
+    [{ name: "Ambiguous Base", isVeg: "false", station: "Curry Station" }],
+  );
+  assert.equal(result.errorRows, 2);
+  assert.ok(result.stagedRows.every(row => row.status === "ERROR" && row.approved === false));
+  assert.ok(result.stagedRows.some(row => row.errors.includes("Dish isVeg must be a boolean.")));
+  assert.ok(result.stagedRows.some(row => row.errors.includes("Base isVeg must be a boolean.")));
+});
+
 // Unit tests for Workstream 4 Happy Hour evaluator (always run, no DB required).
 test("Happy Hour evaluator enforces eligibility, windows, timezone, and non-stacking", () => {
   const { evaluateHappyHourDiscount } = require("../dist/happyHour.js");
