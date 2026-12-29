@@ -229,7 +229,8 @@ reportsRouter.get("/reports/closed-days", requireRoles(...ROLE_GROUPS.reports), 
 reportsRouter.post("/reports/closed-days/:id/adjustments", requireRoles("ADMIN"), route(async (req, res) => {
   const user = getSessionUser(res);
   const snapshot = await db.closedDaySnapshot.findUnique({ where: { id: req.params.id } });
-  if (!snapshot || !assertCompanyScope(user, snapshot.companyId)) {
+  if (!snapshot || !assertCompanyScope(user, snapshot.companyId) ||
+      (user.outletId && snapshot.outletId !== user.outletId)) {
     res.status(404).json({ error: "Closed-day snapshot not found." }); return;
   }
   const reason = typeof req.body?.reason === "string" ? req.body.reason.trim().slice(0, 240) : "";
