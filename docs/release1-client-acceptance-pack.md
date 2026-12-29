@@ -2,8 +2,8 @@
 
 **Prepared for:** Bowlful Kitchens Pvt. Ltd. (Ananya Rao) via Gowthami Nimmagalla (LogicVeda Team 14)  
 **Date:** 2026-12-29  
-**Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion` @ `d084153`  
-**PR #4:** Open Draft (`release1/brd-completion` → `main`) · CI runs **#145** (`push`) & **#146** (`pull_request`) both **`success`**  
+**Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion` @ `18e3335`  
+**PR #4:** Open Draft (`release1/brd-completion` → `main`) · CI runs **#147** (`push`) & **#148** (`pull_request`) both **`success`**  
 **Deployment Checklist:** See [`docs/release1-deployment-checklist.md`](release1-deployment-checklist.md).  
 **Privacy note:** Contains **zero** personal/test email addresses, passwords, hashes, tokens, or secrets.  
 **Scope note:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly **outside January Release 1.0** and are not requested for approval in this pack.
@@ -12,9 +12,12 @@
 
 ## Executive Readiness Summary
 
-- **Engineering / Codebase:** Verified complete (`npm run check`, `npm run build`, Docker build, `14/14` local tests, CI runs **#139** & **#140** **`success`**).
-- **Status:** **NOT ready for production go-live** until the **7 client/operational items below** are answered and signed off in writing.
+- **Completed and verified (engineering/codebase):** `R1–R23`, `R24` import engine, `R25` idempotency, `D-32` late-rider + BullMQ recovery, `R19` 3-strike lock + Shift Lead alert, `§9` printable Bag Labels & Station Slips, multi-tenant/RBAC/concurrency hardening, Culinary Motion UI, `15/18` dish images (`1344×756` JPEG, non-4K), `npm run check`, `npm run build`, Docker build, `14/14` local tests, and CI runs **#147** & **#148** **`success`** on `18e3335`.
+- **Awaiting client decisions/data:** `22` unresolved R24 rows + systemic `VEG/NV` & `LIVE` conflicts (incl. `BO110`, `DE133`, `DE140`), official staff roster, `src/reports.ts` cancelled-order & **IST (`+05:30`) vs UTC** rules, `1344×756` vs native 4K image decision, and staging `ENABLE_ORDER_WORKFLOWS` / `tableturn-db` upgrade approval (`2027-01-21` expiry).
+- **Awaiting human UAT/evidence:** Recipient OTP / `TableTurn Team` inbox receipt, human execution & sign-off of the 5 Dinner-Rush UAT scenarios (`docs/dinner-rush-uat-guide.md`), and physical printer UAT (`Print labels` / `Print slips`).
+- **Deferred scope (outside January Release 1.0):** **Bowlful Fit (`D-40`–`D-42`, `Kadai masala` excluded)** and **Combo Offers (`CR-001`)**.
 - **Already Resolved (No Action Needed):** `D-32` timer start/stop & four Shift Lead outcomes (*Client Accepted, 26 Dec 2026, 7:50 PM*), BRD `R19` lock + Shift Lead alert scope (no unlock workflow required by BRD), and BRD §15 four open points.
+- **Status:** **NOT ready for production go-live** until the pending client decisions, human UAT/evidence, and deployment gates close.
 
 ---
 
@@ -87,8 +90,8 @@ No written client decision currently exists in project records for these two beh
 
 ## 5. Five Human Dinner-Rush UAT Scenarios (`BRD §12 #9`) & Sign-Off
 
-**Automated status:** `tests/uat-dinner-rush.test.cjs` executes all 5 scenarios end-to-end on disposable PostgreSQL and **passes in CI runs `#139` & `#140`**.  
-**Important:** Automated passing does **not** replace human client UAT execution and sign-off. Full step-by-step instructions are in [`docs/dinner-rush-uat-guide.md`](dinner-rush-uat-guide.md).
+**Automated status:** `tests/uat-dinner-rush.test.cjs` executes all 5 scenarios end-to-end on disposable PostgreSQL and **passes in CI runs `#147` & `#148`**.  
+**Important:** Automated passing does **not** replace human client UAT execution and sign-off (or physical printer UAT for `Print labels` / `Print slips`). Full step-by-step instructions are in [`docs/dinner-rush-uat-guide.md`](dinner-rush-uat-guide.md).
 
 | # | Scenario | BRD Refs | Result (Human UAT) | Tester / Timestamp |
 |---:|---|---|---|---|
@@ -124,8 +127,8 @@ No written client decision currently exists in project records for these two beh
 
 | Resource | ID / Current State | Operational Decision / Action Required |
 | --- | --- | --- |
-| **Render Staging Web Service** (`tableturn-staging`) | `srv-dci0ue49v7es73a78i8g` · Free tier · Singapore · currently live on commit **`4940432`** (behind `0700c85`) | (1) Confirm whether existing **`ENABLE_ORDER_WORKFLOWS=true`** on staging should remain `true` for UAT or be turned off. (2) Authorize deploying commit **`0700c85`** (or later approved head). |
+| **Render Staging Web Service** (`tableturn-staging`) | `srv-dci0ue49v7es73a78i8g` · Free tier · Singapore · currently live on commit **`4940432`** (behind `18e3335`) | (1) Confirm whether existing **`ENABLE_ORDER_WORKFLOWS=true`** on staging should remain `true` for UAT or be turned off. (2) Authorize deploying commit **`18e3335`** (or later approved head). |
 | **Render Free-Tier Spin-Down** | Free tier stops with `SIGTERM` after ~15 min idle | Optional: approve upgrade to an always-on paid instance before UAT/production use. |
 | **Render PostgreSQL** (`tableturn-db`) | `dpg-dclajl40916s73de4fcg-a` · Postgres `16.16` · **Free tier** | **CRITICAL DATE:** Scheduled to expire **`2027-01-21T16:48:20Z`**. Approve backup/export and upgrade to a persistent plan **before 2027-01-21** (recommended target: on or before **2027-01-14**). |
 | **Render Redis** (`tableturn-redis`) | `red-dcoepmdckfvc738g73vg` · Redis `8.1.13` · `persistenceMode: off` | Optional: approve upgrade to a persistent plan for disk-backed BullMQ queues (PostgreSQL `reconcileMissedD32Reminders()` already covers restart recovery). |
-| **PR #4 Merge Authorization** | Open Draft (`release1/brd-completion` → `main`), CI **#139/#140 `success`** | Written approval required before marking ready, merging into protected `main`, or deploying production. |
+| **PR #4 Merge Authorization** | Open Draft (`release1/brd-completion` → `main`), CI **#147/#148 `success`** | Written approval required before marking ready, merging into protected `main`, or deploying production. |
