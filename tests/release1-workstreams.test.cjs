@@ -151,6 +151,7 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const viewerA = await mkUser("wsviewA", "VIEWER", compA.id);
       const adminB = await mkUser("wsadminB", "ADMIN", compB.id);
       const outletAdmin = await mkUser("wsOutletAdmin", "ADMIN", compA.id, hsr.id);
+      const operatorA = await mkUser("wsOperatorA", "OPERATOR", compA.id, hsr.id);
 
       // Outlet creation is an administrator-only company-management action.
       assert.equal((await call("/outlets", "POST", { name: "Cross Tenant Outlet", companyId: compB.id }, viewerA)).status, 404);
@@ -162,6 +163,8 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const sharedBase = await db.base.create({ data: { name: `WS Base ${randomBytes(3).toString("hex")}`, items: ["Rice"], isVeg: true } });
       assert.equal((await call(`/outlets/${hsr.id}/bases/${sharedBase.id}/status`, "PUT", { soldOut: true }, viewerA)).status, 403);
       assert.equal((await call(`/outlets/${hsr.id}/veg-mini`, "PUT", { soldOut: true }, viewerA)).status, 403);
+      assert.equal((await call(`/outlets/${hsr.id}/bases/${sharedBase.id}/status`, "PUT", { soldOut: true }, operatorA)).status, 200);
+      assert.equal((await call(`/outlets/${hsr.id}/veg-mini`, "PUT", { soldOut: true }, operatorA)).status, 200);
       assert.equal((await call(`/outlets/${hsr.id}/bases/${sharedBase.id}/status`, "PUT", { soldOut: true }, adminA)).status, 200);
       assert.equal((await db.outletBaseStatus.findUnique({ where: { outletId_baseId: { outletId: hsr.id, baseId: sharedBase.id } } })).soldOut, true);
 
