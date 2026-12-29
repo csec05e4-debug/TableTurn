@@ -15,6 +15,16 @@ test("Report API accepts real calendar dates and rejects impossible dates", () =
   assert.equal(isValidReportDate("2026-13-01"), false);
   assert.equal(isValidReportDate("29-12-2026"), false);
   assert.equal(isValidReportDate(null), false);
+
+  const { resolveDayBounds } = require("../dist/reports.js");
+  const springForward = resolveDayBounds("2026-03-08", "America/New_York");
+  assert.equal(springForward.start.toISOString(), "2026-03-08T05:00:00.000Z");
+  assert.equal(springForward.end.toISOString(), "2026-03-09T03:59:59.999Z");
+  assert.equal(springForward.end.getTime() - springForward.start.getTime() + 1, 23 * 60 * 60 * 1000);
+  const fallBack = resolveDayBounds("2026-11-01", "America/New_York");
+  assert.equal(fallBack.start.toISOString(), "2026-11-01T04:00:00.000Z");
+  assert.equal(fallBack.end.toISOString(), "2026-11-02T04:59:59.999Z");
+  assert.equal(fallBack.end.getTime() - fallBack.start.getTime() + 1, 25 * 60 * 60 * 1000);
 });
 
 test("Menu import rejects string-valued vegetarian flags instead of coercing them", () => {
