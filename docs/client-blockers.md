@@ -4,6 +4,8 @@
 **Audit date:** 2026-12-29  
 **Policy:** Zero client data, prices, SKU resolutions, staff assignments, dates, or approvals are invented or guessed.
 
+**Latest client correspondence (29 Dec 2026, 2:49 pm):** Ananya Rao explicitly said the 22 menu rows, staff roster, daily-report decisions, Dinner-Rush UAT scenarios and dish images are separate Release 1.0 matters and that she would answer them in a separate list. The saved correspondence available for this audit contains that acknowledgement, but not the promised row-by-row decision list. Do not re-send the same broad request or treat the acknowledgement as approval; keep each item pending until its actual decision is recorded.
+
 ---
 
 ## 1. Unresolved R24 Menu Workbook Rows (22 Dishes + 1 Base Exclusion)
@@ -71,6 +73,8 @@ Full 64-row details: [`docs/r24-import-report.md`](r24-import-report.md).
 ---
 
 ## 4. External / Operational Verifications Pending
+
+**Do not re-open resolved decisions:** D-32 timer start/stop and four Shift Lead outcomes were accepted by Ananya on 26 Dec 2026 at 7:50 pm. Bowlful Fit remains explicitly not accepted and outside January Release 1.0. Combo Offers remain deferred.
 
 1. **Live OTP inbox receipt confirmation:** `POST /api/v1/register` on Render staging returned `HTTP 202` with zero Gmail API errors in Render logs for the authorized test mailbox *(address redacted from client docs)*. Final recipient-side inbox confirmation (including rendered `From: TableTurn Team <...>`) requires checking the recipient inbox. *(Auth/OTP code was intentionally left untouched in this task.)*
 2. **Staging `ENABLE_ORDER_WORKFLOWS` activation:** The variable key exists on Render staging (`https://tableturn-staging-8nf4.onrender.com`), but the safe environment audit exposes names only, not its value. Do not assume it is unset or enabled. Verify `/api/v1/health` reports `orderWorkflowsEnabled: false` and keep workflows disabled until written client authorization; `/api/v1/orders` and `/api/v1/kitchen/tickets` must remain gated with `404`.
