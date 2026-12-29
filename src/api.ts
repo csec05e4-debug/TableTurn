@@ -226,6 +226,8 @@ protectedApi.get("/outlets/:id", route(async (req, res) => {
 }));
 protectedApi.post("/outlets", requireRoles(UserRole.ADMIN, UserRole.OPERATOR), route(async (req, res) => {
   const user = getSessionUser(res);
+  // Outlet-assigned staff cannot create sibling outlets; company-scoped onboarding Operators can.
+  if (user.outletId) { res.status(403).json({ error: "Company-level outlet access required." }); return; }
   const name = nameValue(req.body?.name);
   const companyId = req.body?.companyId;
   if (typeof companyId === "string" && !assertCompanyScope(user, companyId)) {
