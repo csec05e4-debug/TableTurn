@@ -5,6 +5,25 @@ const { spawn } = require("node:child_process");
 const { randomBytes } = require("node:crypto");
 const { PrismaClient } = require("@prisma/client");
 
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const net = require("node:net");
+const { spawn } = require("node:child_process");
+const { randomBytes } = require("node:crypto");
+const { PrismaClient } = require("@prisma/client");
+
+// Unit tests for report API date validation (always run, no DB required).
+test("Report API accepts real calendar dates and rejects impossible dates", () => {
+  const { isValidReportDate } = require("../dist/reports.js");
+  assert.equal(isValidReportDate("2026-12-29"), true);
+  assert.equal(isValidReportDate("2024-02-29"), true);
+  assert.equal(isValidReportDate("2025-02-29"), false);
+  assert.equal(isValidReportDate("2026-02-31"), false);
+  assert.equal(isValidReportDate("2026-13-01"), false);
+  assert.equal(isValidReportDate("29-12-2026"), false);
+  assert.equal(isValidReportDate(null), false);
+});
+
 // Unit tests for Workstream 4 Happy Hour evaluator (always run, no DB required).
 test("Happy Hour evaluator enforces eligibility, windows, timezone, and non-stacking", () => {
   const { evaluateHappyHourDiscount } = require("../dist/happyHour.js");
