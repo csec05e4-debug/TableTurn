@@ -152,11 +152,13 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const adminB = await mkUser("wsadminB", "ADMIN", compB.id);
       const outletAdmin = await mkUser("wsOutletAdmin", "ADMIN", compA.id, hsr.id);
       const operatorA = await mkUser("wsOperatorA", "OPERATOR", compA.id, hsr.id);
+      const onboardingOperator = await mkUser("wsOnboardingOperator", "OPERATOR", compA.id);
 
       // Admins and onboarding operators can create outlets; viewers cannot.
       assert.equal((await call("/outlets", "POST", { name: "Viewer Outlet", companyId: compA.id }, viewerA)).status, 403);
       assert.equal((await call("/outlets", "POST", { name: "Cross Tenant Outlet", companyId: compB.id }, viewerA)).status, 403);
-      const operatorOutlet = await call("/outlets", "POST", { name: "WS Operator Onboarding Outlet", companyId: compA.id }, operatorA);
+      assert.equal((await call("/outlets", "POST", { name: "WS Outlet Scoped Denied", companyId: compA.id }, operatorA)).status, 403);
+      const operatorOutlet = await call("/outlets", "POST", { name: "WS Operator Onboarding Outlet", companyId: compA.id }, onboardingOperator);
       assert.equal(operatorOutlet.status, 201);
       assert.equal(operatorOutlet.data.companyId, compA.id);
       const createdOutlet = await call("/outlets", "POST", { name: "WS Admin Created Outlet", companyId: compA.id }, adminA);
