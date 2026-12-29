@@ -158,6 +158,13 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       assert.equal(createdOutlet.status, 201);
       assert.equal(createdOutlet.data.companyId, compA.id);
 
+      // Sold-out controls are limited to kitchen leadership, not general viewers.
+      const sharedBase = await db.base.create({ data: { name: `WS Base ${randomBytes(3).toString("hex")}`, items: ["Rice"], isVeg: true } });
+      assert.equal((await call(`/outlets/${hsr.id}/bases/${sharedBase.id}/status`, "PUT", { soldOut: true }, viewerA)).status, 403);
+      assert.equal((await call(`/outlets/${hsr.id}/veg-mini`, "PUT", { soldOut: true }, viewerA)).status, 403);
+      assert.equal((await call(`/outlets/${hsr.id}/bases/${sharedBase.id}/status`, "PUT", { soldOut: true }, adminA)).status, 200);
+      assert.equal((await db.outletBaseStatus.findUnique({ where: { outletId_baseId: { outletId: hsr.id, baseId: sharedBase.id } } })).soldOut, true);
+
       // ── Workstream 3: App-provided 4-digit handover code ──
       const badCode = await call("/orders", "POST", {
         outletId: hsr.id, brand: "Bowlful", source: "ZOMATO", appOrderNo: `ZBAD-${randomBytes(2).toString("hex")}`,
