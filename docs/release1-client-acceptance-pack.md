@@ -2,8 +2,8 @@
 
 **Prepared for:** Bowlful Kitchens Pvt. Ltd. (Ananya Rao) via Gowthami Nimmagalla (LogicVeda Team 14)  
 **Date:** 2026-12-29  
-**Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion` @ `0700c85`  
-**PR #4:** Open Draft (`release1/brd-completion` → `main`) · CI runs **#139** (`push`) & **#140** (`pull_request`) both **`success`**  
+**Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion` @ `0274669`  
+**PR #4:** Open Draft (`release1/brd-completion` → `main`) · CI runs **#141** (`push`) & **#142** (`pull_request`) both **`success`**  
 **Privacy note:** Contains **zero** personal/test email addresses, passwords, hashes, tokens, or secrets.  
 **Scope note:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly **outside January Release 1.0** and are not requested for approval in this pack.
 
