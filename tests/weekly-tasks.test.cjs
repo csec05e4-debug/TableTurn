@@ -105,10 +105,11 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       return { status: r.status, data: await r.json().catch(() => ({})) };
     };
     const mkUser = async (tag, role, companyId, outletId, assignedStation = null) => {
+      const { hashPassword } = require("../dist/password.js");
       const email = `${tag.toLowerCase()}-${randomBytes(4).toString("hex")}@example.test`;
       const password = "StrongPassword123!";
-      await call("/auth/register", "POST", { name: tag, email, password });
-      await db.user.update({ where: { email }, data: { role, companyId, outletId, assignedStation } });
+      const passwordHash = await hashPassword(password);
+      await db.user.create({ data: { name: tag, email, passwordHash, role, companyId, outletId, assignedStation } });
       const login = await fetch(srv.base + "/auth/login", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -318,16 +319,18 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
         }
         assert.equal(connected, true, "Expected server BullMQ queue to connect to TEST_REDIS_URL");
 
+        const { hashPassword } = require("../dist/password.js");
         const comp = await db.company.create({ data: { name: "BullMQ Import Co" } });
         const email = `bmq-${randomBytes(4).toString("hex")}@example.test`;
         const password = "StrongPassword123!";
-        await call("/auth/register", "POST", { name: "BMQ Admin", email, password });
-        await db.user.update({ where: { email }, data: { role: "ADMIN", companyId: comp.id } });
+        const passwordHash = await hashPassword(password);
+        await db.user.create({ data: { name: "BMQ Admin", email, passwordHash, role: "ADMIN", companyId: comp.id } });
         const login = await fetch(srv.base + "/auth/login", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ email, password }),
         });
+        assert.equal(login.status, 200);
         const cookie = login.headers.get("set-cookie").split(";")[0];
         await db.brand.upsert({ where: { name: "Bowlful" }, create: { name: "Bowlful" }, update: {} });
 
