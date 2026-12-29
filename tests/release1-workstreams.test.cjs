@@ -153,8 +153,9 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const outletAdmin = await mkUser("wsOutletAdmin", "ADMIN", compA.id, hsr.id);
       const operatorA = await mkUser("wsOperatorA", "OPERATOR", compA.id, hsr.id);
 
-      // Outlet creation is an administrator-only company-management action.
-      assert.equal((await call("/outlets", "POST", { name: "Cross Tenant Outlet", companyId: compB.id }, viewerA)).status, 404);
+      // Admins and onboarding operators can create outlets; viewers cannot.
+      assert.equal((await call("/outlets", "POST", { name: "Viewer Outlet", companyId: compA.id }, viewerA)).status, 403);
+      assert.equal((await call("/outlets", "POST", { name: "Cross Tenant Outlet", companyId: compB.id }, viewerA)).status, 403);
       const createdOutlet = await call("/outlets", "POST", { name: "WS Admin Created Outlet", companyId: compA.id }, adminA);
       assert.equal(createdOutlet.status, 201);
       assert.equal(createdOutlet.data.companyId, compA.id);
