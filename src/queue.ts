@@ -3,6 +3,7 @@ import IORedis from "ioredis";
 import { OrderStatus } from "@prisma/client";
 import { db, txOptions } from "./db";
 import { emitOrderEvent } from "./realtime";
+import { commitMenuImportBatch, stageMenuImportBatch } from "./importProcessor";
 
 export const QUEUE_NAME = "tableturn-ops";
 const REMINDER_ACTION_15M = "D32_REMINDER_15M_SENT";
@@ -22,6 +23,19 @@ export type OpsJobData =
       event: "handover:locked" | "d32:reheat" | "d32:decision";
       companyId: string | null;
       payload: Record<string, unknown>;
+    }
+  | {
+      kind: "menu.import.stage";
+      batchId: string;
+      companyId: string | null;
+      dishes: Record<string, unknown>[];
+      bases: Record<string, unknown>[];
+    }
+  | {
+      kind: "menu.import.commit";
+      batchId: string;
+      companyId: string | null;
+      singleCompany: boolean;
     };
 
 let redisClient: IORedis | null = null;
@@ -66,6 +80,19 @@ export async function processOpsJob(job: Job<OpsJobData>): Promise<{ processed: 
   const data = job.data;
   if (data.kind === "ops.notify") {
     emitOrderEvent(data.event, data.companyId, data.payload);
+    return { processed: true };
+  }
+  if (data.kind === "menu.import.stage") {
+    await stageMenuImportBatch(data.batchId, data.dishes, data.bases);
+    return { processed: true };
+  }
+  if (data.kind === "menu.import.commit") {
+    const outcome = await commitMenuImportBatch(data.batchId, {
+      companyId: data.companyId,
+      singleCompany: data.singleCompany,
+    });
+    if (outcome.kind === "missing") return { processed: false, skipped: "batch-missing" };
+    if (outcome.kind === "conflict") return { processed: false, skipped: "sku-company-conflict" };
     return { processed: true };
   }
 

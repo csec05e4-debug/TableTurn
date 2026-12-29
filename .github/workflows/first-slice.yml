@@ -14,9 +14,17 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres -d tableturn_test_ci"
           --health-interval 5s --health-timeout 5s --health-retries 12
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 12
     env:
       DATABASE_URL: postgresql://postgres@localhost:5432/tableturn_test_ci?schema=public
       TEST_DATABASE_URL: postgresql://postgres@localhost:5432/tableturn_test_ci?schema=public
+      TEST_REDIS_URL: redis://localhost:6379
       SEED_DEMO: "true"
     steps:
       - uses: actions/checkout@v4
@@ -29,9 +37,11 @@ jobs:
       - run: npm run check
       - run: npm run build
       - run: node --test tests/mail.test.cjs
+      - run: node --test tests/queue.test.cjs
       - run: npm run db:deploy
       - run: npm run db:seed && npm run db:seed && npm run test:seed
       - run: npm run test:e2e
       - run: node --test tests/uat-dinner-rush.test.cjs
       - run: node --test tests/security-integration.test.cjs
+      - run: node --test tests/weekly-tasks.test.cjs
       - run: docker build -t tableturn-check .

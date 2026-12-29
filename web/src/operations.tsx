@@ -1,4 +1,5 @@
-import React, { FormEvent, useEffect, useRef, useState } from "react";
+import React, { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { io, type Socket } from "socket.io-client";
 import { BrandMark, Icon } from "./illustrations";
 
 export type OutletRef = { id: string; name: string; company: { id: string; name: string }; soldOut: boolean };
@@ -192,12 +193,34 @@ function CreateOrderDialog({ outlets, brands, api, close, onCreated }: {
   </dialog>;
 }
 
-export function OrdersPage({ outlets, brands, api, onOpenPage }: {
+const KNOWN_STATIONS = [
+  "Veg Mini Station",
+  "Curry Station",
+  "Tawa Station",
+  "Fry Station",
+  "Cold Station",
+  "Biryani Station",
+  "Wok Station",
+  "Grill Station",
+  "Tandoor Station",
+  "Main Kitchen Station",
+];
+
+function dedupeById<T extends { id: string }>(rows: T[]): T[] {
+  const map = new Map<string, T>();
+  for (const row of rows) map.set(row.id, row);
+  return [...map.values()];
+}
+
+export function OrdersPage({ outlets, brands, api, onOpenPage, userRole, assignedStation }: {
   outlets: OutletRef[];
   brands: string[];
   api: ApiFn;
   onOpenPage: (page: "Packing" | "Handover") => void;
+  userRole?: string;
+  assignedStation?: string | null;
 }) {
+  const stationLocked = Boolean(userRole === "STATION" && assignedStation);
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [tickets, setTickets] = useState<StationTicketDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -206,28 +229,93 @@ export function OrdersPage({ outlets, brands, api, onOpenPage }: {
   const [createdBanner, setCreatedBanner] = useState<OrderDto | null>(null);
   const [filterBrand, setFilterBrand] = useState("");
   const [filterStatus, setFilterStatus] = useState("");
+  const [filterStation, setFilterStation] = useState(stationLocked && assignedStation ? assignedStation : "");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [liveState, setLiveState] = useState<"connecting" | "live" | "reconnecting">("connecting");
 
-  async function load() {
+  const socketRef = useRef<Socket | null>(null);
+  const loadSeqRef = useRef(0);
+  const filtersRef = useRef({ filterBrand, filterStatus, filterStation });
+  filtersRef.current = { filterBrand, filterStatus, filterStation };
+
+  const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
+    const { filterBrand: fb, filterStatus: fs, filterStation: fst } = filtersRef.current;
     setError("");
     try {
       const qs = new URLSearchParams();
-      if (filterBrand) qs.set("brand", filterBrand);
-      if (filterStatus) qs.set("status", filterStatus);
+      if (fb) qs.set("brand", fb);
+      if (fs) qs.set("status", fs);
+      const tqs = new URLSearchParams();
+      if (fst) tqs.set("station", fst);
       const [o, t] = await Promise.all([
         api<OrderDto[]>("/orders" + (qs.toString() ? "?" + qs.toString() : "")),
-        api<StationTicketDto[]>("/kitchen/tickets"),
+        api<StationTicketDto[]>("/kitchen/tickets" + (tqs.toString() ? "?" + tqs.toString() : "")),
       ]);
-      setOrders(o);
-      setTickets(t);
-    } catch (err) { setError(msg(err)); } finally { setLoading(false); }
-  }
+      if (seq !== loadSeqRef.current) return;
+      setOrders(dedupeById(o));
+      setTickets(dedupeById(t));
+    } catch (err) {
+      if (seq === loadSeqRef.current) setError(msg(err));
+    } finally {
+      if (seq === loadSeqRef.current) setLoading(false);
+    }
+  }, [api]);
 
-  useEffect(() => { void load(); }, [filterBrand, filterStatus]);
   useEffect(() => {
-    const id = setInterval(() => { void load(); }, 15000);
-    return () => clearInterval(id);
-  }, [filterBrand, filterStatus]);
+    if (stationLocked && assignedStation) setFilterStation(assignedStation);
+  }, [stationLocked, assignedStation]);
+
+  useEffect(() => { void load(); }, [filterBrand, filterStatus, filterStation, load]);
+
+  useEffect(() => {
+    const socket = io({
+      path: "/socket.io",
+      withCredentials: true,
+      transports: ["websocket", "polling"],
+      reconnection: true,
+      reconnectionDelay: 500,
+      reconnectionDelayMax: 5000,
+    });
+    socketRef.current = socket;
+
+    const subscribeStation = () => {
+      socket.emit("station:subscribe", { station: filtersRef.current.filterStation || null });
+    };
+
+    const syncFromServer = () => {
+      setLiveState("live");
+      subscribeStation();
+      void load();
+    };
+
+    socket.on("connect", syncFromServer);
+    socket.on("sync:ready", syncFromServer);
+    socket.on("disconnect", () => setLiveState("reconnecting"));
+    socket.on("connect_error", () => setLiveState("reconnecting"));
+    socket.on("order:updated", () => { void load(); });
+    socket.on("ticket:updated", () => { void load(); });
+    socket.on("d32:reheat", () => { void load(); });
+    socket.on("d32:decision", () => { void load(); });
+
+    return () => {
+      socket.disconnect();
+      socketRef.current = null;
+    };
+  }, [load]);
+
+  useEffect(() => {
+    if (socketRef.current?.connected) {
+      socketRef.current.emit("station:subscribe", { station: filterStation || null });
+    }
+  }, [filterStation]);
+
+  const stationOptions = useMemo(() => {
+    const set = new Set<string>(KNOWN_STATIONS);
+    for (const t of tickets) if (t.station) set.add(t.station);
+    if (assignedStation) set.add(assignedStation);
+    return [...set].sort();
+  }, [tickets, assignedStation]);
 
   async function markReady(ticketId: string) {
     setBusyId(ticketId); setError("");
@@ -240,6 +328,10 @@ export function OrdersPage({ outlets, brands, api, onOpenPage }: {
   return <div className="ops-stack">
     <div className="ops-toolbar">
       <div className="ops-filters">
+        <select aria-label="Filter by station" value={filterStation} disabled={stationLocked} onChange={e => setFilterStation(e.target.value)}>
+          {!stationLocked && <option value="">All stations</option>}
+          {stationOptions.map(st => <option key={st} value={st}>{st}</option>)}
+        </select>
         <select aria-label="Filter by brand" value={filterBrand} onChange={e => setFilterBrand(e.target.value)}>
           <option value="">All brands</option>
           {(brands.length ? brands : BRANDS).map(b => <option key={b} value={b}>{b}</option>)}
@@ -248,6 +340,9 @@ export function OrdersPage({ outlets, brands, api, onOpenPage }: {
           <option value="">All statuses</option>
           {(["IN_KITCHEN", "READY_TO_PACK", "PACKED", "HANDED_OVER"] as OrderStatus[]).map(s => <option key={s} value={s}>{statusLabel(s)}</option>)}
         </select>
+        <span className={`status ${liveState === "live" ? "available" : "sold"}`} title="Real-time kitchen feed status">
+          <i/>{liveState === "live" ? "Live" : liveState === "connecting" ? "Connecting…" : "Reconnecting…"}
+        </span>
       </div>
       <div className="actions">
         <button className="secondary" onClick={() => void load()}>Refresh</button>

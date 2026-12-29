@@ -162,13 +162,26 @@ export function ImportsPage({ api }: { api: ApiFn }) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
 
+  async function pollBatch(batchId: string, doneStatuses: string[]) {
+    for (let i = 0; i < 40; i++) {
+      await new Promise(r => setTimeout(r, 400));
+      const latest = await api<ImportBatch>(`/imports/${batchId}`);
+      setBatch(latest);
+      if (doneStatuses.includes(latest.status)) return latest;
+    }
+    return await api<ImportBatch>(`/imports/${batchId}`);
+  }
+
   async function stage() {
     setBusy(true); setError(""); setNotice("");
     try {
       const parsed = JSON.parse(payload);
-      const res = await api<ImportBatch>("/imports/menu", "POST", parsed);
+      const res = await api<ImportBatch & { queued?: boolean }>("/imports/menu", "POST", parsed);
       setBatch(res);
-      setNotice(`Staged ${res.totalRows} row(s): ${res.validRows} valid, ${res.warningRows} warning(s), ${res.errorRows} error(s).`);
+      const finalBatch = res.queued || res.status === "QUEUED"
+        ? await pollBatch(res.id, ["STAGED", "COMMITTED", "FAILED"])
+        : res;
+      setNotice(`Staged ${finalBatch.totalRows} row(s): ${finalBatch.validRows} valid, ${finalBatch.warningRows} warning(s), ${finalBatch.errorRows} error(s).`);
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
 
@@ -176,9 +189,17 @@ export function ImportsPage({ api }: { api: ApiFn }) {
     if (!batch) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const res = await api<{ imported: number; skipped: number }>(`/imports/${batch.id}/commit`, "POST");
-      setNotice(`Commit complete: ${res.imported} imported, ${res.skipped} skipped.`);
-      setBatch(await api<ImportBatch>(`/imports/${batch.id}`));
+      const res = await api<{ imported?: number; skipped?: number; queued?: boolean; status?: string }>(`/imports/${batch.id}/commit`, "POST");
+      if (res.queued || res.status === "COMMITTING") {
+        setNotice("Import commit queued in background…");
+        const finalBatch = await pollBatch(batch.id, ["COMMITTED", "FAILED"]);
+        setNotice(finalBatch.status === "COMMITTED"
+          ? `Commit complete: ${finalBatch.importedRows} imported.`
+          : `Commit finished with status: ${finalBatch.status}.`);
+      } else {
+        setNotice(`Commit complete: ${res.imported ?? 0} imported, ${res.skipped ?? 0} skipped.`);
+        setBatch(await api<ImportBatch>(`/imports/${batch.id}`));
+      }
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
 

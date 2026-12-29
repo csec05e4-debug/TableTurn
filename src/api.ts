@@ -264,6 +264,24 @@ protectedApi.put("/outlets/:id/veg-mini", route(async (req, res) => {
   });
   res.json({ outletId: outlet.id, soldOut: status.soldOut });
 }));
+protectedApi.put("/outlets/:id/bases/:baseId/status", route(async (req, res) => {
+  const user = getSessionUser(res);
+  if (typeof req.body?.soldOut !== "boolean") { res.status(400).json({ error: "soldOut must be a boolean." }); return; }
+  const [outlet, base] = await Promise.all([
+    db.outlet.findUnique({ where: { id: req.params.id } }),
+    db.base.findUnique({ where: { id: req.params.baseId } }),
+  ]);
+  if (!outlet || !assertCompanyScope(user, outlet.companyId) || !assertOutletScope(user, outlet.id)) {
+    res.status(404).json({ error: "Outlet not found." }); return;
+  }
+  if (!base) { res.status(404).json({ error: "Shared base not found." }); return; }
+  const status = await db.outletBaseStatus.upsert({
+    where: { outletId_baseId: { outletId: outlet.id, baseId: base.id } },
+    create: { outletId: outlet.id, baseId: base.id, soldOut: req.body.soldOut },
+    update: { soldOut: req.body.soldOut },
+  });
+  res.json({ outletId: outlet.id, baseId: base.id, baseName: base.name, soldOut: status.soldOut });
+}));
 
 protectedApi.use(catalogRouter);
 protectedApi.use(importsRouter);

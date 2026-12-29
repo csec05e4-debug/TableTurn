@@ -323,7 +323,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
                 <div className="network-list">{base?.brands.map(name => <button key={name} className={"network-brand " + brandClass(name)} onClick={() => viewBrand(name)}><BrandMark name={name}/><strong>{name}</strong><Icon name="arrow" size={16}/></button>)}</div>
               </section></div>
           </>}
-          {page === "Orders" && <OrdersPage outlets={outlets} brands={base?.brands || []} api={request} onOpenPage={go}/>}
+          {page === "Orders" && <OrdersPage outlets={outlets} brands={base?.brands || []} api={request} onOpenPage={go} userRole={user.role} assignedStation={user.assignedStation ?? null}/>}
           {page === "Packing" && <PackingPage api={request}/>}
           {page === "Handover" && <HandoverPage api={request}/>}
           {page === "Stations" && <StationsPage outlets={outlets} api={request}/>}

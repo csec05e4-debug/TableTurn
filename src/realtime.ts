@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { db } from "./db";
 
 let io: Server | null = null;
+let eventSeq = 0;
 const cookieName = "tableturn_session";
 const issuer = "tableturn";
 const audience = "tableturn-workspace";
@@ -12,6 +13,19 @@ const hash = (value: string) => createHash("sha256").update(value).digest("hex")
 
 function parseCookie(header: string | undefined): string | undefined {
   return header?.split(";").map(p => p.trim()).find(p => p.startsWith(cookieName + "="))?.slice(cookieName.length + 1);
+}
+
+function companyScopeRoom(companyId: string | null | undefined, singleCompany: boolean): string | null {
+  if (companyId) return `company:${companyId}`;
+  return singleCompany ? "company:shared" : null;
+}
+
+function leaveStationRooms(socket: { rooms: Set<string>; leave: (room: string) => unknown }, scope: string) {
+  for (const r of socket.rooms) {
+    if (r.startsWith(`${scope}:station:`) || r === `${scope}:all-stations`) {
+      socket.leave(r);
+    }
+  }
 }
 
 export function attachRealtime(httpServer: HttpServer): Server {
@@ -33,27 +47,35 @@ export function attachRealtime(httpServer: HttpServer): Server {
         next(new Error("Unauthorized")); return;
       }
       const user = session.user;
-      socket.data.user = { id: user.id, role: user.role, companyId: user.companyId, outletId: user.outletId, assignedStation: user.assignedStation };
       // Scoped rooms so tenants never receive another company's events.
       // Unassigned legacy users join company:shared ONLY in a single-company database.
       const singleCompany = user.companyId
         ? false
         : (await db.company.findMany({ select: { id: true }, take: 2 })).length <= 1;
-      if (user.companyId) {
-        socket.join(`company:${user.companyId}`);
-      } else if (singleCompany) {
-        socket.join("company:shared");
+      const scope = companyScopeRoom(user.companyId, singleCompany);
+      socket.data.user = {
+        id: user.id,
+        role: user.role,
+        companyId: user.companyId,
+        outletId: user.outletId,
+        assignedStation: user.assignedStation,
+        singleCompany,
+        scope,
+      };
+      if (scope) {
+        socket.join(scope);
+        if (user.assignedStation) {
+          socket.join(`${scope}:station:${user.assignedStation}`);
+        } else {
+          socket.join(`${scope}:all-stations`);
+        }
       }
       if (user.outletId) socket.join(`outlet:${user.outletId}`);
-      if (user.assignedStation) socket.join(`station:${user.assignedStation}`);
-      if (user.role === "ADMIN" || user.role === "SHIFT_LEAD") {
-        const scope = user.companyId ? `company:${user.companyId}` : (singleCompany ? "company:shared" : null);
-        if (scope) {
-          if (user.outletId) {
-            socket.join(`shift-lead:${scope}:outlet:${user.outletId}`);
-          } else {
-            socket.join(`shift-lead:${scope}`);
-          }
+      if (scope && (user.role === "ADMIN" || user.role === "SHIFT_LEAD")) {
+        if (user.outletId) {
+          socket.join(`shift-lead:${scope}:outlet:${user.outletId}`);
+        } else {
+          socket.join(`shift-lead:${scope}`);
         }
       }
       next();
@@ -63,8 +85,37 @@ export function attachRealtime(httpServer: HttpServer): Server {
   });
 
   io.on("connection", (socket) => {
-    // Reconnect catch-up signal so clients immediately re-sync latest orders/tickets.
-    socket.emit("sync:ready", { at: new Date().toISOString() });
+    const u = socket.data.user as {
+      assignedStation: string | null;
+      role: string;
+      scope: string | null;
+    } | undefined;
+
+    // Allow authenticated non-station-locked users to narrow their real-time feed to a selected station.
+    // Station-assigned users can ONLY stay subscribed to their own assignedStation.
+    socket.on("station:subscribe", (input: unknown) => {
+      if (!u?.scope) return;
+      const requested = input && typeof input === "object" && typeof (input as { station?: unknown }).station === "string"
+        ? (input as { station: string }).station.trim().slice(0, 80)
+        : "";
+      if (u.assignedStation) {
+        leaveStationRooms(socket, u.scope);
+        socket.join(`${u.scope}:station:${u.assignedStation}`);
+        socket.emit("station:subscribed", { station: u.assignedStation });
+        return;
+      }
+      leaveStationRooms(socket, u.scope);
+      if (requested) {
+        socket.join(`${u.scope}:station:${requested}`);
+        socket.emit("station:subscribed", { station: requested });
+      } else {
+        socket.join(`${u.scope}:all-stations`);
+        socket.emit("station:subscribed", { station: null });
+      }
+    });
+
+    // Reconnect catch-up signal with sequence cursor so clients immediately re-sync authoritative tickets/orders.
+    socket.emit("sync:ready", { at: new Date().toISOString(), latestSeq: eventSeq });
   });
 
   return io;
@@ -77,7 +128,7 @@ export function emitOrderEvent(
 ) {
   if (!io) return;
   const room = companyId ? `company:${companyId}` : "company:shared";
-  const emitted = { ...payload, emittedAt: new Date().toISOString() };
+  const emitted = { ...payload, seq: ++eventSeq, emittedAt: new Date().toISOString() };
   if (event === "handover:locked") {
     const outletId = typeof payload.outletId === "string" ? payload.outletId : null;
     if (outletId) {
@@ -87,5 +138,25 @@ export function emitOrderEvent(
     }
     return;
   }
+
+  // Station-scoped targeting: deliver ticket/order updates only to matching station rooms
+  // plus company users viewing all stations. Unrelated stations in the same company never receive them.
+  const stations: string[] = [];
+  if (typeof payload.station === "string" && payload.station.trim()) {
+    stations.push(payload.station.trim());
+  }
+  if (Array.isArray(payload.stations)) {
+    for (const s of payload.stations) {
+      if (typeof s === "string" && s.trim() && !stations.includes(s.trim())) {
+        stations.push(s.trim());
+      }
+    }
+  }
+  if ((event === "ticket:updated" || event === "order:updated") && stations.length > 0) {
+    const targets = [`${room}:all-stations`, ...stations.map(s => `${room}:station:${s}`)];
+    io.to(targets).emit(event, emitted);
+    return;
+  }
+
   io.to(room).emit(event, emitted);
 }

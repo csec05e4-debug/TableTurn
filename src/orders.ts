@@ -175,16 +175,42 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
     }
   }
 
-  // R12: Compute authoritative server-side totals from catalog dishes (never trust client totals or prices).
+  // R12: Compute authoritative server-side totals from catalog dishes (never trust client totals or prices)
+  // and collect all linked shared bases for transactional outlet-wide sold-out validation.
   let subtotalPaise = 0;
-  for (const item of parsedItems) {
+  const requestedBaseIds = new Set<string>();
+  const itemBaseIdByIndex = new Map<number, string>();
+  const explicitBaseNames = [...new Set(parsedItems.map(i => i.baseName).filter((n): n is string => Boolean(n)))];
+  const explicitBaseRows = explicitBaseNames.length
+    ? await db.base.findMany({ where: { name: { in: explicitBaseNames } }, select: { id: true, name: true } })
+    : [];
+  const baseByName = new Map(explicitBaseRows.map(b => [b.name, b.id]));
+  const hasVegMini = parsedItems.some(i => i.baseName === "Veg Mini");
+  if (hasVegMini && !baseByName.has("Veg Mini")) {
+    res.status(503).json({ error: "Shared base has not been initialized." }); return;
+  }
+
+  for (let idx = 0; idx < parsedItems.length; idx++) {
+    const item = parsedItems[idx];
+    const explicitId = item.baseName ? baseByName.get(item.baseName) : undefined;
+    if (explicitId) {
+      requestedBaseIds.add(explicitId);
+      itemBaseIdByIndex.set(idx, explicitId);
+    }
     if (!item.dishId) continue;
     const dish = await db.dish.findUnique({
       where: { id: item.dishId },
-      include: { outletPrices: { where: { outletId: outlet.id } } },
+      include: {
+        outletPrices: { where: { outletId: outlet.id } },
+        bases: { select: { baseId: true } },
+      },
     });
     if (!dish || !dish.active || dish.brandId !== brand.id || (dish.companyId && !assertCompanyScope(user, dish.companyId))) {
       res.status(404).json({ error: "Dish not found." }); return;
+    }
+    for (const dbLink of dish.bases) {
+      requestedBaseIds.add(dbLink.baseId);
+      if (!itemBaseIdByIndex.has(idx)) itemBaseIdByIndex.set(idx, dbLink.baseId);
     }
     const unitPaise = (source === OrderSource.ZOMATO || source === OrderSource.SWIGGY)
       ? (dish.outletPrices[0]?.appPricePaise ?? dish.appPricePaise ?? dish.sitePricePaise ?? 0)
@@ -193,21 +219,7 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
   }
   const taxPaise = 0;
   const totalPaise = subtotalPaise + taxPaise;
-
-  // Enforce independent outlet Veg Mini sold-out protection.
-  const usesVegMini = parsedItems.some(i => i.baseName === "Veg Mini");
-  let vegMiniBaseId: string | null = null;
-  if (usesVegMini) {
-    const vegMiniBase = await db.base.findUnique({ where: { name: "Veg Mini" } });
-    if (!vegMiniBase) { res.status(503).json({ error: "Shared base has not been initialized." }); return; }
-    vegMiniBaseId = vegMiniBase.id;
-    const status = await db.outletBaseStatus.findUnique({
-      where: { outletId_baseId: { outletId: outlet.id, baseId: vegMiniBase.id } },
-    });
-    if (status?.soldOut) {
-      res.status(409).json({ error: `Veg Mini is currently sold out at ${outlet.name}.` }); return;
-    }
-  }
+  const sortedBaseIds = [...requestedBaseIds].sort();
 
   const maxPrep = Math.max(...parsedItems.map(i => i.prepMinutes));
   const now = new Date();
@@ -224,8 +236,36 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
   const orderNumber = `TT-${now.getFullYear().toString().slice(-2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${randomBytes(3).toString("hex").toUpperCase()}`;
   const createdBy = user.name || user.email || null;
 
+  let soldOutBaseName: string | null = null;
   try {
     const created = await db.$transaction(async (tx) => {
+      // Concurrency-safe outlet-wide sold-out guard:
+      // Lock every referenced OutletBaseStatus row in sorted baseId order FOR UPDATE
+      // so concurrent sold-out toggles and simultaneous orders are strictly serialized.
+      if (sortedBaseIds.length > 0) {
+        const baseRecords = await tx.base.findMany({
+          where: { id: { in: sortedBaseIds } },
+          select: { id: true, name: true },
+        });
+        const baseNameMap = new Map(baseRecords.map(b => [b.id, b.name]));
+        for (const baseId of sortedBaseIds) {
+          await tx.$executeRaw`
+            INSERT INTO "OutletBaseStatus" ("outletId", "baseId", "soldOut")
+            VALUES (${outlet.id}, ${baseId}, false)
+            ON CONFLICT ("outletId", "baseId") DO NOTHING
+          `;
+          const lockedRows = await tx.$queryRaw<{ soldOut: boolean }[]>`
+            SELECT "soldOut" FROM "OutletBaseStatus"
+            WHERE "outletId" = ${outlet.id} AND "baseId" = ${baseId}
+            FOR UPDATE
+          `;
+          if (lockedRows[0]?.soldOut) {
+            soldOutBaseName = baseNameMap.get(baseId) ?? "Shared base";
+            throw new Error("BASE_SOLD_OUT");
+          }
+        }
+      }
+
       const placeholderId = `tmp-${randomInt(100000, 999999)}-${Date.now()}`;
       const order = await tx.order.create({
         data: {
@@ -250,12 +290,13 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
         where: { id: order.id },
         data: { handoverCodeHash: hashHandoverCode(order.id, handoverCode) },
       });
-      for (const item of parsedItems) {
+      for (let idx = 0; idx < parsedItems.length; idx++) {
+        const item = parsedItems[idx];
         const station = canonicalStation(item.baseName);
         const orderItem = await tx.orderItem.create({
           data: {
             orderId: order.id,
-            baseId: item.baseName === "Veg Mini" ? vegMiniBaseId : null,
+            baseId: itemBaseIdByIndex.get(idx) ?? null,
             name: item.name,
             quantity: item.quantity,
             isVeg: item.isVeg,
@@ -279,12 +320,31 @@ ordersRouter.post("/orders", requireRoles(...ROLE_GROUPS.orderDesk), route(async
       return tx.order.findUniqueOrThrow({ where: { id: order.id }, include: orderInclude });
     }, txOptions);
 
-    emitOrderEvent("order:updated", outlet.companyId, { orderId: created.id, status: created.status, outletId: outlet.id });
+    const stations = [...new Set(created.tickets.map(t => t.station))];
+    emitOrderEvent("order:updated", outlet.companyId, {
+      orderId: created.id,
+      status: created.status,
+      outletId: outlet.id,
+      stations,
+    });
+    for (const ticket of created.tickets) {
+      emitOrderEvent("ticket:updated", outlet.companyId, {
+        ticketId: ticket.id,
+        orderId: created.id,
+        station: ticket.station,
+        outletId: outlet.id,
+        orderStatus: created.status,
+        ready: ticket.ready,
+      });
+    }
     res.status(201).json({
       ...serializeOrder(created),
       handoverCode,
     });
   } catch (error) {
+    if (error instanceof Error && error.message === "BASE_SOLD_OUT") {
+      res.status(409).json({ error: `${soldOutBaseName ?? "Shared base"} is currently sold out at ${outlet.name}.` }); return;
+    }
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       res.status(409).json({ error: "Duplicate order number detected. Please retry." }); return;
     }
@@ -341,7 +401,9 @@ ordersRouter.get("/kitchen/tickets", requireRoles(...ROLE_GROUPS.kitchen), route
       ? { order: { ...(user.companyId ? { companyId: user.companyId } : {}), ...(user.outletId ? { outletId: user.outletId } : {}) } }
       : {}),
   };
-  if (typeof req.query.station === "string" && req.query.station.trim()) {
+  if (user.role === "STATION" && user.assignedStation) {
+    where.station = user.assignedStation;
+  } else if (typeof req.query.station === "string" && req.query.station.trim()) {
     where.station = req.query.station.trim();
   }
   if (req.query.includeReady !== "true") {
@@ -394,6 +456,7 @@ ordersRouter.post("/kitchen/tickets/:id/ready", requireRoles(...ROLE_GROUPS.kitc
       missing: false as const,
       companyId: ticket.order.companyId ?? ticket.order.outlet.companyId,
       outletId: ticket.order.outletId,
+      station: ticket.station,
       ticketId: ticket.id,
       orderId: ticket.orderId,
       remainingTickets: remaining,
@@ -402,7 +465,14 @@ ordersRouter.post("/kitchen/tickets/:id/ready", requireRoles(...ROLE_GROUPS.kitc
   }, txOptions);
   if (result.missing) { res.status(404).json({ error: "Station ticket not found." }); return; }
   if ("cancelled" in result && result.cancelled) { res.status(409).json({ error: "Cannot mark a ticket ready for a cancelled order." }); return; }
-  emitOrderEvent("ticket:updated", result.companyId, { ticketId: result.ticketId, orderId: result.orderId, orderStatus: result.orderStatus });
+  emitOrderEvent("ticket:updated", result.companyId, {
+    ticketId: result.ticketId,
+    orderId: result.orderId,
+    station: result.station,
+    outletId: result.outletId,
+    orderStatus: result.orderStatus,
+    ready: true,
+  });
   let remindersScheduled: boolean | undefined;
   let remindersReason: string | undefined;
   if (result.orderStatus === OrderStatus.READY_TO_PACK) {
