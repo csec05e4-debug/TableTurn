@@ -54,7 +54,7 @@ export function buildStagedImportRows(
   const baseVegMap = new Map<string, boolean>();
   for (const row of baseRows) {
     const name = String(row.name ?? "").trim();
-    if (name) baseVegMap.set(name.toLowerCase(), row.isVeg === undefined ? true : Boolean(row.isVeg));
+    if (name) baseVegMap.set(name.toLowerCase(), row.isVeg === undefined ? true : row.isVeg === true);
   }
 
   const stagedRows: {
@@ -67,6 +67,7 @@ export function buildStagedImportRows(
     const warnings: string[] = [];
     const name = String(row.name ?? "").trim();
     if (!name) errors.push("Missing base name.");
+    if (row.isVeg !== undefined && typeof row.isVeg !== "boolean") errors.push("Base isVeg must be a boolean.");
     const rawStation = String(row.station ?? "").trim();
     if (!rawStation) warnings.push("Missing station; requires client confirmation.");
     else if (!KNOWN_STATION_ALIASES[rawStation.toLowerCase()]) warnings.push(`Unrecognized station alias "${rawStation}".`);
@@ -88,6 +89,7 @@ export function buildStagedImportRows(
     if (!sku) errors.push("Missing SKU.");
     else if ((skuCounts.get(sku) || 0) > 1) errors.push(`Duplicate/conflicting SKU "${sku}" in batch.`);
     if (!name) errors.push("Missing dish name.");
+    if (typeof row.isVeg !== "boolean") errors.push("Dish isVeg must be a boolean.");
     if (!["Bowlful", "WrapStreet", "Desi Dabba"].includes(brand)) errors.push(`Unknown or excluded brand "${brand}".`);
 
     const sitePrice = row.sitePricePaise ?? row.sitePrice;
@@ -210,12 +212,12 @@ export async function commitMenuImportBatch(
           where: { name: row.name },
           create: {
             name: row.name,
-            isVeg: raw.isVeg === undefined ? true : Boolean(raw.isVeg),
+            isVeg: raw.isVeg === undefined ? true : raw.isVeg === true,
             station: typeof raw.station === "string" && raw.station.trim() ? raw.station.trim() : null,
             items: Array.isArray(raw.items) ? raw.items.map(String) : [],
           },
           update: {
-            isVeg: raw.isVeg === undefined ? true : Boolean(raw.isVeg),
+            isVeg: raw.isVeg === undefined ? true : raw.isVeg === true,
             ...(typeof raw.station === "string" && raw.station.trim() ? { station: raw.station.trim() } : {}),
           },
         });
@@ -242,7 +244,7 @@ export async function commitMenuImportBatch(
         const prep = parsePrepMinutes(raw.prepMinutes ?? raw.prepTime).minutes ?? 15;
         const dishFields = {
           name: row.name,
-          isVeg: Boolean(raw.isVeg),
+          isVeg: raw.isVeg === true,
           prepMinutes: prep,
           packagingCode: typeof raw.packagingCode === "string" ? raw.packagingCode.trim() : null,
           sitePricePaise: site,
