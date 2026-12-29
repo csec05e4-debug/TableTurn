@@ -2,8 +2,8 @@
 
 **Prepared for:** Bowlful Kitchens Pvt. Ltd. (Ananya Rao) via Gowthami Nimmagalla (LogicVeda Team 14)  
 **Date:** 2026-12-29  
-**Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion` @ `8808d67`  
-**PR #4:** Open Draft (`release1/brd-completion` → `main`) · CI runs **#153** (`push`) & **#154** (`pull_request`) both **`success`** (live `postgres:16-alpine` + `redis:7-alpine`)  
+**Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion` @ `71339f3`+  
+**PR #4:** Open Draft (`release1/brd-completion` → `main`) · CI runs **#159** (`push`) & **#160** (`pull_request`) both **`success`** on `71339f3` (live `postgres:16-alpine` + `redis:7-alpine`)  
 **Deployment Checklist:** See [`docs/release1-deployment-checklist.md`](release1-deployment-checklist.md).  
 **Privacy note:** Contains **zero** personal/test email addresses, passwords, hashes, tokens, or secrets.  
 **Scope note:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly **outside January Release 1.0** and are not requested for approval in this pack.
@@ -12,8 +12,8 @@
 
 ## Executive Readiness Summary
 
-- **Completed and verified (engineering/codebase):** `R1–R23` (code), `R24` BullMQ import engine (with retry exhaustion `FAILED` guard & sync fallback), `R25` idempotency, `D-32` late-rider + BullMQ recovery, `R19` 3-strike lock + Shift Lead alert, station-scoped Socket.io real-time (`< 2s`) + disconnect/reconnect recovery, transactional `FOR UPDATE` outlet-wide shared-base sold-out locking, `§9` printable Bag Labels & Station Slips, multi-tenant/RBAC/concurrency hardening, Culinary Motion UI, `15/18` dish images (`1344×756` JPEG, non-4K), `npm run check`, `npm run build`, Docker build, and CI runs **#153** & **#154** **`success`**.
-- **Awaiting client decisions/data:** `22` unresolved R24 rows + systemic `VEG/NV` & `LIVE` conflicts (incl. `BO110`, `DE133`, `DE140`), official staff roster, `src/reports.ts` cancelled-order & **IST (`+05:30`) vs UTC** rules, **numeric daily-limit semantics** (order count vs dish quantity vs shared-base portion cap), `1344×756` vs native 4K image decision, and staging `ENABLE_ORDER_WORKFLOWS` / `tableturn-db` upgrade approval (`2027-01-21` expiry).
+- **Completed and verified (engineering/codebase):** `R1–R23` (code), `R24` BullMQ import engine (with retry exhaustion `FAILED` guard & sync fallback), `R25` idempotency, `D-32` late-rider + BullMQ recovery, `R19` 3-strike lock + Shift Lead alert, app-provided 4-digit handover codes, station-scoped Socket.io real-time (`< 2s`) + disconnect/reconnect recovery, transactional `FOR UPDATE` outlet-wide shared-base sold-out locking, closed-day immutable snapshots + audited adjustments (`ReportsPage`), configurable Happy Hour (`ENABLE_HAPPY_HOUR` disabled by default, `ADMIN` UI), `§9` printable Bag Labels & Station Slips, Culinary Motion UI, `15/18` dish images (`1344×756` JPEG, **not native 4K**), `npm run check`, `npm run build`, Docker build, and CI runs **#159** & **#160** **`success`** on `71339f3`.
+- **Awaiting client decisions/data:** `22` unresolved R24 rows + systemic `VEG/NV` & `LIVE` conflicts (incl. `BO110`, `DE133`, `DE140`), official staff roster, `src/reports.ts` cancelled-order & **IST (`+05:30`) vs UTC** rules, **numeric daily-limit semantics**, **Happy Hour values** (schedule, dishes, discount), `1344×756` vs native 4K image decision, and staging `ENABLE_ORDER_WORKFLOWS` / `tableturn-db` upgrade approval (`2027-01-21` expiry).
 - **Awaiting human UAT/evidence:** Recipient OTP / `TableTurn Team` inbox receipt, human execution & sign-off of the 5 Dinner-Rush UAT scenarios (`docs/dinner-rush-uat-guide.md`), and physical printer UAT (`Print labels` / `Print slips`).
 - **Deferred scope (outside January Release 1.0):** **Bowlful Fit (`D-40`–`D-42`, `Kadai masala` excluded)** and **Combo Offers (`CR-001`)**.
 - **Already Resolved (No Action Needed):** `D-32` timer start/stop & four Shift Lead outcomes (*Client Accepted, 26 Dec 2026, 7:50 PM*), BRD `R19` lock + Shift Lead alert scope (no unlock workflow required by BRD), and BRD §15 four open points.

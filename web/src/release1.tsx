@@ -252,7 +252,12 @@ type DayReport = {
   byBrand: Record<string, { orders: number; salesPaise: number; lateOrders: number; cancelledOrders: number }>;
   closedSnapshot: ClosedDaySnapshotDto | null;
 };
-export function ReportsPage({ outlets, api }: { outlets: OutletRef[]; api: ApiFn }) {
+type HappyHourRuleDto = {
+  id: string; name: string; discountType: string; discountValue: number;
+  startMinute: number; endMinute: number; timezone: string; active: boolean;
+};
+export function ReportsPage({ outlets, api, userRole }: { outlets: OutletRef[]; api: ApiFn; userRole?: string }) {
+  const isAdmin = userRole === "ADMIN";
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [outletId, setOutletId] = useState("");
   const [tz, setTz] = useState("UTC");
@@ -260,6 +265,18 @@ export function ReportsPage({ outlets, api }: { outlets: OutletRef[]; api: ApiFn
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+
+  // Audited closed-day adjustment form (Admin only; never mutates original snapshot).
+  const [adjReason, setAdjReason] = useState("");
+  const [adjDeltaPaise, setAdjDeltaPaise] = useState("0");
+  const [adjNote, setAdjNote] = useState("");
+
+  // Configurable Happy Hour panel (Admin only; inactive by default).
+  const [hhEnabled, setHhEnabled] = useState(false);
+  const [hhRules, setHhRules] = useState<HappyHourRuleDto[]>([]);
+  const [hhName, setHhName] = useState("");
+  const [hhType, setHhType] = useState<"PERCENT" | "FIXED_PAISE">("PERCENT");
+  const [hhValue, setHhValue] = useState("10");
 
   async function load() {
     try {
@@ -269,7 +286,16 @@ export function ReportsPage({ outlets, api }: { outlets: OutletRef[]; api: ApiFn
       setError("");
     } catch (e) { setError(errText(e)); }
   }
+  async function loadHappyHour() {
+    if (!isAdmin) return;
+    try {
+      const res = await api<{ featureEnabled: boolean; rules: HappyHourRuleDto[] }>("/happy-hour/rules");
+      setHhEnabled(Boolean(res.featureEnabled));
+      setHhRules(Array.isArray(res.rules) ? res.rules : []);
+    } catch { /* non-blocking when unavailable */ }
+  }
   useEffect(() => { void load(); }, [date, outletId, tz]);
+  useEffect(() => { void loadHappyHour(); }, [isAdmin]);
 
   async function closeDay() {
     setBusy(true); setError(""); setNotice("");
@@ -280,71 +306,171 @@ export function ReportsPage({ outlets, api }: { outlets: OutletRef[]; api: ApiFn
     } catch (e) { setError(errText(e)); } finally { setBusy(false); }
   }
 
+  async function submitAdjustment(e: FormEvent) {
+    e.preventDefault();
+    if (!report?.closedSnapshot) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api(`/reports/closed-days/${report.closedSnapshot.id}/adjustments`, "POST", {
+        reason: adjReason.trim(),
+        deltaSalesPaise: Number(adjDeltaPaise) || 0,
+        ...(adjNote.trim() ? { note: adjNote.trim() } : {}),
+      });
+      setAdjReason(""); setAdjDeltaPaise("0"); setAdjNote("");
+      setNotice("Audited adjustment recorded. Original closing snapshot remains unchanged.");
+      await load();
+    } catch (err) { setError(errText(err)); } finally { setBusy(false); }
+  }
+
+  async function createHappyHourRule(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await api("/happy-hour/rules", "POST", {
+        name: hhName.trim(),
+        discountType: hhType,
+        discountValue: Number(hhValue) || 10,
+        startMinute: 900,
+        endMinute: 1080,
+        timezone: tz,
+        active: false,
+      });
+      setHhName("");
+      setNotice("Happy Hour rule saved as INACTIVE pending client approval.");
+      await loadHappyHour();
+    } catch (err) { setError(errText(err)); } finally { setBusy(false); }
+  }
+
+  async function toggleHappyHourRule(rule: HappyHourRuleDto) {
+    setBusy(true); setError("");
+    try {
+      await api(`/happy-hour/rules/${rule.id}`, "PATCH", { active: !rule.active });
+      await loadHappyHour();
+    } catch (err) { setError(errText(err)); } finally { setBusy(false); }
+  }
+
   const maxBrandSales = report
     ? Math.max(1, ...Object.values(report.byBrand).map(s => s.salesPaise))
     : 1;
 
-  return <section className="panel">
-    <div className="panel-head" style={{ flexWrap: "wrap" }}>
-      <div><h2>Daily summary report</h2><p className="muted">Outlet or group summary, orders, sales, late/cancelled counts, and immutable day closing.</p></div>
-      <div className="actions" style={{ flexWrap: "wrap" }}>
-        <input type="date" value={date} onChange={e => setDate(e.target.value)} aria-label="Report date" style={{ width: "auto" }} />
-        <select value={tz} onChange={e => setTz(e.target.value)} aria-label="Business timezone" style={{ width: "auto" }}>
-          <option value="UTC">UTC</option>
-          <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
-        </select>
-        <select value={outletId} onChange={e => setOutletId(e.target.value)} aria-label="Filter outlet" style={{ width: "auto", minWidth: 180 }}>
-          <option value="">Combined group (all outlets)</option>
-          {outlets.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
-        </select>
-        {report && !report.closedSnapshot && (
-          <button className="secondary" disabled={busy} onClick={() => void closeDay()}>
-            {busy ? "Closing…" : "Close day"}
-          </button>
+  return <div className="ops-stack">
+    <section className="panel">
+      <div className="panel-head" style={{ flexWrap: "wrap" }}>
+        <div><h2>Daily summary report</h2><p className="muted">Outlet or group summary, orders, sales, late/cancelled counts, and immutable day closing.</p></div>
+        <div className="actions" style={{ flexWrap: "wrap" }}>
+          <input type="date" value={date} onChange={e => setDate(e.target.value)} aria-label="Report date" style={{ width: "auto" }} />
+          <select value={tz} onChange={e => setTz(e.target.value)} aria-label="Business timezone" style={{ width: "auto" }}>
+            <option value="UTC">UTC</option>
+            <option value="Asia/Kolkata">Asia/Kolkata (IST)</option>
+          </select>
+          <select value={outletId} onChange={e => setOutletId(e.target.value)} aria-label="Filter outlet" style={{ width: "auto", minWidth: 180 }}>
+            <option value="">Combined group (all outlets)</option>
+            {outlets.map(o => <option key={o.id} value={o.id}>{o.name}</option>)}
+          </select>
+          {report && !report.closedSnapshot && (
+            <button className="secondary" disabled={busy} onClick={() => void closeDay()}>
+              {busy ? "Closing…" : "Close day"}
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="panel-body-pad">
+        {error && <p className="error" role="alert">{error}</p>}
+        {notice && <p className="success-notice" role="status">{notice}</p>}
+        {report?.closedSnapshot && (
+          <p className="success-notice" role="status">
+            Closed snapshot locked by {report.closedSnapshot.closedBy} on {new Date(report.closedSnapshot.closedAt).toLocaleString()} ({report.closedSnapshot.timezone}).
+            {report.closedSnapshot.adjustments.length > 0 ? ` · ${report.closedSnapshot.adjustments.length} audited adjustment(s).` : ""}
+          </p>
         )}
+        {!report && !error && <div className="metrics"><div className="cm-skeleton" /><div className="cm-skeleton" /><div className="cm-skeleton" /></div>}
+        {report && <>
+          <div className="metrics" style={{ marginTop: 0 }}>
+            <div className="metric"><span className="metric-icon">#</span><span className="metric-value">{report.totalOrders}</span><span className="metric-label">Orders</span></div>
+            <div className="metric"><span className="metric-icon">₹</span><span className="metric-value">{formatRs(report.totalSalesPaise)}</span><span className="metric-label">Sales</span></div>
+            <div className="metric"><span className="metric-icon">!</span><span className="metric-value">{report.lateOrders}</span><span className="metric-label">Late orders</span></div>
+            <div className="metric"><span className="metric-icon">×</span><span className="metric-value">{report.cancelledOrders}</span><span className="metric-label">Cancelled</span></div>
+          </div>
+          <p className="field-hint">
+            Avg prep: {report.avgPrepSeconds === null ? "—" : `${report.avgPrepSeconds}s`}
+            {" · "}Avg ready-to-handover: {report.avgReadyToHandoverSeconds === null ? "—" : `${report.avgReadyToHandoverSeconds}s`}
+            {" · "}Sources: {Object.keys(report.bySource).length ? Object.entries(report.bySource).map(([k, v]) => `${k}: ${v}`).join(" · ") : "—"}
+          </p>
+        </>}
       </div>
-    </div>
-    <div className="panel-body-pad">
-      {error && <p className="error" role="alert">{error}</p>}
-      {notice && <p className="success-notice" role="status">{notice}</p>}
-      {report?.closedSnapshot && (
-        <p className="success-notice" role="status">
-          Closed snapshot locked by {report.closedSnapshot.closedBy} on {new Date(report.closedSnapshot.closedAt).toLocaleString()} ({report.closedSnapshot.timezone}).
-          {report.closedSnapshot.adjustments.length > 0 ? ` · ${report.closedSnapshot.adjustments.length} audited adjustment(s).` : ""}
-        </p>
-      )}
-      {!report && !error && <div className="metrics"><div className="cm-skeleton" /><div className="cm-skeleton" /><div className="cm-skeleton" /></div>}
       {report && <>
-        <div className="metrics" style={{ marginTop: 0 }}>
-          <div className="metric"><span className="metric-icon">#</span><span className="metric-value">{report.totalOrders}</span><span className="metric-label">Orders</span></div>
-          <div className="metric"><span className="metric-icon">₹</span><span className="metric-value">{formatRs(report.totalSalesPaise)}</span><span className="metric-label">Sales</span></div>
-          <div className="metric"><span className="metric-icon">!</span><span className="metric-value">{report.lateOrders}</span><span className="metric-label">Late orders</span></div>
-          <div className="metric"><span className="metric-icon">×</span><span className="metric-value">{report.cancelledOrders}</span><span className="metric-label">Cancelled</span></div>
+        <div className="panel-head" style={{ borderTop: "1px solid var(--line-soft)" }}>
+          <h3>Performance by brand</h3>
         </div>
-        <p className="field-hint">
-          Avg prep: {report.avgPrepSeconds === null ? "—" : `${report.avgPrepSeconds}s`}
-          {" · "}Avg ready-to-handover: {report.avgReadyToHandoverSeconds === null ? "—" : `${report.avgReadyToHandoverSeconds}s`}
-          {" · "}Sources: {Object.keys(report.bySource).length ? Object.entries(report.bySource).map(([k, v]) => `${k}: ${v}`).join(" · ") : "—"}
-        </p>
+        {Object.keys(report.byBrand).length ? Object.entries(report.byBrand).map(([b, stats]) => (
+          <div className="cm-chart-row" key={b}>
+            <div className="cm-chart-meta">
+              <strong>{b}</strong>
+              <span className="muted">{stats.orders} orders · {formatRs(stats.salesPaise)} · {stats.lateOrders} late · {stats.cancelledOrders} cancelled</span>
+            </div>
+            <div className="cm-bar-track" aria-hidden="true">
+              <div className="cm-bar-fill" style={{ width: `${Math.max(4, Math.round((stats.salesPaise / maxBrandSales) * 100))}%` }} />
+            </div>
+          </div>
+        )) : <p className="empty">No orders recorded for this date.</p>}
       </>}
-    </div>
-    {report && <>
-      <div className="panel-head" style={{ borderTop: "1px solid var(--line-soft)" }}>
-        <h3>Performance by brand</h3>
-      </div>
-      {Object.keys(report.byBrand).length ? Object.entries(report.byBrand).map(([b, stats]) => (
-        <div className="cm-chart-row" key={b}>
-          <div className="cm-chart-meta">
-            <strong>{b}</strong>
-            <span className="muted">{stats.orders} orders · {formatRs(stats.salesPaise)} · {stats.lateOrders} late · {stats.cancelledOrders} cancelled</span>
-          </div>
-          <div className="cm-bar-track" aria-hidden="true">
-            <div className="cm-bar-fill" style={{ width: `${Math.max(4, Math.round((stats.salesPaise / maxBrandSales) * 100))}%` }} />
-          </div>
+      {report?.closedSnapshot && (
+        <div className="panel-body-pad" style={{ borderTop: "1px solid var(--line-soft)", display: "grid", gap: 10 }}>
+          <h3>Closed-day audited adjustments</h3>
+          {report.closedSnapshot.adjustments.length ? report.closedSnapshot.adjustments.map(a => (
+            <div className="outlet-row" key={a.id}>
+              <div className="row-name">
+                <strong>{a.reason}</strong>
+                <span>Sales delta: {formatRs(a.deltaSalesPaise)} · By {a.adjustedBy} · {new Date(a.adjustedAt).toLocaleString()}{a.note ? ` · ${a.note}` : ""}</span>
+              </div>
+            </div>
+          )) : <p className="field-hint">No adjustments recorded. Original snapshot figures remain unchanged.</p>}
+          {isAdmin && (
+            <form onSubmit={e => void submitAdjustment(e)} className="actions" style={{ flexWrap: "wrap" }}>
+              <input value={adjReason} onChange={e => setAdjReason(e.target.value)} placeholder="Adjustment reason" required minLength={3} aria-label="Adjustment reason" />
+              <input type="number" step="1" value={adjDeltaPaise} onChange={e => setAdjDeltaPaise(e.target.value)} placeholder="Sales delta (paise)" aria-label="Sales delta paise" style={{ width: 150 }} />
+              <input value={adjNote} onChange={e => setAdjNote(e.target.value)} placeholder="Optional note" aria-label="Adjustment note" />
+              <button className="secondary" disabled={busy}>Record adjustment</button>
+            </form>
+          )}
         </div>
-      )) : <p className="empty">No orders recorded for this date.</p>}
-    </>}
-  </section>;
+      )}
+    </section>
+
+    {isAdmin && (
+      <section className="panel">
+        <div className="panel-head" style={{ flexWrap: "wrap" }}>
+          <div>
+            <h2>Happy Hour configuration</h2>
+            <p className="muted">Rules default to inactive and only apply when ENABLE_HAPPY_HOUR=true after client approval.</p>
+          </div>
+          <span className={`status ${hhEnabled ? "available" : "sold"}`}><i />{hhEnabled ? "Enabled" : "Disabled"}</span>
+        </div>
+        <div className="panel-body-pad" style={{ display: "grid", gap: 12 }}>
+          <form onSubmit={e => void createHappyHourRule(e)} className="actions" style={{ flexWrap: "wrap" }}>
+            <input value={hhName} onChange={e => setHhName(e.target.value)} placeholder="Rule name (saved inactive)" required aria-label="Happy Hour rule name" />
+            <select value={hhType} onChange={e => setHhType(e.target.value as "PERCENT" | "FIXED_PAISE")} aria-label="Discount type" style={{ width: "auto" }}>
+              <option value="PERCENT">Percent (%)</option>
+              <option value="FIXED_PAISE">Fixed (paise)</option>
+            </select>
+            <input type="number" min={1} value={hhValue} onChange={e => setHhValue(e.target.value)} aria-label="Discount value" style={{ width: 100 }} />
+            <button className="secondary" disabled={busy}>Save inactive rule</button>
+          </form>
+          {hhRules.length ? hhRules.map(r => (
+            <div className="outlet-row" key={r.id}>
+              <div className="row-name">
+                <strong>{r.name}</strong>
+                <span>{r.discountType === "PERCENT" ? `${r.discountValue}% off` : `${formatRs(r.discountValue)} off`} · {r.timezone} · {r.active ? "Active" : "Inactive"}</span>
+              </div>
+              <button className="secondary" disabled={busy} onClick={() => void toggleHappyHourRule(r)}>
+                {r.active ? "Deactivate" : "Activate"}
+              </button>
+            </div>
+          )) : <p className="field-hint">No Happy Hour rules configured yet.</p>}
+        </div>
+      </section>
+    )}
+  </div>;
 }
 
 type PublicMenuItem = {

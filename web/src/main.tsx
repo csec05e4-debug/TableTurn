@@ -329,7 +329,7 @@ function Workspace({ user, onLogout }: { user: User; onLogout: () => Promise<voi
           {page === "Stations" && <StationsPage outlets={outlets} api={request}/>}
           {page === "Switch-off" && <SwitchOffPage outlets={outlets} brands={base?.brands || []} api={request}/>}
           {page === "Imports" && <ImportsPage api={request}/>}
-          {page === "Reports" && <ReportsPage outlets={outlets} api={request}/>}
+          {page === "Reports" && <ReportsPage outlets={outlets} api={request} userRole={user.role}/>}
           {page === "Outlets" && <section className="panel"><div className="panel-head"><div><h2>Outlet directory</h2><p className="muted">Changes apply only to the selected outlet.</p></div><span className="count">{outlets.length} outlets</span></div>
             {outlets.length ? outletRows(outlets) : <p className="empty">{companies.length ? "Add an outlet to get started." : "Create a company before adding an outlet."}</p>}</section>}
           {page === "Companies" && <section className="panel"><div className="panel-head"><h2>Company directory</h2><span className="count">{companies.length} companies</span></div>
