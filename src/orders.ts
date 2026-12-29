@@ -698,7 +698,7 @@ ordersRouter.post("/orders/:id/handover", requireRoles(...ROLE_GROUPS.handover),
   if (outcome.kind !== "ok" || !outcome.order) {
     res.status(500).json({ error: "Unable to complete handover." }); return;
   }
-  emitOrderEvent("order:updated", outcome.order.companyId ?? outcome.order.outlet.companyId, { orderId: outcome.order.id, status: outcome.order.status });
+  emitOrderEvent("order:updated", outcome.order.companyId ?? outcome.order.outlet.companyId, { orderId: outcome.order.id, status: outcome.order.status, outletId: outcome.order.outletId });
   res.json(serializeOrder(outcome.order));
 }));
 
@@ -858,6 +858,7 @@ ordersRouter.post("/orders/:id/reheat", requireRoles(...ROLE_GROUPS.packing), ro
     return {
       kind: "ok" as const,
       companyId: order.companyId ?? order.outlet.companyId,
+      outletId: order.outletId,
       orderId: o.id,
       reheatMarkedAt: o.reheatMarkedAt,
       elapsedMinutes,
@@ -867,7 +868,7 @@ ordersRouter.post("/orders/:id/reheat", requireRoles(...ROLE_GROUPS.packing), ro
   if (outcome.kind === "handed-over") { res.status(400).json({ error: "Order has already been handed over." }); return; }
   if (outcome.kind === "cancelled") { res.status(409).json({ error: "Cannot mark a cancelled order for re-heat." }); return; }
   if (outcome.kind === "too-early") { res.status(400).json({ error: `Re-heat check applies at 15+ minutes waiting (${outcome.elapsedMinutes} min elapsed).` }); return; }
-  emitOrderEvent("d32:reheat", outcome.companyId, { orderId: outcome.orderId, reheatMarkedAt: outcome.reheatMarkedAt });
+  emitOrderEvent("d32:reheat", outcome.companyId, { orderId: outcome.orderId, outletId: outcome.outletId, reheatMarkedAt: outcome.reheatMarkedAt });
   res.json({ orderId: outcome.orderId, reheatMarkedAt: outcome.reheatMarkedAt, elapsedMinutes: outcome.elapsedMinutes });
 }));
 
@@ -919,6 +920,7 @@ ordersRouter.post("/orders/:id/late-decision", requireRoles(...ROLE_GROUPS.shift
     return {
       kind: "ok" as const,
       companyId: order.companyId ?? order.outlet.companyId,
+      outletId: order.outletId,
       orderId: order.id,
       auditEventId: event.id,
     };
@@ -927,6 +929,6 @@ ordersRouter.post("/orders/:id/late-decision", requireRoles(...ROLE_GROUPS.shift
   if (outcome.kind === "handed-over") { res.status(400).json({ error: "Order has already been handed over." }); return; }
   if (outcome.kind === "cancelled") { res.status(409).json({ error: "Cannot record a late-rider decision on a cancelled order." }); return; }
   if (outcome.kind === "too-early") { res.status(400).json({ error: `Shift Lead late-rider decision applies at 30+ minutes waiting (${outcome.elapsedMinutes} min elapsed).` }); return; }
-  emitOrderEvent("d32:decision", outcome.companyId, { orderId: outcome.orderId, decision, actorName });
+  emitOrderEvent("d32:decision", outcome.companyId, { orderId: outcome.orderId, outletId: outcome.outletId, decision, actorName });
   res.json({ orderId: outcome.orderId, decision, decidedBy: actorName, decidedAt: now, reason, auditEventId: outcome.auditEventId });
 }));
