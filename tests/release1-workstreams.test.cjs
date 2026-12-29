@@ -150,9 +150,16 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const adminA = await mkUser("wsadminA", "ADMIN", compA.id);
       const viewerA = await mkUser("wsviewA", "VIEWER", compA.id);
       const adminB = await mkUser("wsadminB", "ADMIN", compB.id);
+      const unassignedAdmin = await mkUser("wsUnassignedAdmin", "ADMIN", null);
       const outletAdmin = await mkUser("wsOutletAdmin", "ADMIN", compA.id, hsr.id);
       const operatorA = await mkUser("wsOperatorA", "OPERATOR", compA.id, hsr.id);
       const onboardingOperator = await mkUser("wsOnboardingOperator", "OPERATOR", compA.id);
+
+      // Unassigned legacy admins fail closed once multiple companies exist.
+      assert.equal((await call("/users", "GET", undefined, unassignedAdmin)).status, 404);
+      const adminBRecord = await db.user.findFirst({ where: { name: "wsadminB" } });
+      assert.ok(adminBRecord);
+      assert.equal((await call(`/users/${adminBRecord.id}/role`, "PATCH", { role: "VIEWER" }, unassignedAdmin)).status, 404);
 
       // Admins and onboarding operators can create outlets; viewers cannot.
       assert.equal((await call("/outlets", "POST", { name: "Viewer Outlet", companyId: compA.id }, viewerA)).status, 403);
