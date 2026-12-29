@@ -297,6 +297,15 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       const reassigned = await db.user.findUnique({ where: { id: staffA.id }, select: { role: true, companyId: true, outletId: true } });
       assert.deepEqual(reassigned, { role: "ORDER_DESK", companyId: compB.id, outletId: rivalOutlet.id });
 
+      assert.equal((await call("/orders", "POST", {
+        outletId: hsr.id, brand: "Bowlful", source: "DIRECT",
+        items: [{ name: "Invalid Veg Flag Order", quantity: 1, prepMinutes: 10, isVeg: "false" }],
+      }, orderDeskA)).status, 400);
+      assert.equal((await call("/orders", "POST", {
+        outletId: hsr.id, brand: "Bowlful", source: "ZOMATO", appOrderNo: "ZOM-BAD-DATE", appPromisedAt: "not-a-date",
+        items: [{ name: "Invalid Promise Order", quantity: 1, prepMinutes: 10, isVeg: true }],
+      }, orderDeskA)).status, 400);
+
       // 4. R12 & R11: Server-side pricing ignores client totals; DIRECT adds +3 min buffer; ZOMATO honors appPromisedAt.
       const beforeDirect = Date.now();
       const directOrder = await call("/orders", "POST", {
