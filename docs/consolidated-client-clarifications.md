@@ -2,7 +2,7 @@
 
 **Prepared for:** Gowthami Nimmagalla (LogicVeda Team 14) → Ananya Rao (Bowlful Kitchens Pvt. Ltd.)  
 **Date:** 2026-12-29  
-**Branch:** `release1/brd-completion` (engineering code head verified before this documentation refresh: `2a2bb85`; see PR #4 for current head)  
+**Branch:** `release1/brd-completion` (engineering code head verified: `3a074331f5b2cab4d5a8f4a0bca9851f7d311fd3` (`3a07433`); CI #255/#256 passed)  
 **Source Workbook:** `docs/source/BOWLFUL_BRANDS_MENU_09DEC (1).xlsx` — sheet `ALL_BRANDS` (`40` rows, SHA-256 `9B035EF851D77695EDDC985A7BA3FCA1B678E6C1DB1107ECEFE44FB7CF3FE971`)  
 **Privacy note:** **Zero personal/test email addresses, passwords, hashes, tokens, or secrets.** Local developer test accounts are excluded and never treated as client staff.
 
