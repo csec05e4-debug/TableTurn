@@ -1,7 +1,7 @@
 # Release 1.0 Traceability (`release1/brd-completion`)
 
 Source: **Bowlful BRD v1.0, `LV/DEL/BRD/2026-144`** (14 December 2026), §§1–16 and Annexures A/B.  
-Last reconciled: **2026-12-29** (post-`71339f3`, CI runs **#159** & **#160** `success` with live `postgres:16-alpine` + `redis:7-alpine`).  
+Last reconciled: **2026-12-29** (post-`fa195eb`, CI runs **#161** & **#162** `success` with live `postgres:16-alpine` + `redis:7-alpine`).  
 **Excluded / Deferred Scope:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly outside January Release 1.0.  
 **Client Acceptance Pack:** See [`docs/release1-client-acceptance-pack.md`](release1-client-acceptance-pack.md) and [`docs/dinner-rush-uat-guide.md`](dinner-rush-uat-guide.md).
 
@@ -48,4 +48,4 @@ Last reconciled: **2026-12-29** (post-`71339f3`, CI runs **#159** & **#160** `su
 | **§12 #9 Five Dinner-Rush UAT scenarios** | **Automated PASS** (`tests/uat-dinner-rush.test.cjs`, runs in CI); **human client UAT sign-off pending** (`docs/dinner-rush-uat-guide.md`). |
 | **D-32 Late-rider policy** | **Client Accepted** (26 Dec 2026) & **Verified** (`15m` reheat, `30m` Shift Lead decision, cancelled-order suppression in `src/orders.ts` & `src/queue.ts`). |
 | **§5.2, D-40–D-42, CR-001** | **Deferred / Out of Scope:** Bowlful Fit (`Kadai masala` excluded), Combo Offers, aggregator APIs, online payments, live rider tracking, raw inventory. |
-| **Annexure A Stack, Docker & CI** | **Verified:** React 18 + Vite + TS (`socket.io-client`), Node 22 + Express + TS, PostgreSQL + Prisma (`10` migrations), Redis + BullMQ, Socket.io, non-root `Dockerfile`, GitHub Actions CI green (**#159** & **#160** `success` with live `postgres:16-alpine` + `redis:7-alpine`). |
+| **Annexure A Stack, Docker & CI** | **Verified:** React 18 + Vite + TS (`socket.io-client`), Node 22 + Express + TS, PostgreSQL + Prisma (`10` migrations), Redis + BullMQ, Socket.io, non-root `Dockerfile`, GitHub Actions CI green (**#161** & **#162** `success` with live `postgres:16-alpine` + `redis:7-alpine`). |
