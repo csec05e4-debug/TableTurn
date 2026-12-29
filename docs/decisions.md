@@ -83,7 +83,7 @@ The original Bowlful Fit assessment document containing the **exact verbatim fiv
 
 **Scope hold remains active:** Do not start menu loading, order creation (`ENABLE_ORDER_WORKFLOWS` remains unset/off by default), or multi-tenant/Week 2 development, and do not treat the historical 19 December First Slice confirmation as overriding the 25 December hold or authorizing full Release 1.0 scope.
 
-**Required records:** Keep D-32 open until the Shift Lead's actual decision is made; record who decided, when, what decision was made, and why. The 15/30-minute thresholds are client-confirmed, but the timer start remains proposed unless separately confirmed.
+**D-32 status:** Client accepted the timer start/stop rules and four Shift Lead outcomes on 26 December 2026 at 7:50 PM. The implementation records the Shift Lead's actual decision, timestamp, outcome and reason; D-32 is closed and must not be listed as an open client decision.
 
 See [scope and decisions](scope-and-decisions.md) for supplied rules and source gaps.
 
