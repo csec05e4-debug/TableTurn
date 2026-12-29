@@ -160,6 +160,8 @@ test("isolated authentication and First Slice flows", { timeout: 120000 }, async
     const secondVerification = await call("/verify-otp", "POST", { challengeId: second.data.challengeId, code: code() });
     assert.equal(secondVerification.status, 200);
     assert.equal(secondVerification.data.user.role, "OPERATOR");
+    // Attach this test account to the test company before verifying company-scoped account management.
+    await db.user.update({ where: { email: secondEmail }, data: { companyId: company.data.id } });
     assert.equal((await call("/logout", "POST", {}, secondVerification.cookie)).status, 200);
     const secondLogin = await call("/login", "POST", { email: secondEmail, password });
     assert.equal(secondLogin.status, 200);
