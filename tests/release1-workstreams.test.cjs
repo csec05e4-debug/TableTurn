@@ -156,6 +156,9 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       // Admins and onboarding operators can create outlets; viewers cannot.
       assert.equal((await call("/outlets", "POST", { name: "Viewer Outlet", companyId: compA.id }, viewerA)).status, 403);
       assert.equal((await call("/outlets", "POST", { name: "Cross Tenant Outlet", companyId: compB.id }, viewerA)).status, 403);
+      const operatorOutlet = await call("/outlets", "POST", { name: "WS Operator Onboarding Outlet", companyId: compA.id }, operatorA);
+      assert.equal(operatorOutlet.status, 201);
+      assert.equal(operatorOutlet.data.companyId, compA.id);
       const createdOutlet = await call("/outlets", "POST", { name: "WS Admin Created Outlet", companyId: compA.id }, adminA);
       assert.equal(createdOutlet.status, 201);
       assert.equal(createdOutlet.data.companyId, compA.id);
