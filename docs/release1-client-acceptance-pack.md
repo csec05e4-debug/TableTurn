@@ -1,9 +1,9 @@
 # TableTurn Release 1.0 — Final Client Acceptance Pack
 
 **Prepared for:** Bowlful Kitchens Pvt. Ltd. (Ananya Rao) via Gowthami Nimmagalla (LogicVeda Team 14)  
-**Date:** 2026-12-29  
-**Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion` (engineering code head verified: `3a074331f5b2cab4d5a8f4a0bca9851f7d311fd3`)  
-**PR #4:** Open Draft (`release1/brd-completion` → `main`) · CI runs **#255** (`push`) & **#256** (`pull_request`) both **`success`** on code head `3a07433` (`postgres:16-alpine` + `redis:7-alpine`)  
+**Date:** 2026-12-29 (latest verification)  
+**Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion` (latest branch head at verification: `bed5538c7bba8e640c75854039d099b62224fd60`)  
+**PR #4:** Open Draft (`release1/brd-completion` → `main`) · CI run **#277** (`push`) completed **SUCCESS** on `bed5538`; preceding PR CI **#274** also completed **SUCCESS** on the immediately preceding code/docs head. All 18 verification steps, including Docker build, passed (`postgres:16-alpine` + `redis:7-alpine`).  
 **Deployment Checklist:** See [`docs/release1-deployment-checklist.md`](release1-deployment-checklist.md).  
 **Privacy note:** Contains **zero** personal/test email addresses, passwords, hashes, tokens, or secrets.  
 **Scope note:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly **outside January Release 1.0** and are not requested for approval in this pack.
@@ -12,7 +12,7 @@
 
 ## Executive Readiness Summary
 
-- **Completed and verified (engineering/codebase):** `R1–R23` (code), `R24` BullMQ import engine (with retry exhaustion `FAILED` guard & sync fallback), `R25` idempotency, `D-32` late-rider + BullMQ recovery, `R19` 3-strike lock + Shift Lead alert, app-provided 4-digit handover codes, station-scoped Socket.io real-time (`< 2s`) + disconnect/reconnect recovery, outlet-specific room isolation (same station name across two outlets in one company), transactional `FOR UPDATE` outlet-wide shared-base sold-out locking, closed-day immutable snapshots + audited adjustments (`ReportsPage`), configurable Happy Hour (`ENABLE_HAPPY_HOUR` disabled by default, `ADMIN` UI), `§9` printable Bag Labels & Station Slips, Culinary Motion UI, `15/18` dish images (`1344×756` JPEG, **not native 4K**), `npm run check`, `npm run build`, Docker build, and CI runs **#255** & **#256** **`success`** on code head `3a07433`.
+- **Completed and verified (engineering/codebase):** `R1–R23` (code), `R24` BullMQ import engine (with retry exhaustion `FAILED` guard & sync fallback), `R25` idempotency, `D-32` late-rider + BullMQ recovery, `R19` 3-strike lock + Shift Lead alert, app-provided 4-digit handover codes, station-scoped Socket.io real-time updates with client-side snapshot re-sync on `sync:ready`, outlet-specific room isolation (same station name across two outlets in one company), transactional `FOR UPDATE` outlet-wide shared-base sold-out locking, closed-day immutable snapshots + audited adjustments (`ReportsPage`), configurable Happy Hour (`ENABLE_HAPPY_HOUR` disabled by default, `ADMIN` UI), `§9` printable Bag Labels & Station Slips, Culinary Motion UI, `15/18` dish images (`1344×756` JPEG, **not native 4K**), `npm run check`, `npm run build`, Docker build, and CI run **#277** (`push`) and **#274** (`pull_request`) completed **`success`** on the latest verified code/docs heads.
 - **Awaiting client decisions/data:** `22` unresolved R24 rows + systemic `VEG/NV` & `LIVE` conflicts (incl. `BO110`, `DE133`, `DE140`), official staff roster, `src/reports.ts` cancelled-order & **IST (`+05:30`) vs UTC** rules, **numeric daily-limit semantics**, **Happy Hour values** (schedule, dishes, discount), `1344×756` vs native 4K image decision, and staging `ENABLE_ORDER_WORKFLOWS` / `tableturn-db` upgrade approval (`2027-01-21` expiry).
 - **Awaiting human UAT/evidence:** Recipient OTP / `TableTurn Team` inbox receipt, human execution & sign-off of the 5 Dinner-Rush UAT scenarios (`docs/dinner-rush-uat-guide.md`), and physical printer UAT (`Print labels` / `Print slips`).
 - **Deferred scope (outside January Release 1.0):** **Bowlful Fit (`D-40`–`D-42`, `Kadai masala` excluded)** and **Combo Offers (`CR-001`)**.
@@ -134,3 +134,11 @@ No written client decision currently exists in project records for these three b
 | **Render PostgreSQL** (`tableturn-db`) | `dpg-dclajl40916s73de4fcg-a` · Postgres `16.16` · **Free tier** | **CRITICAL DATE:** Scheduled to expire **`2027-01-21T16:48:20Z`**. Approve backup/export and upgrade to a persistent plan **before 2027-01-21** (recommended target: on or before **2027-01-14**). |
 | **Render Redis** (`tableturn-redis`) | `red-dcoepmdckfvc738g73vg` · Redis `8.1.13` · `persistenceMode: off` | Optional: approve upgrade to a persistent plan for disk-backed BullMQ queues (PostgreSQL `reconcileMissedD32Reminders()` already covers restart recovery). |
 | **PR #4 Merge Authorization** | Open Draft (`release1/brd-completion` → `main`), CI **#147/#148 `success`** | Written approval required before marking ready, merging into protected `main`, or deploying production. |
+
+
+## 8. Latest Client Reply and Engineering Verification
+
+- Ananya's latest saved reply (29 Dec 2026, 2:49 pm) says the R24 rows, staff roster, daily-report decisions, Dinner-Rush UAT scenarios and dish images are separate Release 1.0 matters and that she will answer them in a separate list. The saved correspondence available in this project archive does not include that promised decision list. No row values, staff identities, report rules or image approval have been inferred.
+- The 29 Dec technical audit performed at commit `214c93b` is historical and superseded by subsequent implementation commits. Current branch contains station-scoped Socket.io subscriptions/client sync, transactional outlet-wide shared-base sold-out locking, and BullMQ menu-import stage/commit processors. Latest CI #277 completed successfully, including all verification steps and Docker build.
+- Human acceptance remains separate from automated CI: client-run Dinner-Rush UAT, physical printer verification, recipient-side OTP proof and written client sign-off are still required.
+- Render service auto-deploy is enabled, but the latest listed live deployment remains commit `4940432`; do not claim the branch head is live until a matching deploy is observed and health/feature-flag behavior is checked. Keep order workflows gated until written UAT authorization.
