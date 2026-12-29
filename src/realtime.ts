@@ -20,9 +20,9 @@ function companyScopeRoom(companyId: string | null | undefined, singleCompany: b
   return singleCompany ? "company:shared" : null;
 }
 
-function leaveStationRooms(socket: { rooms: Set<string>; leave: (room: string) => unknown }, scope: string) {
+function leaveStationRooms(socket: { rooms: Set<string>; leave: (room: string) => unknown }, scopes: string[]) {
   for (const r of socket.rooms) {
-    if (r.startsWith(`${scope}:station:`) || r === `${scope}:all-stations`) {
+    if (scopes.some(scope => r.startsWith(`${scope}:station:`) || r === `${scope}:all-stations`)) {
       socket.leave(r);
     }
   }
@@ -62,15 +62,17 @@ export function attachRealtime(httpServer: HttpServer): Server {
         singleCompany,
         scope,
       };
-      if (scope) {
-        socket.join(scope);
+      if (user.outletId) socket.join(`outlet:${user.outletId}`);
+      const feedScope = user.outletId ? `outlet:${user.outletId}` : scope;
+      if (feedScope) {
+        // Company-wide users receive the company feed; outlet-assigned users receive only their outlet feed.
+        if (!user.outletId) socket.join(feedScope);
         if (user.assignedStation) {
-          socket.join(`${scope}:station:${user.assignedStation}`);
+          socket.join(`${feedScope}:station:${user.assignedStation}`);
         } else {
-          socket.join(`${scope}:all-stations`);
+          socket.join(`${feedScope}:all-stations`);
         }
       }
-      if (user.outletId) socket.join(`outlet:${user.outletId}`);
       if (scope && (user.role === "ADMIN" || user.role === "SHIFT_LEAD")) {
         if (user.outletId) {
           socket.join(`shift-lead:${scope}:outlet:${user.outletId}`);
@@ -87,6 +89,7 @@ export function attachRealtime(httpServer: HttpServer): Server {
   io.on("connection", (socket) => {
     const u = socket.data.user as {
       assignedStation: string | null;
+      outletId: string | null;
       role: string;
       scope: string | null;
     } | undefined;
@@ -94,22 +97,24 @@ export function attachRealtime(httpServer: HttpServer): Server {
     // Allow authenticated non-station-locked users to narrow their real-time feed to a selected station.
     // Station-assigned users can ONLY stay subscribed to their own assignedStation.
     socket.on("station:subscribe", (input: unknown) => {
-      if (!u?.scope) return;
+      const feedScope = u?.outletId ? `outlet:${u.outletId}` : u?.scope;
+      if (!feedScope) return;
+      const scopes = [u?.scope, u?.outletId ? `outlet:${u.outletId}` : null].filter((v): v is string => Boolean(v));
       const requested = input && typeof input === "object" && typeof (input as { station?: unknown }).station === "string"
         ? (input as { station: string }).station.trim().slice(0, 80)
         : "";
-      if (u.assignedStation) {
-        leaveStationRooms(socket, u.scope);
-        socket.join(`${u.scope}:station:${u.assignedStation}`);
+      if (u?.assignedStation) {
+        leaveStationRooms(socket, scopes);
+        socket.join(`${feedScope}:station:${u.assignedStation}`);
         socket.emit("station:subscribed", { station: u.assignedStation });
         return;
       }
-      leaveStationRooms(socket, u.scope);
+      leaveStationRooms(socket, scopes);
       if (requested) {
-        socket.join(`${u.scope}:station:${requested}`);
+        socket.join(`${feedScope}:station:${requested}`);
         socket.emit("station:subscribed", { station: requested });
       } else {
-        socket.join(`${u.scope}:all-stations`);
+        socket.join(`${feedScope}:all-stations`);
         socket.emit("station:subscribed", { station: null });
       }
     });
@@ -152,11 +157,16 @@ export function emitOrderEvent(
       }
     }
   }
+  const outletId = typeof payload.outletId === "string" ? payload.outletId : null;
   if ((event === "ticket:updated" || event === "order:updated") && stations.length > 0) {
     const targets = [`${room}:all-stations`, ...stations.map(s => `${room}:station:${s}`)];
+    if (outletId) {
+      targets.push(`outlet:${outletId}:all-stations`, ...stations.map(s => `outlet:${outletId}:station:${s}`));
+    }
     io.to(targets).emit(event, emitted);
     return;
   }
 
-  io.to(room).emit(event, emitted);
+  // Company-level users receive the company feed; outlet-assigned users receive only their outlet's events.
+  io.to(outletId ? [room, `outlet:${outletId}`] : room).emit(event, emitted);
 }
