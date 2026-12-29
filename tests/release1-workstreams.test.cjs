@@ -140,6 +140,13 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
           name: "WS Test Bowl", isVeg: true, prepMinutes: 12, sitePricePaise: 20000, appPricePaise: 22000, approved: true,
         },
       });
+      const wrapStreet = await db.brand.upsert({ where: { name: "WrapStreet" }, create: { name: "WrapStreet" }, update: {} });
+      const wrapDish = await db.dish.create({
+        data: {
+          companyId: compA.id, brandId: wrapStreet.id, sku: `WS-WRAP-${randomBytes(3).toString("hex")}`,
+          name: "WS Test Wrap", isVeg: true, prepMinutes: 10, sitePricePaise: 15000, appPricePaise: 16000, approved: true,
+        },
+      });
       const adminA = await mkUser("wsadminA", "ADMIN", compA.id);
       const viewerA = await mkUser("wsviewA", "VIEWER", compA.id);
       const adminB = await mkUser("wsadminB", "ADMIN", compB.id);
@@ -236,6 +243,13 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
       }, adminA);
       assert.equal(rule.status, 201);
       assert.equal(rule.data.active, false, "Happy Hour rule must default to inactive");
+      assert.equal((await call("/happy-hour/rules", "POST", {
+        name: "Unknown brand", discountType: "PERCENT", discountValue: 10, startMinute: 900, endMinute: 1080, brandId: "missing-brand",
+      }, adminA)).status, 404);
+      assert.equal((await call("/happy-hour/rules", "POST", {
+        name: "Mismatched dish brand", discountType: "PERCENT", discountValue: 10, startMinute: 900, endMinute: 1080,
+        brandId: bowlful.id, dishId: wrapDish.id,
+      }, adminA)).status, 400);
       assert.equal((await call(`/happy-hour/rules/${rule.data.id}`, "PATCH", { active: true }, adminB)).status, 404);
 
       // Outlet-scoped admins cannot create company-wide or another outlet's Happy Hour rules.
