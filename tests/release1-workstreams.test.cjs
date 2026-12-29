@@ -157,6 +157,7 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
 
       // Unassigned legacy admins fail closed once multiple companies exist.
       assert.equal((await call("/users", "GET", undefined, unassignedAdmin)).status, 404);
+      assert.equal((await call("/companies", "POST", { name: "Unscoped Company" }, unassignedAdmin)).status, 404);
       const adminBRecord = await db.user.findFirst({ where: { name: "wsadminB" } });
       assert.ok(adminBRecord);
       assert.equal((await call(`/users/${adminBRecord.id}/role`, "PATCH", { role: "VIEWER" }, unassignedAdmin)).status, 404);
