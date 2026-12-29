@@ -1,96 +1,104 @@
-# Bowlful Fit — Corrected D-41 Record and Response Readiness
+# Bowlful Fit — D-40/D-41 Final Assessment and Client Reply Readiness
 
 **Updated:** 29 December 2026  
-**Reference baseline:** `release1/brd-completion` at `47338e8`  
-**Status:** Internal correction only. Bowlful Fit is **not accepted** and remains outside January 2027 Release 1.0. This document does not authorize implementation, publication, deployment, or a release commitment.
+**Baseline:** `release1/brd-completion` at `47338e8`  
+**Status:** Bowlful Fit is **not accepted** and remains outside January 2027 Release 1.0. This is an assessment and planning record only; it does not authorize implementation, publication, deployment, or a guaranteed release.
 
-## 1. Less-oil base decision register
+## 1. D-40 — Final list of ten bases for Ananya's YES/NO decision
 
-The ten names below are the proposed Bowlful Fit list recorded in the prior D-41 draft. The repository contains the base-preparation names, but no recipe quantities, oil quantities, yield data, or recipe-level verification evidence for these bases.
+The ten-base list below was explicitly confirmed by Team 14 in its 26 December correspondence as the final list; no additional bases are to be added. Ananya is to return a YES/NO decision against each. The YES column means **Team 14 recommends retaining the base in the assessment list**, not that the client has approved a less-oil recipe.
 
-For this register, **NO** means *not approved for a less-oil variant or implementation at this time*. It does not mean the underlying standard base is rejected. **Recipe checked = No** for every row; no recipe verification is claimed.
-
-| Base | Final current status | Checked against recipe? | Evidence / next action |
+| Base | Team 14 recommendation | Reason for assessment | Checked against complete recipe? |
 |---|---|---|---|
-| Aloo tikki | NO — not cleared | No | Obtain approved recipe and oil/yield details; review before reconsidering |
-| Butter chicken gravy | NO — not cleared | No | Obtain approved recipe and oil/yield details; review before reconsidering |
-| Chicken biryani | NO — not cleared | No | Obtain approved recipe and oil/yield details; review before reconsidering |
-| Chole | NO — not cleared | No | Obtain approved recipe and oil/yield details; review before reconsidering |
-| Egg bhurji | NO — not cleared | No | Obtain approved recipe and oil/yield details; review before reconsidering |
-| Egg curry | NO — not cleared | No | Obtain approved recipe and oil/yield details; review before reconsidering |
-| Makhani gravy | NO — not cleared | No | Obtain approved recipe and oil/yield details; review before reconsidering |
-| Paneer tikka | NO — not cleared | No | Obtain approved recipe and oil/yield details; review before reconsidering |
-| Rajma | NO — not cleared | No | Obtain approved recipe and oil/yield details; review before reconsidering |
-| Veg biryani | NO — not cleared | No | Obtain approved recipe and oil/yield details; review before reconsidering |
+| Aloo tikki | YES | Fried preparation; review oil absorbed during frying. | NO |
+| Butter chicken gravy | YES | Review butter/oil quantities in the gravy while preserving taste and texture. | NO |
+| Chicken biryani | YES | Review oil/ghee used in rice and chicken preparation. | NO |
+| Chole | YES | Review oil used in tempering and masala preparation. | NO |
+| Egg bhurji | YES | Review oil used during tawa preparation. | NO |
+| Egg curry | YES | Review oil used in gravy and tempering. | NO |
+| Makhani gravy | YES | Review butter, cream and oil quantities while preserving gravy quality. | NO |
+| Paneer tikka | YES | Review oil in marinade and surface brushing/grilling. | NO |
+| Rajma | YES | Review oil used in masala and tempering. | NO |
+| Veg biryani | YES | Review oil/ghee used in rice and vegetable preparation. | NO |
 
-`Kadai masala` remains excluded under D-40. Do not create or publish any less-oil variant or nutrition value until recipe evidence, qualified review, and written client approval are available.
+**Verification statement:** none of the ten has been checked against a complete recipe. The available menu workbook records base names and operational/preparation metadata, but not full ingredient quantities or oil amounts. Reasons above are assessment rationales based on the preparation type, not recipe-verified findings or proof that a safe reduction is feasible.
 
-## 2. Whole-change effort, owners, due dates, and risk
+**D-40 exclusions:** Kadai masala remains excluded. The six previously identified exclusions remain Beverage, Curd rice, Dal khichdi, Dessert, Fries and Thali assembly. The final ten above are the only proposed Bowlful Fit less-oil assessment bases. Ananya's YES/NO decisions and written preparation approval are still required. Do not create variants or alter original bases.
 
-The existing change-impact assessment estimates **18–28 person-days** for Team 14 development and QA, excluding held Release 1.0 foundations. It separately identifies up to **5 person-days** for provider validation (2), nutritionist validation (2), and client publication approval (1). The nutritionist work may overlap the nutrition-review work already included in the 18–28 range; the repository does not quantify that overlap.
+## 2. Effort, owners and risks — one planning total
 
-**One safe planning figure:** **33 person-days gross planning ceiling** (28 Team 14 + up to 5 external/client days, with no overlap deduction). This is a conservative ceiling, not a fixed delivery estimate or a confirmed resource commitment. It must be reconciled after the nominated reviewers and internal capacity are confirmed. The earlier 21-person-day figure is withdrawn as an unsupported whole-change total.
+**Planning total: 33 person-days (gross upper-bound planning baseline).**
 
-| Work part | Accountable owner | Due date / dependency |
+This is calculated transparently as the upper end of the documented Team 14 work estimate (28 person-days) plus the separately recorded assumptions of 2 provider days, 2 qualified-reviewer days and 1 client publication-approval day. The estimate deliberately takes no credit for possible overlap between nutrition review in the 18–28-day work estimate and the separate 2-day nutritionist assumption. It is therefore a conservative gross planning baseline, not a measured actual or a promise that the work can be completed by a particular calendar date. The earlier 21-person-day figure is withdrawn because its breakdown and ownership were not adequately substantiated.
+
+| Work part | Planning effort | Accountable owner | Due date / status |
+|---|---:|---|---|
+| Scope, recipe assessment and nutrition method | 3 person-days (upper end) | Team 14 product/recipe workstream, with kitchen input | Complete assessment plan after D-40 decisions; calendar date depends on kitchen availability |
+| Versioned data model and migration | 6 person-days (upper end) | Team 14 backend workstream | After scope and data contract approval; date not capacity-confirmed |
+| Validation, calculation and APIs | 5 person-days (upper end) | Team 14 backend workstream | After approved recipe/nutrition method; date not capacity-confirmed |
+| Guest and brand UI | 5 person-days (upper end) | Team 14 frontend workstream | After approved data contract; date not capacity-confirmed |
+| Data verification and regression tests | 6 person-days (upper end) | Team 14 QA workstream with qualified nutrition reviewer | After implementation and source data; date not capacity-confirmed |
+| Release and rollback checks | 3 person-days (upper end) | Team 14 delivery workstream | After QA and written approval; date not capacity-confirmed |
+| Nutrition data supply | 2 assumed person-days | Provider nominated by Ananya | Nomination by **30 Dec 2026**; input delivery target **2 Jan 2027**, subject to nominee confirmation |
+| Qualified nutrition review | 2 assumed person-days | Qualified nutritionist/reviewer nominated by Ananya | Nomination by **30 Dec 2026**; review target **5 Jan 2027**, subject to complete inputs and nominee confirmation |
+| Publication approval | 1 assumed person-day | Ananya Rao | **6 Jan 2027**, after successful validation |
+| **Total gross planning baseline** | **33 person-days** | Team 14 + nominated provider + nominated reviewer + Ananya | Not a calendar-duration or release guarantee |
+
+The client-side nominations and dates above reflect Ananya's stated actions. Provider and nutritionist identities are not yet known; their effort and target dates remain assumptions until the nominees accept them. Internal workstream owners are recorded by role because the repository does not evidence confirmed individual staffing/capacity assignments. Do not substitute personal names or describe the assumptions as confirmed commitments.
+
+**Main risks (consolidated):**
+1. Provider, reviewer or approver nomination is late or the nominees cannot meet the assumed effort/dates.
+2. Kitchen preparation details, ingredient quantities, oil/fat quantities, serving sizes or yield information are incomplete.
+3. Oil reduction changes taste, texture, food quality, preparation time or serving consistency.
+4. Nutrition calculations are inaccurate because of ingredient substitutions, cooked yield, portion weights or oil retention assumptions.
+5. Nutritionist effort overlaps with work already included in Team 14 QA/nutrition-review estimates; the 33-day baseline may overstate actual effort, while rework may increase it.
+6. Existing shared bases or the Bowlful, WrapStreet and Desi Dabba menus regress if variants are linked or published incorrectly.
+7. Client decisions, validation findings, team capacity or written publication approval slip and move the critical path.
+8. Publishing unverified nutrition values or less-oil claims creates customer-trust and operational risk.
+
+## 3. Release date — no false commitment
+
+**Team 14 cannot responsibly commit to a fixed Bowlful Fit release date on 29 December 2026. The earliest current planning date recorded for assessment is 15 February 2027; it is not a committed or client-approved release date.**
+
+A commitment requires Ananya's D-40 YES/NO decisions and written preparation approval, the three D-41 nominations, complete kitchen/recipe inputs, confirmed provider/reviewer effort and availability, named Team 14 staffing/capacity, reconciled effort, successful QA/regression and Ananya's written publication approval.
+
+**Slippage rule:** if any prerequisite, owner availability, validation or approval misses its agreed date, Bowlful Fit remains on hold and unpublished. Team 14 will re-evaluate the critical path and effort, issue a revised baseline for written agreement, and will not silently retain the old date or publish unverified values.
+
+## 4. D-41 — decision-log entry
+
+| Field / action | Owner | Date / status |
 |---|---|---|
-| Nominate nutrition data provider, qualified nutritionist/reviewer, and publication approver | Ananya Rao | 30 Dec 2026 (client-stated) |
-| Supply approved recipes, quantities, oil amounts, cooked yields, serving sizes, substitutions, and source data | Client-nominated provider / kitchen owner | Not yet agreed; set after nomination |
-| Confirm nutrition method, serving basis, and source acceptance | Product owner + client-nominated qualified nutritionist | Not yet schedulable; after complete recipe/data receipt |
-| Versioned data model and migration | Team 14 backend owner (individual not confirmed) | Not yet schedulable; after scope and capacity confirmation |
-| Validation, calculation, and APIs | Team 14 backend owner (individual not confirmed) | Not yet schedulable; after recipe/nutrition method approval |
-| Guest and brand UI | Team 14 frontend owner (individual not confirmed) | Not yet schedulable; after approved data contract |
-| Data verification and regression tests | Team 14 QA owner + qualified nutrition reviewer | Not yet schedulable; after implementation and verified source data |
-| Release and rollback checks | Team 14 delivery/release owner (individual not confirmed) | Not yet schedulable; after QA and written approval |
-| Publication approval | Ananya Rao | 6 Jan 2027 (client-stated; only after completed validations) |
+| D-41 status | Team 14 | OPEN — Bowlful Fit not accepted; outside January Release 1.0 |
+| Nominate nutrition data provider | Ananya Rao | **30 Dec 2026** |
+| Nominate qualified nutritionist/reviewer | Ananya Rao | **30 Dec 2026** |
+| Nominate publication approver | Ananya Rao | **30 Dec 2026** |
+| Supply approved nutrition data and serving-size/source details | Nominated provider | **2 Jan 2027 target**, subject to nominee confirmation |
+| Complete qualified nutrition review | Nominated nutritionist/reviewer | **5 Jan 2027 target**, subject to complete inputs |
+| Team 14 completeness, mapping and technical validation | Team 14 QA/backend workstreams | **6 Jan 2027 target**, conditional on timely complete inputs; not yet capacity-confirmed |
+| Written publication approval | Ananya Rao | **6 Jan 2027**, after successful validation |
+| Team 14 implementation completion | Team 14 workstreams | **11 Jan 2027 planning target**, dependent on approvals and capacity |
+| Team 14 full regression/validation | Team 14 QA workstream | **25 Jan 2027 planning target**, dependent on implementation and source data |
+| Validation recovery / re-test | Team 14 QA workstream | **27 Jan 2027 planning target**, only if findings require recovery |
+| Earliest planning release date | Team 14 | **15 Feb 2027 — forecast only, not committed** |
+| Release authorization | Ananya Rao | Written approval required before publication; not yet granted |
 
-No individual Team 14 owner or internal due date is evidenced in the current repository. Do not substitute teammate names or fabricate dates. Gowthami Nimmagalla remains the single client point of contact; that does not establish her as the technical owner of every workstream.
+The 30 December nomination and 6 January approval dates are client-stated actions. Other dates are Team 14 planning targets, not confirmed commitments. Calendar dates remain subject to actual nominee acceptance, team capacity and dependency completion.
 
-**Main risks (single consolidated list):**
-- Missing or late provider/nutritionist nominations and unavailable reviewer capacity.
-- Incomplete or inaccurate recipe quantities, oil amounts, cooked yield, portion weights, or substitutions.
-- Oil-retention and yield assumptions producing incorrect nutrition values.
-- Recipe changes unintentionally altering existing shared bases or current brands.
-- Reviewer findings causing data correction, rework, and repeat validation.
-- Nutrition-review effort overlap making the gross effort ceiling differ from actual elapsed/team effort.
-- Held Release 1.0 foundations, team capacity, holidays, and approval delays shifting the critical path.
-- Publishing unverified nutrition or less-oil claims creating food-safety, customer-trust, and operational risks.
+## 5. Reply readiness — what can and cannot be stated now
 
-## 3. Release date decision
+The response can now give Ananya:
+- The final ten-base list and a YES/NO Team 14 recommendation for each, with recipe-check status explicitly NO for all ten.
+- One conservative gross planning total of 33 person-days, with its calculation and role owners disclosed.
+- The requested client actions and dates, Team 14 planning targets, earliest planning date, conditions and slippage rule.
+- An explicit statement that Bowlful Fit remains unaccepted and outside January Release 1.0.
 
-**No committed Bowlful Fit release date can responsibly be recorded on 29 December 2026.** The change is not accepted, recipe evidence is absent, reviewer nominations and internal named owners/capacity are unconfirmed, and the whole-change effort is only a gross planning ceiling. The previously mentioned 1 February and 15 February dates are withdrawn as release commitments; they were planning dates only.
+The response must not claim that the 10 recipes were verified, that provider/reviewer nominations are complete, that internal individual staffing is confirmed, or that 15 February is a committed release date. Ananya's latest instruction expressly allows the team to say it cannot commit and give the earliest date it can currently meet.
 
-A committed date can be set only after: (1) written change approval and confirmed base decisions; (2) provider, nutritionist, and approver nominations; (3) complete recipe and nutrition inputs; (4) named Team 14 owners and capacity; (5) reconciled effort and dependency schedule; and (6) successful QA plus written publication approval.
+## 6. Scope and safety controls
 
-**Slippage rule:** if any prerequisite or approval misses its agreed due date, stop the affected work/publication, assess the critical path and rework, issue a revised baseline for written agreement, and do not silently retain the old release date.
-
-## 4. D-41 decision-log entry
-
-| Field | Recorded value |
-|---|---|
-| Decision ID | D-41 |
-| Topic | Bowlful Fit nominations, recipe validation, publication approval, and release boundary |
-| Status | OPEN — NOT ACCEPTED; OUTSIDE JANUARY 2027 RELEASE 1.0 |
-| Client owner | Ananya Rao |
-| Client action 1 | Nominate nutrition data provider, qualified nutritionist/reviewer, and publication approver by **30 Dec 2026** |
-| Client action 2 | Provide written publication approval by **6 Jan 2027**, only after required validation |
-| Team action 1 | Record all ten proposed bases as **NO — not cleared** until recipe checks and client decisions are complete |
-| Team action 2 | Reconcile the 18–28 Team 14 person-day estimate with up to 5 external/client days; current gross ceiling **33 person-days**, not a fixed commitment |
-| Team action 3 | Assign named technical owners and calendar due dates after team capacity and client nominations are confirmed |
-| Team validation date | **TBD — cannot be evidenced or committed yet** |
-| Release date | **TBD — no committed date** |
-| Slippage handling | Hold publication, rebaseline affected milestones, and obtain written agreement to revised date |
-| D-40 exclusion | Kadai masala remains excluded |
-| January boundary | Bowlful Fit remains outside January Release 1.0; no implementation or publication authorized |
-
-## 5. Client reply readiness
-
-**Do not resend the previous email.** It incorrectly presented ten YES recommendations and an unsupported 21-person-day whole-change estimate, and it proposed a date without confirmed capacity.
-
-A complete response satisfying Ananya's request cannot yet truthfully supply named internal owners, agreed due dates for every work part, or one committed release date. Those facts are not in the repository. The corrected record above makes the gaps explicit rather than inventing commitments. Obtain internal staffing/capacity and recipe evidence first; then issue one consolidated response through Gowthami Nimmagalla.
-
-## 6. Scope protection
-
-- No Bowlful Fit implementation, recipe mutation, nutrition calculation/publication, migration, or deployment.
-- No changes to Release 1.0 application code, database records, seed data, migrations, or Render settings.
+- No Bowlful Fit code, recipe variants, nutrition values, database changes, migrations, seed changes, publication or deployment.
+- Preserve original base records and all existing Bowlful, WrapStreet and Desi Dabba behaviour.
+- Kadai masala remains excluded; no additional less-oil bases are added.
 - Combo Offers (CR-001) remain separately deferred.
-- Release 1.0 client clarifications remain a separate track; Ananya has said she will send that list separately.
+- Release 1.0 clarifications remain separate; Ananya said she will answer them in a separate list.
+- This record is documentation only and does not lift any client approval hold.
