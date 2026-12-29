@@ -106,7 +106,7 @@ if (testDbUrl && /^\/tableturn_test_[a-z0-9_]+$/.test(new URL(testDbUrl).pathnam
         socket.on("error", () => {});
       });
       req.on("error", (err) => { if (!connected) reject(err); });
-      setTimeout(() => { if (!connected) reject(new Error("Socket.io connect timeout")); }, 5000).unref();
+      setTimeout(() => { if (!connected) reject(new Error("Socket.io connect timeout after 15 seconds")); }, 15000).unref();
       req.end();
     });
   }
