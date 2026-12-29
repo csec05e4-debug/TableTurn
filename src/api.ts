@@ -189,6 +189,7 @@ protectedApi.get("/companies/:id", route(async (req, res) => {
 }));
 protectedApi.post("/companies", route(async (req, res) => {
   const user = getSessionUser(res);
+  if (!user.companyId && !user.singleCompany) { res.status(404).json({ error: "Company not found." }); return; }
   if (user.companyId && user.role !== UserRole.ADMIN) {
     res.status(403).json({ error: "Administrator access required." }); return;
   }
