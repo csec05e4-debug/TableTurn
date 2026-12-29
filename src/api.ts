@@ -224,7 +224,7 @@ protectedApi.get("/outlets/:id", route(async (req, res) => {
   const { statuses, ...details } = outlet;
   res.json({ ...details, soldOut: statuses[0]?.soldOut ?? false });
 }));
-protectedApi.post("/outlets", route(async (req, res) => {
+protectedApi.post("/outlets", requireRoles(UserRole.ADMIN, UserRole.OPERATOR), route(async (req, res) => {
   const user = getSessionUser(res);
   const name = nameValue(req.body?.name);
   const companyId = req.body?.companyId;
