@@ -206,9 +206,20 @@ export async function initQueues(): Promise<{ initialized: boolean; reason?: str
     });
 
     opsWorker.on("failed", (job, err) => {
+      const attemptsMade = job?.attemptsMade ?? 0;
+      const maxAttempts = job?.opts?.attempts ?? 3;
       console.warn(
-        `BullMQ job failed: queue=${QUEUE_NAME} id=${job?.id ?? "unknown"} attempts=${job?.attemptsMade ?? 0} error=${sanitizeError(err)}`
+        `BullMQ job failed: queue=${QUEUE_NAME} id=${job?.id ?? "unknown"} attempts=${attemptsMade}/${maxAttempts} error=${sanitizeError(err)}`
       );
+      if (job && attemptsMade >= maxAttempts && (job.data.kind === "menu.import.stage" || job.data.kind === "menu.import.commit")) {
+        const expectedStatus = job.data.kind === "menu.import.stage" ? "QUEUED" : "COMMITTING";
+        void db.menuImportBatch.updateMany({
+          where: { id: job.data.batchId, status: expectedStatus },
+          data: { status: "FAILED" },
+        }).catch((dbErr) => {
+          console.warn("Failed to mark MenuImportBatch FAILED after exhausted retries:", sanitizeError(dbErr));
+        });
+      }
     });
 
     redisReady = true;

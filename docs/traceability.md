@@ -1,7 +1,7 @@
 # Release 1.0 Traceability (`release1/brd-completion`)
 
 Source: **Bowlful BRD v1.0, `LV/DEL/BRD/2026-144`** (14 December 2026), §§1–16 and Annexures A/B.  
-Last reconciled: **2026-12-29** (post-`703e42c`, plus `web/src/operations.tsx` & `web/src/style.css` station-slip printing and cancelled-order UI guards).  
+Last reconciled: **2026-12-29** (commit **`8808d67`**, CI runs **#153** & **#154** `success` with live `postgres:16-alpine` + `redis:7-alpine`).  
 **Excluded / Deferred Scope:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly outside January Release 1.0.  
 **Client Acceptance Pack:** See [`docs/release1-client-acceptance-pack.md`](release1-client-acceptance-pack.md) and [`docs/dinner-rush-uat-guide.md`](dinner-rush-uat-guide.md).
 
@@ -23,19 +23,19 @@ Last reconciled: **2026-12-29** (post-`703e42c`, plus `web/src/operations.tsx` &
 | **R10** | Reject duplicate app order number per app | `Order @@unique([source, appOrderNo])`, `src/orders.ts` | `tests/orders.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 1) | **Verified Complete** |
 | **R11** | Four-digit rider handover code (hashed at rest) | `src/orders.ts` (CSPRNG + HMAC-SHA256, masked `••xx`) | `tests/orders.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 3) | **Verified Complete** |
 | **R12** | Server calculates totals (ignores client totals) | `src/orders.ts` (`POST /orders`) | `tests/release1.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 1) | **Verified Complete** |
-| **R13** | Station tickets grouped by base & promised time | `src/orders.ts` (`GET /kitchen/tickets`), `web/src/operations.tsx` | `tests/uat-dinner-rush.test.cjs` (Scenario 2) | **Verified Complete** |
+| **R13** | Station tickets grouped by base & promised time | `src/orders.ts` (`GET /kitchen/tickets`), `web/src/operations.tsx` (station filter + `STATION` lock) | `tests/uat-dinner-rush.test.cjs` (Scenario 2), `tests/weekly-tasks.test.cjs` | **Verified Complete** |
 | **R14** | Parts ready independently, then order ready | `src/orders.ts` (`POST /kitchen/tickets/:id/ready`) | `tests/orders.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 2) | **Verified Complete** |
 | **R15** | Amber within 5 minutes, red when overdue | `src/orders.ts` (`computePromise`), `web/src/operations.tsx` | `tests/release1.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 5) | **Verified Complete** |
-| **R16** | Updates `< 2s` & reconnect catch-up | `src/realtime.ts` (`Socket.io`, `sync:ready`) | `tests/security-integration.test.cjs` (two-company WebSocket isolation) | **Verified Complete** |
+| **R16** | Updates `< 2s` & reconnect catch-up | `src/realtime.ts` (`station:` room targeting, `sync:ready` cursor), `web/src/operations.tsx` (`socket.io-client`) | `tests/security-integration.test.cjs`, `tests/weekly-tasks.test.cjs` (`< 2000ms` delivery, station isolation, disconnect/reconnect recovery) | **Verified Complete** |
 | **R17** | Packing view with prominent brand & packaging | `src/orders.ts` (`serializeOrder().label`), `web/src/operations.tsx` | `tests/orders.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 2) | **Verified Complete** |
 | **R18** | Validate order, dish & brand before packing | `src/orders.ts` (`POST /orders/:id/pack-item` `FOR UPDATE`) | `tests/orders.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 2 + concurrent cancel race) | **Verified Complete** |
 | **R19** | Correct rider code only; 3-strike lock + Shift Lead alert | `src/orders.ts`, `src/realtime.ts` | `tests/release1.test.cjs` (`HANDOVER_LOCKED` audit event + `423`), `tests/uat-dinner-rush.test.cjs` (Scenario 3) | **Verified Complete** |
 | **R20** | Record ready-to-handover duration | `src/orders.ts`, `src/reports.ts` | `tests/orders.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 3) | **Verified Complete** |
-| **R21** | Sold-out shared base removes linked dishes per outlet | `src/api.ts`, `src/catalog.ts` | `tests/release1.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 4) | **Verified Complete** |
+| **R21** | Sold-out shared base removes linked dishes per outlet | `src/api.ts` (`/veg-mini`, `/bases/:baseId/status`), `src/catalog.ts`, `src/orders.ts` (`FOR UPDATE` tx lock) | `tests/release1.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 4), `tests/weekly-tasks.test.cjs` (concurrent multi-brand burst) | **Verified (sold-out)** / **Client decision pending (numeric daily limits)** |
 | **R22** | Manual delivery-app switch-off list | `src/catalog.ts` (`GET /outlets/:id/switch-off-list`), `web/src/release1.tsx` | `tests/release1.test.cjs` (`6b` tenant isolation), `tests/uat-dinner-rush.test.cjs` (Scenario 4) | **Verified Complete** |
 | **R23** | Daily summary report by kitchen & brand | `src/reports.ts` (`GET /reports/day`), `web/src/release1.tsx` | `tests/release1.test.cjs`; cancelled-order counting & UTC/IST rules await client decision | **Verified (code)** / **Rule decision pending** |
-| **R24** | Controlled menu & base load with row report | `src/imports.ts` (`MAX_IMPORT_ROWS = 1000`, race-safe `create`/`updateMany`) | `docs/r24-import-report.md` (`41 VALID`, `9 WARNING`, `14 ERROR`); `22` rows held for client | **Engine verified** / **Client-blocked (22 rows)** |
-| **R25** | Repeated import does not duplicate records | `src/imports.ts`, `prisma/seed.ts` | `tests/release1.test.cjs` (`7b`, `7c`), `tests/seed.test.cjs`, `docs/r24-import-report.md` | **Verified Complete** |
+| **R24** | Controlled menu & base load with row report | `src/imports.ts`, `src/importProcessor.ts`, `src/queue.ts` (BullMQ `202` + sync fallback, `FAILED` on exhausted retries) | `tests/weekly-tasks.test.cjs` (live Redis BullMQ), `docs/r24-import-report.md`; `22` rows held for client | **Engine verified** / **Client-blocked (22 rows)** |
+| **R25** | Repeated import does not duplicate records | `src/importProcessor.ts` (`FOR UPDATE` + `skipDuplicates`), `prisma/seed.ts` | `tests/release1.test.cjs` (`7b`, `7c`), `tests/weekly-tasks.test.cjs` (concurrent repeat BullMQ), `tests/seed.test.cjs` | **Verified Complete** |
 
 ---
 
@@ -48,4 +48,4 @@ Last reconciled: **2026-12-29** (post-`703e42c`, plus `web/src/operations.tsx` &
 | **§12 #9 Five Dinner-Rush UAT scenarios** | **Automated PASS** (`tests/uat-dinner-rush.test.cjs`, runs in CI); **human client UAT sign-off pending** (`docs/dinner-rush-uat-guide.md`). |
 | **D-32 Late-rider policy** | **Client Accepted** (26 Dec 2026) & **Verified** (`15m` reheat, `30m` Shift Lead decision, cancelled-order suppression in `src/orders.ts` & `src/queue.ts`). |
 | **§5.2, D-40–D-42, CR-001** | **Deferred / Out of Scope:** Bowlful Fit (`Kadai masala` excluded), Combo Offers, aggregator APIs, online payments, live rider tracking, raw inventory. |
-| **Annexure A Stack, Docker & CI** | **Verified:** React 18 + Vite + TS, Node 22 + Express + TS, PostgreSQL + Prisma (`9` migrations), Redis + BullMQ, Socket.io, non-root `Dockerfile`, GitHub Actions CI green (`#139`–`#142` `success`). |
+| **Annexure A Stack, Docker & CI** | **Verified:** React 18 + Vite + TS (`socket.io-client`), Node 22 + Express + TS, PostgreSQL + Prisma (`9` migrations), Redis + BullMQ, Socket.io, non-root `Dockerfile`, GitHub Actions CI green (**#153** & **#154** `success` with live `postgres:16-alpine` + `redis:7-alpine`). |
