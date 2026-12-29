@@ -1,8 +1,8 @@
 # TableTurn Release 1.0 — Submission & Readiness Summary
 
-**Date:** 2026-12-28  
+**Date:** 2026-12-29  
 **Branch:** `release1/brd-completion` (PR #4 open/draft)  
-**Latest Verified Code Commit:** `bfc6a2ffbf840751f3df5f041048f15d346ee076` (`bfc6a2f`) · GitHub Actions **#244 (push)** and **#245 (pull_request)** both passed.  
+**Latest Verified Code Commit:** `3a074331f5b2cab4d5a8f4a0bca9851f7d311fd3` (`3a07433`) · GitHub Actions **#255 (push)** and **#256 (pull_request)** both passed.  
 **Privacy:** Zero personal/test emails, passwords, hashes, tokens, or secrets.
 
 ---
@@ -16,7 +16,7 @@
 | Database | PostgreSQL + Prisma (`6.19.0`) | **PASS** | `prisma/schema.prisma`, `9` migrations, `21` tables preserved in local `tableturn` |
 | Queue / Cache | Redis + BullMQ (`bullmq`, `ioredis`) | **PASS** | `src/queue.ts`, `verify_d32_recovery.cjs`, Render `tableturn-redis` live |
 | Realtime | Socket.io (`4.8.4`) | **PASS** | `src/realtime.ts`, room-isolated tenant events verified |
-| Containers / CI / Hosting | Docker, GitHub Actions, Render | **PASS** *(local Docker + live Render; run #127 check pending UI)* | `docker build -t tableturn-r1-check .` (`45s`, exit `0`), PR #4 CI, live Render `dep-dcoeqit6e07s73ajchd0` |
+| Containers / CI / Hosting | Docker, GitHub Actions, Render | **PASS** *(Docker build + GitHub Actions #255/#256 green; Render staging live on previous approved deploy)* | `docker build -t tableturn-r1-check .` (`45s`, exit `0`), PR #4 CI, live Render `dep-dcoeqit6e07s73ajchd0` |
 
 ---
 
