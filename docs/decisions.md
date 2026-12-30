@@ -103,3 +103,19 @@ See [scope and decisions](scope-and-decisions.md) for supplied rules and source 
 | **Bowlful Fit** | **Outside January release** (pending separate approval) | Preserved outside January |
 | **Combo Offers (`CR-001`)** | **PENDING CLIENT APPROVAL** (disabled) | Preserved outside January |
 | **Written Design Document approval for Week 2 multi-tenant work** | **NOT VERIFIED — implementation held** | Requires exact approved Design Document copy/version + written authorization in `docs/source/` |
+
+
+## 7. Client clarification — 30 December 2026 (Ananya Rao)
+
+**Source:** Ananya Rao's written reply received 30 December 2026 and supplied to Team 14 in the project conversation. This entry records that reply without extending it into approval of unrelated Release 1.0 requirements.
+
+| Open item | Owner | Status | Next action |
+|---|---|---|---|
+| Numeric daily-limit enforcement raised in the Bowlful Fit discussion | Team 14 (record/clarify scope); Ananya Rao (business decision if separately proposed) | **NOT DECIDED; NOT PART OF THE BOWLFUL FIT REQUEST. DO NOT BUILD ON THE CLIENT'S BEHALF.** | Keep unimplemented. Do not infer a numeric cap or reset rule. If a separate Release 1.0 requirement is later proposed, raise it as a distinct, scoped decision for written client confirmation before implementation. |
+| Bowlful Fit January scope | Team 14 | **NOT ACCEPTED; OUTSIDE JANUARY 2027.** | Exclude Bowlful Fit from January scope, implementation, and publication. Do not represent it as accepted. |
+| Conflicting Bowlful Fit effort estimates | Team 14 (Delivery/Engineering) | **OPEN** | Reconcile the estimates into one traceable estimate, state assumptions/dependencies, and provide the breakdown to Ananya for review. |
+| Bowlful Fit release date and conditions | Team 14 (Delivery) | **OPEN; NO CONFIRMED RELEASE DATE.** | Prepare a dependency-based forecast with explicit conditions and risks. Do not publish or promise an unconfirmed date. |
+| Less-oil base list | Team 14 (Product/Operations) | **OPEN; NO FINAL CLIENT YES/NO.** | Present the final candidate list for explicit item-by-item YES/NO from Ananya. No less-oil recipe/base variant or nutrition value may be implemented or published before written approval and verified recipe/nutrition inputs. |
+| Consolidated Bowlful Fit decision record | Team 14 (Decision Log owner) | **OPEN** | Keep this record current and attach the reconciled effort, date/conditions, and final YES/NO outcomes when received. |
+
+**Interpretation guardrail:** Ananya's statement that numeric daily-limit enforcement is not part of her Bowlful Fit request and has not been decided must not be misreported as approval or rejection of a separate Release 1.0 daily-limit requirement. It is not authorization to build such a feature. Bowlful Fit remains outside January regardless of any technical readiness.
