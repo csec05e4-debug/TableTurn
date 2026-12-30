@@ -1,7 +1,7 @@
 # Release 1.0 Traceability (`release1/brd-completion`)
 
 Source: **Bowlful BRD v1.0, `LV/DEL/BRD/2026-144`** (14 December 2026), §§1–16 and Annexures A/B.  
-Last reconciled: **2026-12-29** (latest branch head `47338e8`; CI runs **#281** (`push`) & **#282** (`pull_request`) `success`, including PostgreSQL/Redis-backed verification and Docker build).  
+Last reconciled: **2026-12-30** (implementation branch head `72389ee640adf6c5447e32e4b37f2d6aad11ed60`; GitHub Actions run **#325** (`pull_request`) completed `success`). This is CI evidence for that exact commit; it does not establish a newer Render deployment or client acceptance.  
 **Excluded / Deferred Scope:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly outside January Release 1.0.  
 **Client Acceptance Pack:** See [`docs/release1-client-acceptance-pack.md`](release1-client-acceptance-pack.md) and [`docs/dinner-rush-uat-guide.md`](dinner-rush-uat-guide.md).
 
