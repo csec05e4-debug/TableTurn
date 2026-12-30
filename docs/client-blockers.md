@@ -4,7 +4,7 @@
 **Audit date:** 2026-12-29  
 **Policy:** Zero client data, prices, SKU resolutions, staff assignments, dates, or approvals are invented or guessed.
 
-**Latest client correspondence (29 Dec 2026, 2:49 pm):** Ananya Rao explicitly said the 22 menu rows, staff roster, daily-report decisions, Dinner-Rush UAT scenarios and dish images are separate Release 1.0 matters and that she would answer them in a separate list. The saved correspondence available for this audit contains that acknowledgement, but not the promised row-by-row decision list. Do not re-send the same broad request or treat the acknowledgement as approval; keep each item pending until its actual decision is recorded.
+**Latest client correspondence (30 Dec 2026):** Ananya Rao clarified that numeric daily-limit enforcement is not part of the Bowlful Fit request and remains undecided; Team 14 must not implement it on her behalf. Bowlful Fit remains not accepted and outside January because effort figures conflict, the release date is unconfirmed, and the less-oil bases lack final YES/NO approval. Her 29 Dec 2026, 2:49 pm reply separately identified the 22 menu rows, staff roster, daily-report decisions, Dinner-Rush UAT scenarios and dish images as Release 1.0 matters for a separate decision list; that promised row-by-row list is not present in the saved correspondence inspected here. Do not treat either message as approval of unresolved items.
 
 ---
 
@@ -72,7 +72,17 @@ Full 64-row details: [`docs/r24-import-report.md`](r24-import-report.md).
 
 ---
 
-## 4. External / Operational Verifications Pending
+## 4. Client clarification received 30 December 2026
+
+| Item | Owner | Status | Next action |
+|---|---|---|---|
+| Numeric daily-limit enforcement | Team 14 (scope log); Ananya Rao if separately proposed | **Not decided; not part of Bowlful Fit.** | Do not implement or invent a cap/reset rule. If later raised as a separate Release 1.0 requirement, obtain written scope and acceptance criteria first. |
+| Bowlful Fit January scope | Team 14 | **Not accepted; outside January 2027.** | Keep out of January implementation and publication. |
+| Bowlful Fit effort estimate | Team 14 Delivery + Engineering (named individual owner not recorded) | **Open; 14/21/33 person-day figures conflict.** | Reconcile overlap and scope, then issue one defensible estimate with assumptions; do not present 33 as a validated commitment. |
+| Bowlful Fit release date | Team 14 Delivery (named individual owner not recorded) | **No confirmed date.** | Reforecast only after owners, capacity and dependencies are validated; do not promise 2 Feb or 15 Feb. |
+| Less-oil bases | Team 14 Product/Operations (named individual owner not recorded) | **No final client YES/NO.** | Keep all variants and nutrition values unpublished until explicit item-by-item approval and verified recipe/nutrition inputs. |
+
+## 5. External / Operational Verifications Pending
 
 **Do not re-open resolved decisions:** D-32 timer start/stop and four Shift Lead outcomes were accepted by Ananya on 26 Dec 2026 at 7:50 pm. Bowlful Fit remains explicitly not accepted and outside January Release 1.0. Combo Offers remain deferred.
 
