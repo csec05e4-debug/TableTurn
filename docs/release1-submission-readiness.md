@@ -1,8 +1,8 @@
 # TableTurn Release 1.0 — Submission & Readiness Summary
 
-**Date:** 2026-12-29 (21:58 IST verification)  
+**Date:** 2026-12-30 (latest GitHub and Render account snapshot)  
 **Branch:** `release1/brd-completion` (PR #4 open/draft; no review submissions or inline threads)  
-**Latest Verified Branch Commit:** `47338e8cfdf879902083b633cd95dd04c956ee9e` (`47338e8`) · GitHub Actions **#281 (push)** and **#282 (pull_request)** both completed **SUCCESS**; all 18 verification steps, including Docker build, passed.  
+**Latest Verified Branch Commit:** `afa8f4b9e859fc7191708994cc2a53956713043b` (`afa8f4b`) · GitHub Actions **#319 (push)** completed **SUCCESS** on the immediately preceding code commit `c66dfff890cb9020273156b784fc520e813a4947`; all 18 verification steps, including Docker build, passed. Later branch commits through `afa8f4b` are documentation-only.  
 **Privacy:** Zero personal/test emails, passwords, hashes, tokens, or secrets.
 
 ---
@@ -46,7 +46,7 @@ Full 32-row table: [`docs/32-requirement-audit.md`](32-requirement-audit.md).
 
 ---
 
-## 4. Executed Verification Evidence (Latest Confirmed Runs (29 Dec 2026))
+## 4. Executed Verification Evidence (Latest Confirmed Run: 30 Dec 2026)
 
 - `npm run check && npm run build`: **PASS (`exit 0`, `vite build` `778ms`)**
 - `docker build -t tableturn-r1-check .`: **PASS (`exit 0`, `45s`)**
@@ -70,18 +70,18 @@ Full 32-row table: [`docs/32-requirement-audit.md`](32-requirement-audit.md).
 | 7 | Bowlful Fit (`10` less-oil bases, recipe checks, effort overlap, owners) | Team 14 internal archive / Client | Original outgoing message & confirmed staffing (outside January Release 1.0) |
 
 
-## 8. Latest Verification and Deployment Gate (29 Dec 2026, 21:58 IST)
+## 8. Latest Verification and Deployment Gate (30 Dec 2026)
 
-- PR run **#274** (`52562937912`) and push run **#273** (`52562924523`) completed successfully. PR `verify` job completed all steps, including PostgreSQL/Redis initialization, dependency install, Prisma generation, TypeScript check, production build, mail/queue tests, migration, repeatable seed, E2E, Dinner Rush UAT automation, security integration, weekly tasks, Release 1.0 workstreams, Docker build, and cleanup.
+- GitHub Actions run **#319** (`52771013121`) completed **SUCCESS** on code commit `c66dfff890cb9020273156b784fc520e813a4947`; all 18 steps passed: PostgreSQL/Redis initialization, `npm ci`, Prisma generation, TypeScript check, production build, mail/queue tests, migration, repeatable seed, E2E, Dinner-Rush automation, security integration, Week 3 tasks, Release 1.0 workstreams, Docker build, and cleanup. Latest branch head `afa8f4b` contains documentation-only commits after that verified code commit.
 - PR #4 has no submitted reviews and no inline review threads. It remains **Draft / open / unmerged**; no merge was performed.
 - Render service `tableturn-staging` is configured for auto-deploy on commits from `release1/brd-completion`, but the latest listed live deployment is still commit `4940432` (`dep-dcp9b85g1s2s73bpqhsg`). Do not claim the latest branch head is live until a new deploy reaches `live` and `/api/v1/health` is checked.
 - `ENABLE_ORDER_WORKFLOWS` key is present but its value is not exposed by the safe environment listing. Keep the order workflow safety gate intact; do not enable it without written client authorization.
 - External blockers remain as listed in `docs/client-blockers.md`: corrected R24 workbook, signed 16-user mapping, operational/client UAT and sign-off, recipient-side OTP inbox proof, thermal printer physical test, image acceptance/source decisions, and staging health/feature-flag verification.
 
 
-## 9. Latest Verification (29 Dec 2026)
+## 9. Latest Verification (30 Dec 2026)
 
 - Latest push CI **#277** completed successfully; all steps passed, including PostgreSQL/Redis initialization, Prisma generation, TypeScript check, production build, mail/queue tests, migrations, repeatable seed, E2E, Dinner-Rush automation, security integration, weekly workstreams, Release 1.0 tests, Docker build and cleanup.
 - Current technical implementation supersedes the read-only gap audit made at `214c93b`: station-scoped Socket.io/client sync, outlet-wide transactional sold-out locking and BullMQ menu-import stage/commit processing are now present in the branch. No numeric daily-limit behavior has been invented; it remains outside the confirmed business rules.
-- Ananya's 29 Dec 2:49 pm reply says she will answer the separate Release 1.0 items in a separate list. That actual row-level/staff/report/UAT/image decision list is not present in the saved correspondence inspected for this update.
+- Ananya's 29 Dec 2:49 pm reply says she will answer the separate Release 1.0 items in a separate list. The 30 Dec clarification only resolves the Bowlful Fit/daily-limit point; the promised row-level menu, staff, reporting, UAT and image decisions are still not recorded in the repository evidence.
 - PR #4 remains open/draft/unmerged. Render's latest listed live deployment remains commit `4940432`; the latest branch head is not verified live. No manual deployment, merge, migration, or workflow enablement was performed.
