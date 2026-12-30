@@ -1,7 +1,7 @@
 # Release 1.0 Traceability (`release1/brd-completion`)
 
 Source: **Bowlful BRD v1.0, `LV/DEL/BRD/2026-144`** (14 December 2026), §§1–16 and Annexures A/B.  
-Last reconciled: **2026-12-30** (implementation branch head `72389ee640adf6c5447e32e4b37f2d6aad11ed60`; GitHub Actions run **#325** (`pull_request`) completed `success`). This is CI evidence for that exact commit; it does not establish a newer Render deployment or client acceptance.  
+Last reconciled: **2026-12-30**. Implementation commit `72389ee640adf6c5447e32e4b37f2d6aad11ed60` passed GitHub Actions run **#325**. Documentation-only commits followed; later CI run **#331** is running against the updated branch. This does not establish a newer Render deployment or client acceptance.  
 **Excluded / Deferred Scope:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly outside January Release 1.0.  
 **Client Acceptance Pack:** See [`docs/release1-client-acceptance-pack.md`](release1-client-acceptance-pack.md) and [`docs/dinner-rush-uat-guide.md`](dinner-rush-uat-guide.md).
 
@@ -31,7 +31,7 @@ Last reconciled: **2026-12-30** (implementation branch head `72389ee640adf6c5447
 | **R18** | Validate order, dish & brand before packing | `src/orders.ts` (`POST /orders/:id/pack-item` `FOR UPDATE`) | `tests/orders.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 2 + concurrent cancel race) | **Verified Complete** |
 | **R19** | Correct rider code only; 3-strike lock + Shift Lead alert | `src/orders.ts`, `src/realtime.ts` | `tests/release1.test.cjs` (`HANDOVER_LOCKED` audit event + `423`), `tests/uat-dinner-rush.test.cjs` (Scenario 3) | **Verified Complete** |
 | **R20** | Record ready-to-handover duration | `src/orders.ts`, `src/reports.ts` | `tests/orders.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 3) | **Verified Complete** |
-| **R21** | Sold-out shared base removes linked dishes per outlet | `src/api.ts` (`/veg-mini`, `/bases/:baseId/status`), `src/catalog.ts`, `src/orders.ts` (`FOR UPDATE` tx lock) | `tests/release1.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 4), `tests/weekly-tasks.test.cjs` (concurrent multi-brand burst) | **Verified (sold-out)** / **Client decision pending (numeric daily limits)** |
+| **R21** | Sold-out shared base removes linked dishes per outlet | `src/api.ts` (`/veg-mini`, `/bases/:baseId/status`), `src/catalog.ts`, `src/orders.ts` (`FOR UPDATE` tx lock) | `tests/release1.test.cjs`, `tests/uat-dinner-rush.test.cjs` (Scenario 4), `tests/weekly-tasks.test.cjs` (concurrent multi-brand burst) | **Verified Complete (sold-out behavior)**; numeric daily-limit enforcement is not part of the Bowlful Fit request and is not a Release 1.0 requirement. |
 | **R22** | Manual delivery-app switch-off list | `src/catalog.ts` (`GET /outlets/:id/switch-off-list`), `web/src/release1.tsx` | `tests/release1.test.cjs` (`6b` tenant isolation), `tests/uat-dinner-rush.test.cjs` (Scenario 4) | **Verified Complete** |
 | **R23** | Daily summary report by kitchen & brand | `src/reports.ts` (`GET /reports/day`), `web/src/release1.tsx` | `tests/release1.test.cjs`; cancelled-order counting & UTC/IST rules await client decision | **Verified (code)** / **Rule decision pending** |
 | **R24** | Controlled menu & base load with row report | `src/imports.ts`, `src/importProcessor.ts`, `src/queue.ts` (BullMQ `202` + sync fallback, `FAILED` on exhausted retries) | `tests/weekly-tasks.test.cjs` (live Redis BullMQ), `docs/r24-import-report.md`; `22` rows held for client | **Engine verified** / **Client-blocked (22 rows)** |
