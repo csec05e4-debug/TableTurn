@@ -10,7 +10,7 @@
 | TableTurn_Client_Clarification_Questions and two Modified copies | All question text reviewed. These are questions, not client answers. |
 | Master requirements supplied in this session | First Slice scope, authentication behavior, independent outlet status, price rule, re-heat rule, client-accepted D-32 (26 Dec 2026), and deferred/proposed changes recorded here. |
 | Approved Design Document v1.2 | Not found in project or named Downloads files. Supply the approved copy for comparison. |
-| Complete D-01–D-39 log and later updates | Not found. Existing repository log contains D-32 only. Supply the authoritative log before claiming complete decision compliance. |
+| Complete D-01–D-43 log and original correspondence | Not found as source attachments in this repository. `docs/decisions.md` records D-32, selected historical D-39–D-42 notes, CR-001, and later 30 Dec clarifications, but is not a substitute for the complete authoritative log. Keep missing original wording marked unverified. |
 | Original client emails and brand screenshot/assets | Not found among identified files. The supplied request quotes the two changes. Official logos and colors remain unverified. |
 
 ## Approved First Slice
