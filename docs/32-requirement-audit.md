@@ -3,7 +3,7 @@
 **Branch:** `release1/brd-completion`  
 **Audit date:** 2026-12-29 (21:58 IST verification)  
 **Repository:** `https://github.com/csec05e4-debug/TableTurn.git`  
-**Latest verified branch head at audit:** `17e9d21f5c6c0ac4e55acff87aa4e135eb2a8579` (`17e9d21`) — GitHub Actions runs **#273** (`push`) & **#274** (`pull_request`) both **SUCCESS** (`verify` job green across all steps, including Docker build). A subsequent documentation-only readiness update is recorded in commit `47a51e1`; its CI is expected to run separately.
+**Latest verified branch head at audit:** `47338e8cfdf879902083b633cd95dd04c956ee9e` (`47338e8`) — GitHub Actions runs **#281** (`push`) & **#282** (`pull_request`) both **SUCCESS** (`verify` job green across all steps, including Docker build). The PR run #282 completed all 18 verification steps.
 
 **Status legend:**
 - **VERIFIED COMPLETE** — Implemented and backed by executed tests/runtime checks.
