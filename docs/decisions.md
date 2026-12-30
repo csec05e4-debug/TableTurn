@@ -16,7 +16,7 @@
 | **Menu Workbook Conflicts (`40` dishes / `24` bases)** | Ananya Rao (Client) | **PARTIALLY IMPORTED — 22 DISH ROWS HELD** | `18` dishes and `23` bases imported; shared `Veg Mini` seeded as the 24th base. `22` dish rows remain held; `Kadai masala` excluded under D-40. | Resolve duplicate SKUs (`BO102`, `BO103`, `BO114`, `WR125`), blank prices/packaging, veg/non-veg conflicts, prep-time formats, and remaining base metadata before importing held rows. |
 | **Official Brand Assets & Colors** | Ananya Rao (Client) | **PENDING CLIENT APPROVAL** | Provisional original marks in use for `Bowlful`, `WrapStreet`, `Desi Dabba` | Supply official client logos and color specifications for replacement if required. |
 | **Nutrition Data Submission Deadline** | Ananya Rao (Client) / Nutrition Reviewer | **PENDING CLIENT CONFIRMATION** | Not applicable yet | Confirm whether the proposed deadline (**Team 14 proposal: 10 business days before Bowlful Fit UAT**) is acceptable, or specify an agreed date. |
-| **Week 2 Scope Approval** | Ananya Rao (Client) | **PENDING CLIENT APPROVAL** | Not started | Provide written confirmation of exact Week 2 scope (multi-company isolation, membership, stations, roles) and supply Approved Design Document v1.2. |
+| **Week 2 Scope / Design Acceptance** | Ananya Rao (Client); Team 14 for implementation evidence | **CLIENT ACCEPTANCE / DESIGN RECORD PENDING** | Multi-company, outlet, station and role engineering is present in the current branch and covered by automated tests; this does not substitute for client acceptance. | Continue independently verifiable engineering. Record the exact approved design/version and obtain written client acceptance for any client-dependent scope; do not stop unrelated approved work. |
 
 ---
 
@@ -95,7 +95,7 @@ See [scope and decisions](scope-and-decisions.md) for supplied rules and source 
 
 | Reference | Recorded Status (26 Dec 2026) | Source Verification |
 |---|---|---|
-| **D-32** | Noted as **accepted** per 26 Dec 2026 client message (superseding prior open status once verified) | **Verbatim client wording pending** source email/log in `docs/source/` |
+| **D-32** | **CLIENT ACCEPTED** (26 Dec 2026, 7:50 PM); prior Open status superseded. | Exact verbatim wording and original source email remain pending attachment in `docs/source/`; acceptance date and accepted scope are recorded. |
 | **D-42** | A 26 Dec 2026 update was previously recorded as acceptance of the D-42 item; this does **not** constitute acceptance of the overall Bowlful Fit change request. Ananya's 30 Dec 2026 clarification says Bowlful Fit is not accepted and remains outside January 2027. | **Verbatim client wording & definition pending** source email/log in `docs/source/`; do not implement Bowlful Fit from this historical note. |
 | **D-40** | **OPEN** | Verbatim definition pending `D-01`–`D-43` log |
 | **D-41** | **OPEN** | Verbatim definition pending `D-01`–`D-43` log |
