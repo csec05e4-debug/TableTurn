@@ -2,19 +2,19 @@
 
 ## Authentication error resolution
 
-The running container had no SMTP host, port or sender. The forgot-password endpoint returned 503 for missing delivery configuration. The available host Resend key was rejected by the provider as invalid. No external inbox delivery was confirmed.
+Historical local-container finding (21 Dec 2026): the container lacked SMTP host/port/sender and the attempted Resend key was rejected. This is not the latest staging status.
 
 The frontend now checks the public authentication status endpoint on startup. Protected endpoints continue to return 401 for unauthenticated requests. Resend and SMTP delivery are supported, with sanitized provider diagnostics.
 
 TypeScript, production and Docker builds passed. The isolated SMTP-capture browser/API suite passed, including restart persistence, OTP and reset flows, JWT checks, outlet isolation and browser network monitoring. The live database aggregate counts were unchanged after the app restart. The Resend request/error unit test passed using a mock.
 
-Real inbox verification remains blocked until a valid provider key and verified sender are configured. The dependency audit reported four high-severity entries.
+Staging update (24 Dec 2026): a real OTP email was reported as successfully arriving after Render `MAIL_PROVIDER=gmail-api` was configured. This confirms at least one staging OTP delivery, but does not by itself prove both registration and forgot-password delivery to the authorized recipient. Capture separate recipient-side evidence for each flow before acceptance. The dependency audit reported four high-severity entries.
 
 ## Email verification and JWT update
 
 The current implementation was checked with TypeScript, the production build, a Node 22 Docker build, local startup and protected endpoint tests. A disposable PostgreSQL database was migrated and seeded twice. The isolated suite exercised SMTP capture, registration, password recovery, JWT expiry and revocation, roles, company and outlet creation, shared links and both directions of outlet availability. Edge checks covered registration, recovery, login, navigation, creation dialogs and switches.
 
-External inbox delivery remains unverified. Configure a TLS SMTP provider and verify both email flows with a real inbox before acceptance. The SMTP capture server used by the tests does not deliver external mail. The approved shared base is Veg Mini. No Biryani record was added.
+SMTP-capture tests do not deliver external mail. A real staging OTP receipt has since been reported (24 Dec 2026); independently verify registration and forgot-password messages, sender display (`TableTurn Team`), and recipient receipt before marking the email gate complete. The approved shared base is Veg Mini. No Biryani record was added.
 
 The current dependency audit reports four high-severity Prisma-related entries. The suggested fix requires a major upgrade and needs separate compatibility testing.
 
