@@ -1,7 +1,7 @@
 # TableTurn Client Blockers & Pending Decisions
 
 **Branch:** `release1/brd-completion`  
-**Audit date:** 2026-12-29  
+**Audit date:** 2026-12-30  
 **Policy:** Zero client data, prices, SKU resolutions, staff assignments, dates, or approvals are invented or guessed.
 
 **Latest client correspondence (30 Dec 2026):** Ananya Rao clarified that numeric daily-limit enforcement is not part of the Bowlful Fit request and remains undecided; Team 14 must not implement it on her behalf. Bowlful Fit remains not accepted and outside January because effort figures conflict, the release date is unconfirmed, and the less-oil bases lack final YES/NO approval. Her 29 Dec 2026, 2:49 pm reply separately identified the 22 menu rows, staff roster, daily-report decisions, Dinner-Rush UAT scenarios and dish images as Release 1.0 matters for a separate decision list; that promised row-by-row list is not present in the saved correspondence inspected here. Do not treat either message as approval of unresolved items.
@@ -88,5 +88,5 @@ Full 64-row details: [`docs/r24-import-report.md`](r24-import-report.md).
 
 1. **Live OTP inbox receipt confirmation:** `POST /api/v1/register` on Render staging returned `HTTP 202` with zero Gmail API errors in Render logs for the authorized test mailbox *(address redacted from client docs)*. Final recipient-side inbox confirmation (including rendered `From: TableTurn Team <...>`) requires checking the recipient inbox. *(Auth/OTP code was intentionally left untouched in this task.)*
 2. **Staging `ENABLE_ORDER_WORKFLOWS` activation:** The variable key exists on Render staging (`https://tableturn-staging-8nf4.onrender.com`), but the safe environment audit exposes names only, not its value. Do not assume it is unset or enabled. Verify `/api/v1/health` reports `orderWorkflowsEnabled: false` and keep workflows disabled until written client authorization; `/api/v1/orders` and `/api/v1/kitchen/tickets` must remain gated with `404`.
-3. **Production/staging DB migration approval:** Migration `20261226220000_release1_foundation` is verified locally and on disposable DBs; apply to Render staging only with explicit deployment/migration sign-off.
+3. **Production/staging DB migration approval:** Migration `20261226220000_release1_foundation` is verified in CI/disposable DBs; apply to Render staging only with explicit deployment/migration sign-off. Current live Render deploy is still commit `49404328`; current PR head is not live.
 4. **Held / conditional dish images & native 4K upgrade:** `15` of `18` confirmed SKUs are generated and verified at `1344×756` JPEG (non-4K). `WR120`, `DE131`, and `WR122` are completed and wired. `BO110` and `DE133` remain held for source Veg/Non-Veg confirmation; `DE140` remains conditional because the workbook marks `LIVE = N`. Native `3840×2160` (4K) assets are not produced by the current image-generation model. See [`docs/menu-image-mapping.md`](menu-image-mapping.md).
