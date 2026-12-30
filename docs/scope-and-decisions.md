@@ -8,7 +8,7 @@
 | BOWLFUL_BRANDS_MENU_09DEC.xlsx | ALL_BRANDS rows 2–41, BASE_PREPS rows 2–25 and all three Notes rows reviewed. No rows imported. |
 | Bowlful_document_formats.pdf | Both pages reviewed. Bag label shows large brand, order/source, masked code, items, veg mark, packed time and packer. Station slip shows station, order, brand, base/part, quantity, dish and promised time. |
 | TableTurn_Client_Clarification_Questions and two Modified copies | All question text reviewed. These are questions, not client answers. |
-| Master requirements supplied in this session | First Slice approval, authentication behavior, independent outlet status, price rule, re-heat rule, D-32 open and two proposed changes recorded here. |
+| Master requirements supplied in this session | First Slice scope, authentication behavior, independent outlet status, price rule, re-heat rule, client-accepted D-32 (26 Dec 2026), and deferred/proposed changes recorded here. |
 | Approved Design Document v1.2 | Not found in project or named Downloads files. Supply the approved copy for comparison. |
 | Complete D-01–D-39 log and later updates | Not found. Existing repository log contains D-32 only. Supply the authoritative log before claiming complete decision compliance. |
 | Original client emails and brand screenshot/assets | Not found among identified files. The supplied request quotes the two changes. Official logos and colors remain unverified. |
@@ -30,7 +30,7 @@ These entries preserve the supplied statements. Numbering for missing historical
 
 | Reference | State | Decision or follow-up | Evidence |
 |---|---|---|---|
-| D-32 | Open | Shift Lead decides next action after 30 minutes. The specific action and conditions remain open. No automatic discard, re-pack or handover is assumed. | Master requirements |
+| D-32 | Closed — client accepted 26 Dec 2026 | The accepted timer start/stop rules and four Shift Lead outcomes are implemented; record the Shift Lead's actual decision, timestamp, outcome and reason. Do not list D-32 as an open client decision. | Client acceptance, 26 Dec 2026, 7:50 PM; implementation and verification recorded in the decision log |
 | Supplied rule | Confirmed for current scope | HSR and Whitefield availability are independent. | Master requirements |
 | Supplied rule | Confirmed for future workflow | Hot items are marked re-heat after 15 minutes. Trigger timestamp and handling require approved workflow details. | Master requirements |
 | Supplied rule | Confirmed for future loading | Where two app prices differ use the higher price, then Harish corrects it. Preserve original values and review trail. | Master requirements |
@@ -42,10 +42,10 @@ These entries preserve the supplied statements. Numbering for missing historical
 
 ## Release 1.0 hold list
 
-Menu import and row reporting, dish and station models, complete kitchen role assignment, company isolation, guest menus, order entry and totals, promised times, tickets and real-time screens, packing and handover, cancellation, brand-day stops, guest sold-out propagation, reports and print formats await approval and detailed design. D-32 remains open. Redis, BullMQ and Socket.io are reserved for approved jobs and real-time workflows.
+Client-dependent decisions and release acceptance gates remain pending: unresolved menu rows and source-data conflicts, authoritative staff roster and role/outlet/station assignments, reporting and timezone rules, image-resolution decision, and written approvals where required. Continue engineering and verification that do not depend on those decisions, in line with the mentor's instruction to progress while client approvals are consolidated. Keep Bowlful Fit outside January Release 1.0, Combo Offers deferred, and numeric daily-limit semantics unimplemented until separately clarified. Human UAT, printer checks, and release approval remain required. D-32 is closed following client acceptance on 26 December 2026. Redis, BullMQ and Socket.io are used only for the approved workflows implemented in the project.
 
 The workbook contains repeated SKUs BO102, BO103, BO114 and WR125. Several rows have blank app prices or packaging, inconsistent veg markings, station aliases and mixed prep-time formats. The thalis list assembly as a base. Preserve every source row and obtain decisions before loading. Do not infer nutrition or classifications.
 
 ## Release reporting
 
-The BRD calls for Friday status by 6 pm, a design approval before expansion, a 26 December menu load, 31 December workflow milestone, 5 January UAT and 12 January release. The current approval hold blocks those later milestones. Rebaseline with Ananya through the Team Workspace. The original schedule is not evidence of completion.
+The BRD's original milestone dates (26 December menu load, 31 December workflow milestone, 5 January UAT and 12 January release) are historical targets, not evidence of completion or current commitments. The mentor has instructed Team 14 to continue work that can proceed while client approvals are consolidated. Track client-dependent items with an owner and next action; rebaseline any affected milestone through the Team Workspace once the bulk client update and required approvals are received.
