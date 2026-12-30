@@ -1,7 +1,7 @@
 # TableTurn Release 1.0 — Final Client Acceptance Pack
 
 **Prepared for:** Bowlful Kitchens Pvt. Ltd. (Ananya Rao) via Gowthami Nimmagalla (LogicVeda Team 14)  
-**Date:** 2026-12-29 (latest verification)  
+**Date:** 2026-12-30 (acceptance-pack reconciliation)  
 **Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion` (latest branch head at verification: `bed5538c7bba8e640c75854039d099b62224fd60`)  
 **PR #4:** Open Draft (`release1/brd-completion` → `main`) · CI run **#277** (`push`) completed **SUCCESS** on `bed5538`; preceding PR CI **#274** also completed **SUCCESS** on the immediately preceding code/docs head. All 18 verification steps, including Docker build, passed (`postgres:16-alpine` + `redis:7-alpine`).  
 **Deployment Checklist:** See [`docs/release1-deployment-checklist.md`](release1-deployment-checklist.md).  
@@ -13,11 +13,11 @@
 ## Executive Readiness Summary
 
 - **Completed and verified (engineering/codebase):** `R1–R23` (code), `R24` BullMQ import engine (with retry exhaustion `FAILED` guard & sync fallback), `R25` idempotency, `D-32` late-rider + BullMQ recovery, `R19` 3-strike lock + Shift Lead alert, app-provided 4-digit handover codes, station-scoped Socket.io real-time updates with client-side snapshot re-sync on `sync:ready`, outlet-specific room isolation (same station name across two outlets in one company), transactional `FOR UPDATE` outlet-wide shared-base sold-out locking, closed-day immutable snapshots + audited adjustments (`ReportsPage`), configurable Happy Hour (`ENABLE_HAPPY_HOUR` disabled by default, `ADMIN` UI), `§9` printable Bag Labels & Station Slips, Culinary Motion UI, `15/18` dish images (`1344×756` JPEG, **not native 4K**), `npm run check`, `npm run build`, Docker build, and CI run **#277** (`push`) and **#274** (`pull_request`) completed **`success`** on the latest verified code/docs heads.
-- **Awaiting client decisions/data:** `22` unresolved R24 rows + systemic `VEG/NV` & `LIVE` conflicts (incl. `BO110`, `DE133`, `DE140`), official staff roster, `src/reports.ts` cancelled-order & **IST (`+05:30`) vs UTC** rules, **numeric daily-limit semantics**, **Happy Hour values** (schedule, dishes, discount), `1344×756` vs native 4K image decision, and staging `ENABLE_ORDER_WORKFLOWS` / `tableturn-db` upgrade approval (`2027-01-21` expiry).
+- **Awaiting client decisions/data:** `22` unresolved R24 rows + systemic `VEG/NV` & `LIVE` conflicts (incl. `BO110`, `DE133`, `DE140`), official staff roster, `src/reports.ts` cancelled-order & **IST (`+05:30`) vs UTC** rules, **Happy Hour values** (schedule, dishes, discount), `1344×756` vs native 4K image decision, and staging `ENABLE_ORDER_WORKFLOWS` / `tableturn-db` upgrade approval (`2027-01-21` expiry).
 - **Awaiting human UAT/evidence:** Recipient OTP / `TableTurn Team` inbox receipt, human execution & sign-off of the 5 Dinner-Rush UAT scenarios (`docs/dinner-rush-uat-guide.md`), and physical printer UAT (`Print labels` / `Print slips`).
 - **Deferred scope (outside January Release 1.0):** **Bowlful Fit (`D-40`–`D-42`, `Kadai masala` excluded)** and **Combo Offers (`CR-001`)**.
 - **Already Resolved (No Action Needed):** `D-32` timer start/stop & four Shift Lead outcomes (*Client Accepted, 26 Dec 2026, 7:50 PM*), BRD `R19` lock + Shift Lead alert scope (no unlock workflow required by BRD), and BRD §15 four open points.
-- **Status:** **NOT ready for production go-live** until the pending client decisions, human UAT/evidence, and deployment gates close.
+- **Status:** **NOT ready for production go-live** until the pending menu data, staff roster, reporting rules, human UAT/evidence, and deployment gates close. Numeric daily-limit implementation is not a Release 1.0 gate.
 
 ---
 
@@ -75,8 +75,7 @@ No written client decision currently exists in project records for these three b
    - **Decision needed:** `[ ]` Exclude cancelled orders from `totalOrders` & `lateOrders` **OR** `[ ]` Keep included and add a separate `cancelledOrders` count?
 2. **Day Boundary Time Zone (`src/reports.ts`):** Currently, `GET /reports/day?date=YYYY-MM-DD` filters by **UTC** (`T00:00:00.000Z`–`T23:59:59.999Z`).
    - **Decision needed:** `[ ]` Keep **UTC** **OR** `[ ]` Switch day boundaries to **IST (`+05:30`)**?
-3. **Numeric Daily Limits (R21 scope):** Outlet-wide boolean `soldOut` is implemented with transactional `FOR UPDATE` row locking across all linked shared bases and brands (`PUT /outlets/:id/bases/:baseId/status`). No numeric daily-limit definition exists in local BRD/workbook records.
-   - **Decision needed:** `[ ]` Boolean `soldOut` only for Release 1.0 **OR** `[ ]` Add numeric daily limit defining **measure** (order count / dish quantity / base portion cap), **reset timezone**, and **per-outlet vs per-brand scope**.
+3. **R21 scope:** Outlet-wide boolean `soldOut` is implemented with transactional `FOR UPDATE` row locking across all linked shared bases and brands (`PUT /outlets/:id/bases/:baseId/status`). Numeric daily-limit enforcement is not part of the Bowlful Fit request, is undecided, and must not be added by Team 14. No numeric-limit acceptance is requested here.
 
 ---
 
