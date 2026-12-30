@@ -3,7 +3,7 @@
 **Branch:** `release1/brd-completion`  
 **Audit date:** 2026-12-30 (documentation reconciliation)  
 **Repository:** `https://github.com/csec05e4-debug/TableTurn.git`  
-**Latest verified CI evidence:** implementation commit `72389ee640adf6c5447e32e4b37f2d6aad11ed60` passed run **#325**; documentation-reconciliation head `7162da6f381ed6c663a9d60e34f5ea077747407e` passed run **#335** (`pull_request`, all 18 verification steps). Any later commits require their own CI result. This audit remains a code/evidence review, not client acceptance or deployment approval.
+**Latest verified CI evidence:** implementation commit `72389ee640adf6c5447e32e4b37f2d6aad11ed60` passed run **#325**; latest branch head `1c165983fcbed4e76769d0c0c1882fd7fb43aca8` passed run **#339** (`pull_request`, all 18 verification steps). This audit remains a code/evidence review, not client acceptance or deployment approval.
 
 **Status legend:**
 - **VERIFIED COMPLETE** — Implemented and backed by executed tests/runtime checks.
