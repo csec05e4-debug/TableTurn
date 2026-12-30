@@ -65,7 +65,7 @@ Passwords use salted scrypt hashes. Email codes expire after 10 minutes, have fi
 
 The Docker image runs migrations and the repeatable seed before starting the server. On Render, configure `DATABASE_URL` and use HTTPS. Leave `SEED_DEMO` unset in production unless demo data is wanted. The health endpoint is `GET /api/v1/health`.
 
-The brand marks and kitchen illustration are original TableTurn treatments. They are not official client-provided logos. D-32 remains open in [the decision log](docs/decisions.md).
+The brand marks and kitchen illustration are original TableTurn treatments. They are not official client-provided logos. D-32 was accepted by the client on 26 December 2026; its timer start/stop rules and four Shift Lead outcomes are recorded as closed in [the decision log](docs/decisions.md).
 
 ## Project documentation
 
