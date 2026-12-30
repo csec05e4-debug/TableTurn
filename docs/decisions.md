@@ -2,7 +2,7 @@
 
 > **Source availability notice:** Zero `.pdf`, `.xlsx`, `.xls`, `.docx`, `.doc`, or `.csv` source files are committed inside this Git repository. The original files (`BOWLFUL_BRANDS_MENU_09DEC.xlsx`, `Bowlful-BRD-v1.0.pdf`, `TableTurn_Client_Feedback_Addendum_v3.docx`, corrected Decision Log, and client correspondence) are held externally in the **ChatGPT Library** and are **not directly accessible from this repository session**.
 >
-> All entries below are strictly separated into **Confirmed Requirements**, **Open / Pending Client Decisions**, **Team 14 Proposals (Unconfirmed)**, and **Pending Source Confirmation**. No missing wording, base name, assumption, or client approval is invented. **Latest status (29 December 2026):** Design Document v1.3 was **not accepted / not openable**, and **First Slice / Week 2 work remains on hold** pending directly accessible design documentation and written client approval. Historical 19 December 2026 confirmations are preserved below under `D-39` and do **not** override the 25 December 2026 hold or authorize Week 2, Bowlful Fit, or Combo Offers (`CR-001`).
+> All entries below are strictly separated into **Confirmed Requirements**, **Open / Pending Client Decisions**, **Team 14 Proposals (Unconfirmed)**, and **Pending Source Confirmation**. No missing wording, base name, assumption, or client approval is invented. **Latest status (30 December 2026):** The earlier design-document hold is preserved as historical context, but the mentor has since instructed Team 14 to continue engineering work that does not depend on client approvals while approvals are consolidated. Do not stop independent work; keep client-dependent decisions and release gates pending. The 30 December client clarification confirms Bowlful Fit is not accepted and outside January; it does not approve unrelated features or resolve the separate numeric daily-limit question.
 
 ---
 
@@ -75,13 +75,13 @@ The original Bowlful Fit assessment document containing the **exact verbatim fiv
 
 **Open operational decision.** When a rider is more than 30 minutes late, the Shift Lead decides the next action. The exact action, conditions, responsible person, decision time and reason must be recorded when the decision is made. No automatic discard, re-pack or handover action is assumed.
 
-## D-39 — First Slice approval (historical) and current 25 December 2026 hold
+## D-39 — First Slice design approval history and current delivery instruction
 
-**Current status (25 December 2026): ON HOLD — Design Document v1.3 was NOT accepted / NOT openable.** Per the latest client communication dated **25 December 2026**, **First Slice and Week 2 work remain on hold** until directly accessible design documentation (attached PDF, not link-only) is provided and the client gives written approval.
+**Historical client hold (25 December 2026):** Design Document v1.3 was reported as not accepted / not openable. The client requested directly accessible design documentation and written approval before work dependent on that design could proceed. This historical hold remains relevant to client-dependent scope and production acceptance; it is not a blanket instruction to stop all engineering.
 
-**Historical evidence preserved (19 December 2026 — does NOT override the 25 December 2026 hold):** On 19 December 2026 (09:14, 09:49, and 09:54 emails), Ananya Rao previously confirmed that Design Document v1.2 was approved and that Team 14 could proceed with Companies, Outlets, and Login, including one shared `Veg Mini` base linked to `Bowlful`, `WrapStreet`, and `Desi Dabba` without per-brand copies, plus independent outlet-level sold-out status. Those messages are preserved as historical record and **must not** be presented as overriding the latest 25 December 2026 hold.
+**Historical evidence (19 December 2026):** Ananya Rao previously confirmed Design Document v1.2 and the First Slice scope covering Companies, Outlets, Login, one shared `Veg Mini` base linked to `Bowlful`, `WrapStreet`, and `Desi Dabba`, and independent outlet-level sold-out status. Preserve this as historical correspondence; do not use it to infer approval of later scope or unresolved requirements.
 
-**Scope hold remains active:** Do not start menu loading, order creation (`ENABLE_ORDER_WORKFLOWS` remains unset/off by default), or multi-tenant/Week 2 development, and do not treat the historical 19 December First Slice confirmation as overriding the 25 December hold or authorizing full Release 1.0 scope.
+**Current team instruction (30 December 2026):** The mentor instructed Team 14 to continue work that can be completed independently while client approvals are consolidated. Proceed with verified, non-dependent engineering and documentation. Keep client-dependent menu corrections, staff mappings, reporting rules, and explicit release approvals pending. Do not deploy or enable gated order workflows without the required written authorization.
 
 **D-32 status:** Client accepted the timer start/stop rules and four Shift Lead outcomes on 26 December 2026 at 7:50 PM. The implementation records the Shift Lead's actual decision, timestamp, outcome and reason; D-32 is closed and must not be listed as an open client decision.
 
@@ -96,7 +96,7 @@ See [scope and decisions](scope-and-decisions.md) for supplied rules and source 
 | Reference | Recorded Status (26 Dec 2026) | Source Verification |
 |---|---|---|
 | **D-32** | Noted as **accepted** per 26 Dec 2026 client message (superseding prior open status once verified) | **Verbatim client wording pending** source email/log in `docs/source/` |
-| **D-42** | Noted as **accepted** per 26 Dec 2026 client message | **Verbatim client wording & definition pending** source email/log in `docs/source/` |
+| **D-42** | A 26 Dec 2026 update was previously recorded as acceptance of the D-42 item; this does **not** constitute acceptance of the overall Bowlful Fit change request. Ananya's 30 Dec 2026 clarification says Bowlful Fit is not accepted and remains outside January 2027. | **Verbatim client wording & definition pending** source email/log in `docs/source/`; do not implement Bowlful Fit from this historical note. |
 | **D-40** | **OPEN** | Verbatim definition pending `D-01`–`D-43` log |
 | **D-41** | **OPEN** | Verbatim definition pending `D-01`–`D-43` log |
 | **Kadai masala** | **NO / excluded** | Preserved as excluded |
