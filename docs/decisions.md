@@ -44,16 +44,19 @@
 
 ---
 
-## 4. Original Five Assumptions (Bowlful Fit Assessment)
+## 4. Bowlful Fit Assumptions BF-01 to BF-05 (Decision Log Addendum v1.4)
 
-**Status: `NOT VERIFIED — SOURCE DOCUMENT UNAVAILABLE`**
+**Source:** `TableTurn_Decision_Log_Addendum_v1.4.pdf` (25 December 2026), available in the project Library. The source addendum is not currently committed under `docs/source/`; the exact IDs and decision ownership below are transcribed from that source, not invented.
 
-The original Bowlful Fit assessment document containing the **exact verbatim five assumptions** is **not present in this repository**.
+| ID | Recorded assumption / control | Type | Client decision required? | Owner / next action |
+|---|---|---|---|---|
+| **BF-01** | Bowlful Fit would reuse the existing canonical shared-base structure. | Proposed; open | **Yes.** Confirm whether the existing shared-base structure must be reused. | Ananya Rao to confirm; Team 14 to record the answer. |
+| **BF-02** | Each selected less-oil preparation would be a separate variant linked to its original base; the original base is never overwritten. | Proposed; open | **Yes.** Confirm variant model, select exact bases, and approve recipes/quantities/preparation details. | Ananya Rao to select and approve; Team 14 to validate and record. |
+| **BF-03** | Client supplies or nominates nutrition source data; a qualified reviewer checks values; named client approver authorizes publication. | Proposed; open | **Yes.** Name provider, qualified reviewer and publication approver; approve recipe, serving-size basis and source values. | Ananya Rao to nominate/approve; Team 14 to validate mapping/completeness. |
+| **BF-04** | Bowlful, WrapStreet and Desi Dabba must not regress. | Mandatory Team 14 non-regression control | **No.** Not a client choice. | Team 14 to preserve and regression-test all three brands. |
+| **BF-05** | No Bowlful Fit implementation before explicit written approval of scope, data and release plan. | Mandatory governance gate | **No.** Not a client choice. | Team 14 to keep implementation/publication disabled until written approval. |
 
-- Team 14 **does NOT** substitute newly invented `A-1`–`A-5` assumptions for the original list.
-- No assumption is marked as client-approved or client-confirmed.
-- **Owner:** Gowthami Nimmagalla (request source) / Ananya Rao (provide original assessment & confirm decisions).
-- **Next Action:** Supply the original Bowlful Fit assessment PDF/email so each of its five exact assumptions can be logged verbatim with owner, rationale, status, and required decision.
+**Current status:** Ananya's 30 December 2026 clarification confirms Bowlful Fit is not accepted and remains outside January 2027. BF-01 to BF-03 remain unresolved for any future Bowlful Fit phase; BF-04 and BF-05 remain Team 14 controls. No Bowlful Fit variant or nutrition value is authorized for implementation or publication.
 
 ---
 
