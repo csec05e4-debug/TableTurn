@@ -1,7 +1,7 @@
 # Release 1.0 Traceability (`release1/brd-completion`)
 
 Source: **Bowlful BRD v1.0, `LV/DEL/BRD/2026-144`** (14 December 2026), §§1–16 and Annexures A/B.  
-Last reconciled: **2026-12-29** (post-`fa195eb`, CI runs **#161** & **#162** `success` with live `postgres:16-alpine` + `redis:7-alpine`).  
+Last reconciled: **2026-12-29** (latest branch head `47338e8`; CI runs **#281** (`push`) & **#282** (`pull_request`) `success`, including PostgreSQL/Redis-backed verification and Docker build).  
 **Excluded / Deferred Scope:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly outside January Release 1.0.  
 **Client Acceptance Pack:** See [`docs/release1-client-acceptance-pack.md`](release1-client-acceptance-pack.md) and [`docs/dinner-rush-uat-guide.md`](dinner-rush-uat-guide.md).
 
