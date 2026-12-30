@@ -1,7 +1,7 @@
 # Release 1.0 Traceability (`release1/brd-completion`)
 
 Source: **Bowlful BRD v1.0, `LV/DEL/BRD/2026-144`** (14 December 2026), §§1–16 and Annexures A/B.  
-Last reconciled: **2026-12-30**. Implementation commit `72389ee640adf6c5447e32e4b37f2d6aad11ed60` passed GitHub Actions run **#325**. The subsequent documentation-reconciliation head `7162da6f381ed6c663a9d60e34f5ea077747407e` passed GitHub Actions run **#335** (all 18 verification steps, including checks, build, migrations, repeatable seed, E2E, security integration, weekly workstream tests, UAT automation, and Docker build). Any commits after that SHA require their own CI result. This does not establish a newer Render deployment or client acceptance.  
+Last reconciled: **2026-12-30**. Implementation commit `72389ee640adf6c5447e32e4b37f2d6aad11ed60` passed GitHub Actions run **#325**. Latest branch head `1c165983fcbed4e76769d0c0c1882fd7fb43aca8` passed GitHub Actions run **#339** (all 18 verification steps, including checks, build, migrations, repeatable seed, E2E, security integration, weekly workstream tests, UAT automation, and Docker build). This does not establish a newer Render deployment or client acceptance.  
 **Excluded / Deferred Scope:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly outside January Release 1.0.  
 **Client Acceptance Pack:** See [`docs/release1-client-acceptance-pack.md`](release1-client-acceptance-pack.md) and [`docs/dinner-rush-uat-guide.md`](dinner-rush-uat-guide.md).
 
