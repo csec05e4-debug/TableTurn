@@ -1,7 +1,7 @@
 # TableTurn Release 1.0 — Deployment & Go-Live Checklist
 
 **Branch:** `release1/brd-completion` · PR #4 is the source of truth for the current head SHA and required checks.  
-**Latest verified engineering code head:** `47338e8cfdf879902083b633cd95dd04c956ee9e` (`47338e8`) · CI runs **#281** (`push`) & **#282** (`pull_request`) both **`success`**.  
+**Latest branch head:** `afa8f4b9e859fc7191708994cc2a53956713043b` (`afa8f4b`) · CI run **#319** (`push`) **`success`** on code commit `c66dfff890cb9020273156b784fc520e813a4947`; later commits are documentation-only.  
 **PR #4:** Open Draft (`release1/brd-completion` → `main`) — **do NOT merge or deploy until all gates below pass.**
 
 ---
@@ -20,7 +20,7 @@
 
 ## Gate 2 — Infrastructure & Backup Pre-Checks
 
-> Render resource details below are the last recorded project snapshot, not a live status check. Verify current Dashboard state before backup, upgrade, environment, or deployment actions.
+**Live account snapshot checked 30 Dec 2026:** Render service `tableturn-staging` is configured for auto-deploy from `release1/brd-completion`, but latest listed live deploy remains `dep-dcp9b85g1s2s73bpqhsg` at commit `49404328fadd2f09a059c33071e2e6f1da612255`. No deploy of current PR head is listed. Do not deploy or migrate staging without explicit release/deployment authorization. Environment values are not exposed by the safe listing; keep order workflows gated.
 - [ ] **Render PostgreSQL (`tableturn-db`, `dpg-dclajl40916s73de4fcg-a`):**
   - Free-tier database **expires `2027-01-21T16:48:20Z`**.
   - Take a fresh UTF-8 `pg_dump` backup and upgrade to a persistent plan **before `2027-01-21`** (target: on or before `2027-01-14`).
