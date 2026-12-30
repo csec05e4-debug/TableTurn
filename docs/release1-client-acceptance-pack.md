@@ -2,8 +2,8 @@
 
 **Prepared for:** Bowlful Kitchens Pvt. Ltd. (Ananya Rao) via Gowthami Nimmagalla (LogicVeda Team 14)  
 **Date:** 2026-12-30 (acceptance-pack reconciliation)  
-**Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion` (latest branch head at verification: `bed5538c7bba8e640c75854039d099b62224fd60`)  
-**PR #4:** Open Draft (`release1/brd-completion` → `main`) · CI run **#277** (`push`) completed **SUCCESS** on `bed5538`; preceding PR CI **#274** also completed **SUCCESS** on the immediately preceding code/docs head. All 18 verification steps, including Docker build, passed (`postgres:16-alpine` + `redis:7-alpine`).  
+**Repository / Branch:** `csec05e4-debug/TableTurn` · `release1/brd-completion`.  
+**PR #4:** Open Draft (`release1/brd-completion` → `main`) · implementation CI run **#325** passed on `72389ee`; documentation-reconciliation run **#335** passed on `7162da6` with all 18 verification steps, including Docker build (`postgres:16-alpine` + `redis:7-alpine`). Later documentation changes require their own CI run. This evidence does not establish a live deployment, human UAT, client acceptance, or release authorization.  
 **Deployment Checklist:** See [`docs/release1-deployment-checklist.md`](release1-deployment-checklist.md).  
 **Privacy note:** Contains **zero** personal/test email addresses, passwords, hashes, tokens, or secrets.  
 **Scope note:** **Bowlful Fit (`D-40`–`D-42`)** and **Combo Offers (`CR-001`)** remain strictly **outside January Release 1.0** and are not requested for approval in this pack.
