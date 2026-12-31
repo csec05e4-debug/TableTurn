@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="TableTurn">
+  <defs>
+    <linearGradient id="tt-bg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="128" y2="128">
+      <stop offset="0%" stop-color="#234034"/>
+      <stop offset="100%" stop-color="#172c23"/>
+    </linearGradient>
+    <linearGradient id="tt-gold" gradientUnits="userSpaceOnUse" x1="16" y1="16" x2="112" y2="112">
+      <stop offset="0%" stop-color="#f4dca9"/>
+      <stop offset="55%" stop-color="#e5bb7d"/>
+      <stop offset="100%" stop-color="#cfa05d"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#tt-bg)"/>
+  <rect x="2" y="2" width="124" height="124" rx="28" fill="none" stroke="#e5bb7d" stroke-opacity="0.24" stroke-width="1.5"/>
+  <!-- Turn arc -->
+  <g fill="none" stroke="url(#tt-gold)" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M97 34 A45 45 0 1 0 97 94"/>
+    <polyline points="86,32 98,35 94,47"/>
+    <polyline points="86,96 98,93 94,81"/>
+  </g>
+  <!-- Serving cloche & tray -->
+  <g fill="none" stroke="url(#tt-gold)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M41 69 C41 53 50 46 64 46 C78 46 87 53 87 69 Z"/>
+    <path d="M50 64 C52 57 56 53 61 51" stroke-width="3" stroke-opacity="0.9"/>
+    <line x1="64" y1="46" x2="64" y2="40"/>
+    <line x1="59" y1="40" x2="69" y2="40" stroke-width="4.8"/>
+    <line x1="36" y1="76" x2="92" y2="76" stroke-width="4.8"/>
+  </g>
+</svg>

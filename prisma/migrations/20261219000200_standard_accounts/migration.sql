@@ -1,0 +1,12 @@
+BEGIN;
+
+ALTER TABLE "User" ADD COLUMN "name" TEXT;
+UPDATE "User" SET "role" = 'OPERATOR' WHERE "role" = 'PENDING';
+ALTER TABLE "User" ALTER COLUMN "role" DROP DEFAULT;
+ALTER TYPE "UserRole" RENAME TO "UserRole_old";
+CREATE TYPE "UserRole" AS ENUM ('OPERATOR', 'ADMIN');
+ALTER TABLE "User" ALTER COLUMN "role" TYPE "UserRole" USING ("role"::text::"UserRole");
+ALTER TABLE "User" ALTER COLUMN "role" SET DEFAULT 'OPERATOR';
+DROP TYPE "UserRole_old";
+
+COMMIT;
